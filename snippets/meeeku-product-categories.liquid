@@ -1,0 +1,124 @@
+{% comment %}
+  Single source of truth for which Meeeku categories a product belongs to.
+  Categories are managed in Theme settings > Product categories.
+
+  Accepts:
+  - product: {Object} Required.
+  - mode: {String} 'keys' (default) outputs matching link names separated by spaces, e.g. "ethnic girls".
+                   'badge' outputs the product's badge element (or nothing).
+  - custom_badge: {String} Optional. Badge text that overrides everything else ('badge' mode).
+  - style: {String} Optional. Extra inline styles for the badge ('badge' mode).
+
+  Badge priority: custom_badge > product metafield custom.badge > "bestseller"/"new" tag > first matching category > product type.
+
+  Usage:
+  {% render 'meeeku-product-categories', product: product, mode: 'badge' %}
+{% endcomment %}
+
+{%- liquid
+  assign mode = mode | default: 'keys'
+  assign tag_text = product.tags | join: ' | '
+  assign haystack = ' ' | append: product.type | append: ' | ' | append: tag_text | append: ' | ' | append: product.title | downcase | replace: '-', ' ' | replace: ',', ' ' | replace: '(', ' ' | replace: '/', ' '
+
+  assign badge_text = custom_badge | default: product.metafields.custom.badge.value | default: ''
+  assign badge_bg = '#FFF0F5'
+  assign badge_color = '#6B3FA0'
+  assign badge_border = '#F8BBD0'
+
+  if mode == 'badge' and badge_text == blank
+    assign tags_down = product.tags | join: '|' | downcase | prepend: '|' | append: '|'
+    if tags_down contains '|bestseller|' or tags_down contains '|best seller|'
+      assign badge_text = 'Bestseller'
+      assign badge_bg = '#FFF8E1'
+      assign badge_color = '#B78103'
+      assign badge_border = '#FFE082'
+    elsif tags_down contains '|new|' or tags_down contains '|new arrival|'
+      assign badge_text = 'New Arrival'
+      assign badge_bg = '#F3E5F5'
+      assign badge_color = '#6A1B9A'
+      assign badge_border = '#CE93D8'
+    endif
+  endif
+
+  assign keys = ''
+  if mode == 'keys' or badge_text == blank
+    for i in (1..16)
+      assign prefix = 'category_' | append: i | append: '_'
+      assign k_name = prefix | append: 'name'
+      assign k_key = prefix | append: 'key'
+      if settings[k_name] == blank or settings[k_key] == blank
+        continue
+      endif
+
+      assign k_badge = prefix | append: 'badge'
+      if mode == 'badge' and settings[k_badge] == blank
+        continue
+      endif
+
+      assign matched = false
+      assign k_words = prefix | append: 'words'
+      assign words = settings[k_words] | downcase | replace: '-', ' ' | split: ','
+      for word in words
+        assign w = word | strip
+        if w == blank
+          continue
+        endif
+        assign needle = w | prepend: ' '
+        if haystack contains needle
+          assign matched = true
+          break
+        endif
+      endfor
+
+      if matched
+        assign k_exclude = prefix | append: 'exclude'
+        assign excluded = settings[k_exclude] | downcase | replace: '-', ' ' | split: ','
+        for word in excluded
+          assign w = word | strip
+          if w == blank
+            continue
+          endif
+          assign needle = w | prepend: ' '
+          if haystack contains needle
+            assign matched = false
+            break
+          endif
+        endfor
+      endif
+
+      assign k_collection = prefix | append: 'collection'
+      if matched == false and settings[k_collection] != blank
+        assign product_collections = product.collections | map: 'handle'
+        if product_collections contains settings[k_collection].handle
+          assign matched = true
+        endif
+      endif
+
+      if matched
+        if mode == 'badge'
+          assign k_bg = prefix | append: 'bg'
+          assign k_color = prefix | append: 'color'
+          assign k_border = prefix | append: 'border'
+          assign badge_text = settings[k_badge]
+          assign badge_bg = settings[k_bg]
+          assign badge_color = settings[k_color]
+          assign badge_border = settings[k_border]
+          break
+        endif
+        assign key = settings[k_key] | handleize
+        assign keys = keys | append: ' ' | append: key
+      endif
+    endfor
+  endif
+
+  if badge_text == blank
+    assign badge_text = product.type
+  endif
+-%}
+{%- if mode == 'badge' -%}
+  {%- if badge_text != blank -%}
+    <span class="meeeku-badge" style="background: {{ badge_bg }}; color: {{ badge_color }}; border: 1px solid {{ badge_border }}; {{ style }}">{{ badge_text | escape }}</span>
+  {%- endif -%}
+{%- else -%}
+  {{- keys | strip -}}
+{%- endif -%}

@@ -85,8 +85,7 @@
       {
         "type": "text",
         "id": "promo_2_code",
-        "label": "Second Discount Code",
-        "default": ""
+        "label": "Second Discount Code"
       },
       {
         "type": "text",
@@ -97,26 +96,22 @@
       {
         "type": "text",
         "id": "promo_2_badge",
-        "label": "Second Ticker Highlight Badge",
-        "default": ""
+        "label": "Second Ticker Highlight Badge"
       },
       {
         "type": "text",
         "id": "promo_2_ticker_text",
-        "label": "Second Ticker Condition Text",
-        "default": ""
+        "label": "Second Ticker Condition Text"
       },
       {
         "type": "text",
         "id": "promo_2_card_badge",
-        "label": "Second Cart Card Badge",
-        "default": ""
+        "label": "Second Cart Card Badge"
       },
       {
         "type": "text",
         "id": "promo_2_description",
-        "label": "Second Cart Discount Description",
-        "default": ""
+        "label": "Second Cart Discount Description"
       },
       {
         "type": "number",
@@ -143,8 +138,7 @@
       {
         "type": "text",
         "id": "promo_3_code",
-        "label": "Third Discount Code",
-        "default": ""
+        "label": "Third Discount Code"
       },
       {
         "type": "text",
@@ -155,26 +149,22 @@
       {
         "type": "text",
         "id": "promo_3_badge",
-        "label": "Third Ticker Highlight Badge",
-        "default": ""
+        "label": "Third Ticker Highlight Badge"
       },
       {
         "type": "text",
         "id": "promo_3_ticker_text",
-        "label": "Third Ticker Condition Text",
-        "default": ""
+        "label": "Third Ticker Condition Text"
       },
       {
         "type": "text",
         "id": "promo_3_card_badge",
-        "label": "Third Cart Card Badge",
-        "default": ""
+        "label": "Third Cart Card Badge"
       },
       {
         "type": "text",
         "id": "promo_3_description",
-        "label": "Third Cart Discount Description",
-        "default": ""
+        "label": "Third Cart Discount Description"
       },
       {
         "type": "number",
@@ -195,8 +185,1041 @@
       {
         "type": "textarea",
         "id": "promo_extra_codes",
-        "label": "Additional Codes (One per line: CODE | BADGE | DESCRIPTION | % | MIN_ORDER)",
-        "default": ""
+        "label": "Additional Codes (One per line: CODE | BADGE | DESCRIPTION | % | MIN_ORDER)"
+      }
+    ]
+  },
+  {
+    "name": "Cart & delivery",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "These amounts control what shoppers see in the cart. Set the matching real rates in Shopify admin under Settings > Shipping and delivery."
+      },
+      {
+        "type": "checkbox",
+        "id": "free_shipping_enabled",
+        "label": "Offer free delivery above an amount",
+        "default": true
+      },
+      {
+        "type": "number",
+        "id": "free_shipping_threshold",
+        "label": "Free delivery from (store currency)",
+        "default": 1000
+      },
+      {
+        "type": "number",
+        "id": "standard_shipping_fee",
+        "label": "Delivery charge below that amount",
+        "default": 100
+      },
+      {
+        "type": "text",
+        "id": "shipping_progress_text",
+        "label": "Message before free delivery is reached",
+        "info": "[amount] is replaced with the amount still needed.",
+        "default": "Add [amount] more for FREE Delivery + FREE Gift! 🎁🚚"
+      },
+      {
+        "type": "text",
+        "id": "shipping_unlocked_text",
+        "label": "Message once free delivery is reached",
+        "default": "🎉 Unlocked FREE Express Delivery + FREE Surprise Gift Inside! 🎁"
+      },
+      {
+        "type": "header",
+        "content": "Free gift"
+      },
+      {
+        "type": "checkbox",
+        "id": "gift_enabled",
+        "label": "Show a free gift once free delivery is reached",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "gift_label",
+        "label": "Gift label",
+        "default": "🎁 Surprise Gift (Little Ones):"
+      },
+      {
+        "type": "header",
+        "content": "Delivery note on the cart page"
+      },
+      {
+        "type": "text",
+        "id": "delivery_note_title",
+        "label": "Title",
+        "default": "Free Shipping Across India"
+      },
+      {
+        "type": "text",
+        "id": "delivery_note_text",
+        "label": "Text",
+        "default": "Delivered in 3–5 business days • 7-day hassle-free exchanges"
+      },
+      {
+        "type": "header",
+        "content": "Empty cart"
+      },
+      {
+        "type": "text",
+        "id": "empty_cart_heading",
+        "label": "Heading",
+        "default": "Your shopping bag is empty"
+      },
+      {
+        "type": "textarea",
+        "id": "empty_cart_text",
+        "label": "Text",
+        "default": "Discover 100% skin-safe cotton tees, cozy co-ords, and festive twirling lehengas!"
+      },
+      {
+        "type": "text",
+        "id": "empty_cart_button_label",
+        "label": "Button label",
+        "default": "Explore Collections ✨"
+      },
+      {
+        "type": "url",
+        "id": "empty_cart_button_link",
+        "label": "Button link",
+        "info": "Leave empty to open the full catalog."
+      }
+    ]
+  },
+  {
+    "name": "Product categories",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Categories create the filter buttons on the catalog page and the coloured badge on products. A product joins a category automatically when its product type, tags or title contains one of the match words, or when it is in the chosen collection. Use an empty slot to add a category. Clear the name to remove one."
+      },
+      {
+        "type": "header",
+        "content": "Category 1"
+      },
+      {
+        "type": "text",
+        "id": "category_1_name",
+        "label": "Filter button name",
+        "default": "👑 Royal Ethnic Lehengas"
+      },
+      {
+        "type": "text",
+        "id": "category_1_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "ethnic"
+      },
+      {
+        "type": "text",
+        "id": "category_1_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "lehenga, ethnic"
+      },
+      {
+        "type": "text",
+        "id": "category_1_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_1_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_1_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used.",
+        "default": "👑 Royal Ethnic Lehenga"
+      },
+      {
+        "type": "color",
+        "id": "category_1_bg",
+        "label": "Background colour",
+        "default": "#FFF0F5"
+      },
+      {
+        "type": "color",
+        "id": "category_1_color",
+        "label": "Text colour",
+        "default": "#6B3FA0"
+      },
+      {
+        "type": "color",
+        "id": "category_1_border",
+        "label": "Border colour",
+        "default": "#F8BBD0"
+      },
+      {
+        "type": "header",
+        "content": "Category 2"
+      },
+      {
+        "type": "text",
+        "id": "category_2_name",
+        "label": "Filter button name",
+        "default": "👦 Boys Collection"
+      },
+      {
+        "type": "text",
+        "id": "category_2_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "boys"
+      },
+      {
+        "type": "text",
+        "id": "category_2_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "boy, kids"
+      },
+      {
+        "type": "text",
+        "id": "category_2_exclude",
+        "label": "Never match words",
+        "default": "lehenga, frock, dress"
+      },
+      {
+        "type": "collection",
+        "id": "category_2_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_2_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used."
+      },
+      {
+        "type": "color",
+        "id": "category_2_bg",
+        "label": "Background colour",
+        "default": "#FFF8E1"
+      },
+      {
+        "type": "color",
+        "id": "category_2_color",
+        "label": "Text colour",
+        "default": "#F57F17"
+      },
+      {
+        "type": "color",
+        "id": "category_2_border",
+        "label": "Border colour",
+        "default": "#FFE082"
+      },
+      {
+        "type": "header",
+        "content": "Category 3"
+      },
+      {
+        "type": "text",
+        "id": "category_3_name",
+        "label": "Filter button name",
+        "default": "👧 Girls Collection"
+      },
+      {
+        "type": "text",
+        "id": "category_3_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "girls"
+      },
+      {
+        "type": "text",
+        "id": "category_3_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "girl, kids, lehenga, ethnic, frock, dress"
+      },
+      {
+        "type": "text",
+        "id": "category_3_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_3_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_3_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used."
+      },
+      {
+        "type": "color",
+        "id": "category_3_bg",
+        "label": "Background colour",
+        "default": "#FCE4EC"
+      },
+      {
+        "type": "color",
+        "id": "category_3_color",
+        "label": "Text colour",
+        "default": "#C2185B"
+      },
+      {
+        "type": "color",
+        "id": "category_3_border",
+        "label": "Border colour",
+        "default": "#F48FB1"
+      },
+      {
+        "type": "header",
+        "content": "Category 4"
+      },
+      {
+        "type": "text",
+        "id": "category_4_name",
+        "label": "Filter button name",
+        "default": "🌙 Sleepwear & Nightsuits"
+      },
+      {
+        "type": "text",
+        "id": "category_4_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "nightwear"
+      },
+      {
+        "type": "text",
+        "id": "category_4_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "nightwear, nightsuit, sleep"
+      },
+      {
+        "type": "text",
+        "id": "category_4_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_4_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_4_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used.",
+        "default": "🌙 100% Cotton Nightsuit"
+      },
+      {
+        "type": "color",
+        "id": "category_4_bg",
+        "label": "Background colour",
+        "default": "#F3E5F5"
+      },
+      {
+        "type": "color",
+        "id": "category_4_color",
+        "label": "Text colour",
+        "default": "#4A148C"
+      },
+      {
+        "type": "color",
+        "id": "category_4_border",
+        "label": "Border colour",
+        "default": "#CE93D8"
+      },
+      {
+        "type": "header",
+        "content": "Category 5"
+      },
+      {
+        "type": "text",
+        "id": "category_5_name",
+        "label": "Filter button name",
+        "default": "🧶 Sweaters"
+      },
+      {
+        "type": "text",
+        "id": "category_5_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "sweaters"
+      },
+      {
+        "type": "text",
+        "id": "category_5_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "sweater, knitwear"
+      },
+      {
+        "type": "text",
+        "id": "category_5_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_5_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_5_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used.",
+        "default": "🧶 100% Cotton Knit"
+      },
+      {
+        "type": "color",
+        "id": "category_5_bg",
+        "label": "Background colour",
+        "default": "#FFF3E0"
+      },
+      {
+        "type": "color",
+        "id": "category_5_color",
+        "label": "Text colour",
+        "default": "#E65100"
+      },
+      {
+        "type": "color",
+        "id": "category_5_border",
+        "label": "Border colour",
+        "default": "#FFB74D"
+      },
+      {
+        "type": "header",
+        "content": "Category 6"
+      },
+      {
+        "type": "text",
+        "id": "category_6_name",
+        "label": "Filter button name",
+        "default": "❄️ Cozy Winterwear"
+      },
+      {
+        "type": "text",
+        "id": "category_6_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "winterwear"
+      },
+      {
+        "type": "text",
+        "id": "category_6_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "winter, fleece, tracksuit, hoodie, sweater, knitwear"
+      },
+      {
+        "type": "text",
+        "id": "category_6_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_6_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_6_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used.",
+        "default": "❄️ Cozy Winterwear"
+      },
+      {
+        "type": "color",
+        "id": "category_6_bg",
+        "label": "Background colour",
+        "default": "#E8EAF6"
+      },
+      {
+        "type": "color",
+        "id": "category_6_color",
+        "label": "Text colour",
+        "default": "#283593"
+      },
+      {
+        "type": "color",
+        "id": "category_6_border",
+        "label": "Border colour",
+        "default": "#9FA8DA"
+      },
+      {
+        "type": "header",
+        "content": "Category 7"
+      },
+      {
+        "type": "text",
+        "id": "category_7_name",
+        "label": "Filter button name",
+        "default": "👗 Party Frocks"
+      },
+      {
+        "type": "text",
+        "id": "category_7_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "frocks"
+      },
+      {
+        "type": "text",
+        "id": "category_7_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "frock, dress"
+      },
+      {
+        "type": "text",
+        "id": "category_7_exclude",
+        "label": "Never match words",
+        "default": "lehenga, ethnic"
+      },
+      {
+        "type": "collection",
+        "id": "category_7_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_7_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used.",
+        "default": "👗 Princess Frock"
+      },
+      {
+        "type": "color",
+        "id": "category_7_bg",
+        "label": "Background colour",
+        "default": "#F8BBD0"
+      },
+      {
+        "type": "color",
+        "id": "category_7_color",
+        "label": "Text colour",
+        "default": "#880E4F"
+      },
+      {
+        "type": "color",
+        "id": "category_7_border",
+        "label": "Border colour",
+        "default": "#EC407A"
+      },
+      {
+        "type": "header",
+        "content": "Category 8"
+      },
+      {
+        "type": "text",
+        "id": "category_8_name",
+        "label": "Filter button name",
+        "default": "🌸 2-Piece Co-ords"
+      },
+      {
+        "type": "text",
+        "id": "category_8_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "coords"
+      },
+      {
+        "type": "text",
+        "id": "category_8_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "co-ord, coord"
+      },
+      {
+        "type": "text",
+        "id": "category_8_exclude",
+        "label": "Never match words",
+        "default": "lehenga, ethnic"
+      },
+      {
+        "type": "collection",
+        "id": "category_8_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_8_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used.",
+        "default": "🌸 2-Piece Co-ord Set"
+      },
+      {
+        "type": "color",
+        "id": "category_8_bg",
+        "label": "Background colour",
+        "default": "#E0F2F1"
+      },
+      {
+        "type": "color",
+        "id": "category_8_color",
+        "label": "Text colour",
+        "default": "#00695C"
+      },
+      {
+        "type": "color",
+        "id": "category_8_border",
+        "label": "Border colour",
+        "default": "#80CBC4"
+      },
+      {
+        "type": "header",
+        "content": "Category 9"
+      },
+      {
+        "type": "text",
+        "id": "category_9_name",
+        "label": "Filter button name",
+        "default": "👕 Everyday T-Shirts"
+      },
+      {
+        "type": "text",
+        "id": "category_9_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "tees"
+      },
+      {
+        "type": "text",
+        "id": "category_9_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "tee, t-shirt, sweatshirt"
+      },
+      {
+        "type": "text",
+        "id": "category_9_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_9_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_9_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used.",
+        "default": "👕 100% Combed Cotton"
+      },
+      {
+        "type": "color",
+        "id": "category_9_bg",
+        "label": "Background colour",
+        "default": "#E8F5E9"
+      },
+      {
+        "type": "color",
+        "id": "category_9_color",
+        "label": "Text colour",
+        "default": "#2E7D32"
+      },
+      {
+        "type": "color",
+        "id": "category_9_border",
+        "label": "Border colour",
+        "default": "#A5D6A7"
+      },
+      {
+        "type": "header",
+        "content": "Category 10"
+      },
+      {
+        "type": "text",
+        "id": "category_10_name",
+        "label": "Filter button name",
+        "default": "🧸 Pajamas"
+      },
+      {
+        "type": "text",
+        "id": "category_10_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "pajamas"
+      },
+      {
+        "type": "text",
+        "id": "category_10_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "pajama"
+      },
+      {
+        "type": "text",
+        "id": "category_10_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_10_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_10_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used.",
+        "default": "🧸 2-Pack Pajama Set"
+      },
+      {
+        "type": "color",
+        "id": "category_10_bg",
+        "label": "Background colour",
+        "default": "#EDE7F6"
+      },
+      {
+        "type": "color",
+        "id": "category_10_color",
+        "label": "Text colour",
+        "default": "#512DA8"
+      },
+      {
+        "type": "color",
+        "id": "category_10_border",
+        "label": "Border colour",
+        "default": "#D1C4E9"
+      },
+      {
+        "type": "header",
+        "content": "Category 11"
+      },
+      {
+        "type": "text",
+        "id": "category_11_name",
+        "label": "Filter button name",
+        "default": "🛁 Towels & Blankets"
+      },
+      {
+        "type": "text",
+        "id": "category_11_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "towels"
+      },
+      {
+        "type": "text",
+        "id": "category_11_words",
+        "label": "Match words",
+        "info": "Separate with commas.",
+        "default": "towel, blanket, swaddle"
+      },
+      {
+        "type": "text",
+        "id": "category_11_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_11_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_11_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used.",
+        "default": "🛁 100% Organic Muslin/Terry"
+      },
+      {
+        "type": "color",
+        "id": "category_11_bg",
+        "label": "Background colour",
+        "default": "#E0F7FA"
+      },
+      {
+        "type": "color",
+        "id": "category_11_color",
+        "label": "Text colour",
+        "default": "#00838F"
+      },
+      {
+        "type": "color",
+        "id": "category_11_border",
+        "label": "Border colour",
+        "default": "#80DEEA"
+      },
+      {
+        "type": "header",
+        "content": "Category 12"
+      },
+      {
+        "type": "text",
+        "id": "category_12_name",
+        "label": "Filter button name"
+      },
+      {
+        "type": "text",
+        "id": "category_12_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word"
+      },
+      {
+        "type": "text",
+        "id": "category_12_words",
+        "label": "Match words",
+        "info": "Separate with commas."
+      },
+      {
+        "type": "text",
+        "id": "category_12_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_12_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_12_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used."
+      },
+      {
+        "type": "color",
+        "id": "category_12_bg",
+        "label": "Background colour",
+        "default": "#FFF0F5"
+      },
+      {
+        "type": "color",
+        "id": "category_12_color",
+        "label": "Text colour",
+        "default": "#6B3FA0"
+      },
+      {
+        "type": "color",
+        "id": "category_12_border",
+        "label": "Border colour",
+        "default": "#F8BBD0"
+      },
+      {
+        "type": "header",
+        "content": "Category 13"
+      },
+      {
+        "type": "text",
+        "id": "category_13_name",
+        "label": "Filter button name"
+      },
+      {
+        "type": "text",
+        "id": "category_13_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word"
+      },
+      {
+        "type": "text",
+        "id": "category_13_words",
+        "label": "Match words",
+        "info": "Separate with commas."
+      },
+      {
+        "type": "text",
+        "id": "category_13_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_13_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_13_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used."
+      },
+      {
+        "type": "color",
+        "id": "category_13_bg",
+        "label": "Background colour",
+        "default": "#FFF0F5"
+      },
+      {
+        "type": "color",
+        "id": "category_13_color",
+        "label": "Text colour",
+        "default": "#6B3FA0"
+      },
+      {
+        "type": "color",
+        "id": "category_13_border",
+        "label": "Border colour",
+        "default": "#F8BBD0"
+      },
+      {
+        "type": "header",
+        "content": "Category 14"
+      },
+      {
+        "type": "text",
+        "id": "category_14_name",
+        "label": "Filter button name"
+      },
+      {
+        "type": "text",
+        "id": "category_14_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word"
+      },
+      {
+        "type": "text",
+        "id": "category_14_words",
+        "label": "Match words",
+        "info": "Separate with commas."
+      },
+      {
+        "type": "text",
+        "id": "category_14_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_14_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_14_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used."
+      },
+      {
+        "type": "color",
+        "id": "category_14_bg",
+        "label": "Background colour",
+        "default": "#FFF0F5"
+      },
+      {
+        "type": "color",
+        "id": "category_14_color",
+        "label": "Text colour",
+        "default": "#6B3FA0"
+      },
+      {
+        "type": "color",
+        "id": "category_14_border",
+        "label": "Border colour",
+        "default": "#F8BBD0"
+      },
+      {
+        "type": "header",
+        "content": "Category 15"
+      },
+      {
+        "type": "text",
+        "id": "category_15_name",
+        "label": "Filter button name"
+      },
+      {
+        "type": "text",
+        "id": "category_15_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word"
+      },
+      {
+        "type": "text",
+        "id": "category_15_words",
+        "label": "Match words",
+        "info": "Separate with commas."
+      },
+      {
+        "type": "text",
+        "id": "category_15_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_15_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_15_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used."
+      },
+      {
+        "type": "color",
+        "id": "category_15_bg",
+        "label": "Background colour",
+        "default": "#FFF0F5"
+      },
+      {
+        "type": "color",
+        "id": "category_15_color",
+        "label": "Text colour",
+        "default": "#6B3FA0"
+      },
+      {
+        "type": "color",
+        "id": "category_15_border",
+        "label": "Border colour",
+        "default": "#F8BBD0"
+      },
+      {
+        "type": "header",
+        "content": "Category 16"
+      },
+      {
+        "type": "text",
+        "id": "category_16_name",
+        "label": "Filter button name"
+      },
+      {
+        "type": "text",
+        "id": "category_16_key",
+        "label": "Link name",
+        "info": "One short word. Link to this filter with /collections/all?category=your-word"
+      },
+      {
+        "type": "text",
+        "id": "category_16_words",
+        "label": "Match words",
+        "info": "Separate with commas."
+      },
+      {
+        "type": "text",
+        "id": "category_16_exclude",
+        "label": "Never match words"
+      },
+      {
+        "type": "collection",
+        "id": "category_16_collection",
+        "label": "Or use a collection"
+      },
+      {
+        "type": "text",
+        "id": "category_16_badge",
+        "label": "Product badge text",
+        "info": "Leave empty for no badge. The first matching category is used."
+      },
+      {
+        "type": "color",
+        "id": "category_16_bg",
+        "label": "Background colour",
+        "default": "#FFF0F5"
+      },
+      {
+        "type": "color",
+        "id": "category_16_color",
+        "label": "Text colour",
+        "default": "#6B3FA0"
+      },
+      {
+        "type": "color",
+        "id": "category_16_border",
+        "label": "Border colour",
+        "default": "#F8BBD0"
       }
     ]
   },
