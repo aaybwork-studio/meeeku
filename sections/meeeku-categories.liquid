@@ -1,16 +1,18 @@
 {% comment %}
   Meeeku Luxury Bento Category Grid (Shopify OS 2.0 CMS Connected)
-  Allows merchant to customize category titles, images, descriptions, button labels, and links or add new category cards in Shopify Theme Customizer.
+  Add, remove and reorder category cards in the theme editor. A card can take its title, text, link and picture from a chosen collection.
 {% endcomment %}
 
 {% liquid
-  assign badge = section.settings.badge | default: 'Explore Collections'
-  assign title = section.settings.title | default: 'Shop by Category'
-  assign subtitle = section.settings.subtitle | default: '100% Soft Cotton Muslin Lining • Zero-Itch Guarantee • Handcrafted for Little Princesses (0-6Y)'
+  assign badge = section.settings.badge
+  assign title = section.settings.title
+  assign subtitle = section.settings.subtitle
   assign block_count = section.blocks.size
 %}
 
+{%- if block_count > 0 or request.design_mode -%}
 <div class="page-width meeeku-categories-section" id="MeeekuCategories-{{ section.id }}">
+  {%- if badge != blank or title != blank or subtitle != blank -%}
   <div style="text-align: center; margin-bottom: 3.5rem; width: 100%;">
     {% if badge != blank %}
       <span class="meeeku-badge meeeku-badge--ethnic" style="font-size: 1.25rem; padding: 0.4rem 1.4rem; display: inline-block; margin-bottom: 0.5rem;">
@@ -28,28 +30,35 @@
       </p>
     {% endif %}
   </div>
+  {%- endif -%}
 
   <div class="meeeku-bento-grid">
-    {% if block_count > 0 %}
-      {% for block in section.blocks %}
+    {% if block_count == 0 %}
+      <p style="grid-column: 1 / -1; text-align: center; color: #666; font-size: 1.5rem;">Add a category card to get started.</p>
+    {% endif %}
+    {% for block in section.blocks %}
         {% case block.type %}
           {% when 'hero_card' %}
             {% liquid
               assign col = block.settings.collection
-              assign card_link = block.settings.link | default: col.url | default: '/collections/all?category=ethnic'
+              assign card_link = block.settings.link | default: col.url | default: routes.all_products_collection_url
               assign card_img = block.settings.image | default: col.image
-              assign card_title = block.settings.title | default: col.title | default: 'Royal Indian Ethnic Lehengas'
-              assign card_desc = block.settings.description | default: col.description | default: 'Vibrant Chanderi, Phulkari, Jacquard & Zardozi Lehengas crafted with 100% soft skin-safe muslin cotton linings.'
-              assign card_badge = block.settings.badge_text | default: '👑 IN STOCK • ETHNIC WEAR'
-              assign card_tag = block.settings.tag | default: 'Featured Collection'
-              assign card_btn = block.settings.button_label | default: 'Explore Royal Lehengas 👑'
+              assign card_title = block.settings.title | default: col.title
+              assign card_desc = block.settings.description | default: col.description
+              assign card_badge = block.settings.badge_text
+              assign card_tag = block.settings.tag
+              assign card_btn = block.settings.button_label
+              assign default_asset = ''
+              if block.settings.default_image == 'lehenga'
+                assign default_asset = 'meeeku_prod_yellow_lehenga.jpg'
+              endif
             %}
             <a href="{{ card_link }}" class="meeeku-bento-card meeeku-bento-card--hero" {{ block.shopify_attributes }}>
               <div class="meeeku-bento-card__media">
                 {% if card_img != blank %}
                   <img src="{{ card_img | image_url: width: 800 }}" alt="{{ card_title | escape }}" class="meeeku-bento-img" width="800" height="900" loading="eager">
-                {% else %}
-                  <img src="{{ 'meeeku_prod_yellow_lehenga.jpg' | asset_url }}" alt="{{ card_title | escape }}" class="meeeku-bento-img" width="800" height="900" loading="eager">
+                {% elsif default_asset != blank %}
+                  <img src="{{ default_asset | asset_url }}" alt="{{ card_title | escape }}" class="meeeku-bento-img" width="800" height="900" loading="eager">
                 {% endif %}
                 {% if card_badge != blank %}
                   <span class="meeeku-badge meeeku-badge--overlay-hero">{{ card_badge }}</span>
@@ -57,23 +66,25 @@
               </div>
               <div class="meeeku-bento-card__content">
                 {% if card_tag != blank %}<div class="meeeku-bento-tag">{{ card_tag }}</div>{% endif %}
-                <h3>{{ card_title }}</h3>
-                <p>{{ card_desc }}</p>
-                <span class="button button--primary meeeku-bento-btn">
-                  {{ card_btn }}
-                </span>
+                {% if card_title != blank %}<h3>{{ card_title }}</h3>{% endif %}
+                {% if card_desc != blank %}<p>{{ card_desc }}</p>{% endif %}
+                {% if card_btn != blank %}
+                  <span class="button button--primary meeeku-bento-btn">
+                    {{ card_btn }}
+                  </span>
+                {% endif %}
               </div>
             </a>
 
           {% when 'category_card' %}
             {% liquid
               assign col = block.settings.collection
-              assign card_link = block.settings.link | default: col.url | default: '/collections/all'
+              assign card_link = block.settings.link | default: col.url | default: routes.all_products_collection_url
               assign card_img = block.settings.image | default: col.image
-              assign card_title = block.settings.title | default: col.title | default: 'Everyday Cotton T-Shirts'
-              assign card_desc = block.settings.description | default: col.description | default: 'Ultra-soft, skin-safe pure combed cotton tees with playful hand-drawn prints.'
+              assign card_title = block.settings.title | default: col.title
+              assign card_desc = block.settings.description | default: col.description
               assign card_badge = block.settings.badge_text
-              assign card_btn = block.settings.button_label | default: 'Explore Collection'
+              assign card_btn = block.settings.button_label
               assign card_type = block.settings.card_type | default: 'tees'
               assign default_asset = 'meeeku_prod_bunny_tee.jpg'
               if card_type == 'coords'
@@ -98,81 +109,20 @@
                 {% endif %}
               </div>
               <div class="meeeku-bento-card__content">
-                <h3>{{ card_title }}</h3>
-                <p>{{ card_desc }}</p>
-                <span class="button button--primary meeeku-bento-btn-sub" style="background: {{ block.settings.button_bg | default: '#2E7D32' }}; border-color: {{ block.settings.button_bg | default: '#2E7D32' }}; color: {{ block.settings.button_color | default: '#FFF' }};">
-                  {{ card_btn }}
-                </span>
+                {% if card_title != blank %}<h3>{{ card_title }}</h3>{% endif %}
+                {% if card_desc != blank %}<p>{{ card_desc }}</p>{% endif %}
+                {% if card_btn != blank %}
+                  <span class="button button--primary meeeku-bento-btn-sub" style="background: {{ block.settings.button_bg | default: '#2E7D32' }}; border-color: {{ block.settings.button_bg | default: '#2E7D32' }}; color: {{ block.settings.button_color | default: '#FFF' }};">
+                    {{ card_btn }}
+                  </span>
+                {% endif %}
               </div>
             </a>
         {% endcase %}
-      {% endfor %}
-
-    {% else %}
-      <!-- Fallback Default Brand Categories -->
-      <!-- Bento Hero Card: Royal Ethnic Lehengas -->
-      <a href="/collections/all?category=ethnic" class="meeeku-bento-card meeeku-bento-card--hero">
-        <div class="meeeku-bento-card__media">
-          <img src="{{ 'meeeku_prod_yellow_lehenga.jpg' | asset_url }}" alt="Royal Indian Ethnic Lehengas" class="meeeku-bento-img" width="800" height="900" loading="eager">
-          <span class="meeeku-badge meeeku-badge--overlay-hero">👑 IN STOCK • ETHNIC WEAR</span>
-        </div>
-        <div class="meeeku-bento-card__content">
-          <div class="meeeku-bento-tag">Featured Collection</div>
-          <h3>Royal Indian Ethnic Lehengas</h3>
-          <p>Vibrant Chanderi, Phulkari, Jacquard & Zardozi Lehengas crafted with 100% soft skin-safe muslin cotton linings for itch-free twirling all day.</p>
-          <span class="button button--primary meeeku-bento-btn">
-            Explore Royal Lehengas 👑
-          </span>
-        </div>
-      </a>
-
-      <!-- Bento Card 2: Everyday Storybook T-Shirts -->
-      <a href="/collections/all?category=tees" class="meeeku-bento-card meeeku-bento-card--sub meeeku-bento-card--tees">
-        <div class="meeeku-bento-card__media">
-          <img src="{{ 'meeeku_prod_bunny_tee.jpg' | asset_url }}" alt="Everyday Organic Cotton T-Shirts" class="meeeku-bento-img" width="500" height="600" loading="lazy">
-          <span class="meeeku-badge meeeku-badge--overlay-sub" style="background: #E8F5E9; color: #2E7D32; border: 1.5px solid #A5D6A7;">👕 IN STOCK • EVERYDAY WEAR</span>
-        </div>
-        <div class="meeeku-bento-card__content">
-          <h3>Everyday Cotton T-Shirts</h3>
-          <p>Ultra-soft, skin-safe pure combed cotton tees with playful hand-drawn prints. Sizes 0-6M to 2-3Y.</p>
-          <span class="button button--primary meeeku-bento-btn-sub" style="background: #2E7D32; border-color: #2E7D32; color: #FFF;">
-            Shop Basic Tees 👕
-          </span>
-        </div>
-      </a>
-
-      <!-- Bento Card 3: Festive Co-ords -->
-      <a href="/collections/all?category=coords" class="meeeku-bento-card meeeku-bento-card--sub meeeku-bento-card--coords">
-        <div class="meeeku-bento-card__media">
-          <img src="{{ 'meeeku_prod_vanilla_cream_coord.jpg' | asset_url }}" alt="2-Piece Cotton Co-ord Sets" class="meeeku-bento-img" width="500" height="600" loading="lazy">
-          <span class="meeeku-badge meeeku-badge--overlay-sub" style="background: #E0F2F1; color: #00695C; border: 1.5px solid #80CBC4;">🌸 IN STOCK • 2-PIECE SETS</span>
-        </div>
-        <div class="meeeku-bento-card__content">
-          <h3>2-Piece Cotton Co-ord Sets</h3>
-          <p>Matching eyelet ruffle tops, storybook sets & ribbed peplum lounge sets in 100% organic cotton.</p>
-          <span class="button button--secondary meeeku-bento-btn-sub" style="background: #E0F2F1; color: #00695C; border-color: #80CBC4; font-weight: 700;">
-            Shop Co-ords 🌸
-          </span>
-        </div>
-      </a>
-
-      <!-- Bento Card 4: Boys Collection -->
-      <a href="/collections/all?category=boys" class="meeeku-bento-card meeeku-bento-card--sub meeeku-bento-card--boys">
-        <div class="meeeku-bento-card__media">
-          <img src="{{ 'meeeku_prod_boy_pinstripe_linen_coord.jpg' | asset_url }}" alt="Boys Collection" class="meeeku-bento-img" width="500" height="600" loading="lazy">
-          <span class="meeeku-badge meeeku-badge--overlay-sub" style="background: #FFF8E1; color: #F57F17; border: 1.5px solid #FFE082;">👦 IN STOCK • BOYS WEAR</span>
-        </div>
-        <div class="meeeku-bento-card__content">
-          <h3>Boys Collection</h3>
-          <p>Handsome linen co-ords, warm fleece tracksuits & playful outfits crafted with pure breathable cotton.</p>
-          <span class="button button--primary meeeku-bento-btn-sub" style="background: #F57F17; border-color: #F57F17; color: #FFF;">
-            Shop Boys Line 👦
-          </span>
-        </div>
-      </a>
-    {% endif %}
+    {% endfor %}
   </div>
 </div>
+{%- endif -%}
 
 <style>
 .meeeku-categories-section {
@@ -391,7 +341,7 @@
     {
       "type": "text",
       "id": "badge",
-      "label": "Section Badge",
+      "label": "Small badge above heading",
       "default": "Explore Collections"
     },
     {
@@ -410,64 +360,79 @@
   "blocks": [
     {
       "type": "hero_card",
-      "name": "Featured Hero Card",
+      "name": "Featured hero card",
       "limit": 1,
       "settings": [
         {
           "type": "collection",
           "id": "collection",
-          "label": "Collection"
+          "label": "Collection",
+          "info": "Optional. Title, text, link and image are taken from it when you leave them empty."
         },
         {
           "type": "image_picker",
           "id": "image",
-          "label": "Custom Card Image"
+          "label": "Card image",
+          "info": "If empty, the collection image is used, then the built-in picture."
+        },
+        {
+          "type": "select",
+          "id": "default_image",
+          "label": "Built-in picture (used until you upload an image)",
+          "options": [
+            { "value": "none", "label": "None" },
+            { "value": "lehenga", "label": "Yellow lehenga" }
+          ],
+          "default": "none"
         },
         {
           "type": "text",
           "id": "badge_text",
-          "label": "Badge Text",
+          "label": "Badge text",
           "default": "👑 IN STOCK • ETHNIC WEAR"
         },
         {
           "type": "text",
           "id": "tag",
-          "label": "Small Tag Text",
+          "label": "Small tag text",
           "default": "Featured Collection"
         },
         {
           "type": "text",
           "id": "title",
-          "label": "Card Heading",
+          "label": "Card heading",
           "default": "Royal Indian Ethnic Lehengas"
         },
         {
           "type": "textarea",
           "id": "description",
           "label": "Description",
+          "info": "If empty, the collection description is used.",
           "default": "Vibrant Chanderi, Phulkari, Jacquard & Zardozi Lehengas crafted with 100% soft skin-safe muslin cotton linings for itch-free twirling all day."
         },
         {
           "type": "text",
           "id": "button_label",
-          "label": "Button Label",
+          "label": "Button text",
           "default": "Explore Royal Lehengas 👑"
         },
         {
           "type": "url",
           "id": "link",
-          "label": "Custom Link"
+          "label": "Link",
+          "info": "If empty, the collection link is used, then all products."
         }
       ]
     },
     {
       "type": "category_card",
-      "name": "Category Card",
+      "name": "Category card",
       "settings": [
         {
           "type": "collection",
           "id": "collection",
-          "label": "Collection"
+          "label": "Collection",
+          "info": "Optional. Title, text, link and image are taken from it when you leave them empty."
         },
         {
           "type": "image_picker",
@@ -477,7 +442,8 @@
         {
           "type": "select",
           "id": "card_type",
-          "label": "Category Type Theme",
+          "label": "Card colour theme and built-in picture",
+          "info": "The built-in picture is used until you upload a card image or pick a collection with an image.",
           "options": [
             { "value": "tees", "label": "T-Shirts (Green)" },
             { "value": "coords", "label": "Co-ord Sets (Teal)" },
@@ -490,55 +456,58 @@
         {
           "type": "text",
           "id": "badge_text",
-          "label": "Badge Text",
+          "label": "Badge text",
           "default": "👕 IN STOCK • EVERYDAY WEAR"
         },
         {
           "type": "color",
           "id": "badge_bg",
-          "label": "Badge Background Color",
+          "label": "Badge background colour",
           "default": "#E8F5E9"
         },
         {
           "type": "color",
           "id": "badge_color",
-          "label": "Badge Text Color",
+          "label": "Badge text colour",
           "default": "#2E7D32"
         },
         {
           "type": "text",
           "id": "title",
-          "label": "Category Title",
+          "label": "Title",
+          "info": "If empty, the collection title is used.",
           "default": "Everyday Cotton T-Shirts"
         },
         {
           "type": "textarea",
           "id": "description",
-          "label": "Category Description",
+          "label": "Description",
+          "info": "If empty, the collection description is used.",
           "default": "Ultra-soft, skin-safe pure combed cotton tees with playful hand-drawn prints. Sizes 0-6M to 2-3Y."
         },
         {
           "type": "text",
           "id": "button_label",
-          "label": "Button Label",
+          "label": "Button text",
           "default": "Shop Basic Tees 👕"
         },
         {
           "type": "color",
           "id": "button_bg",
-          "label": "Button Background Color",
+          "label": "Button background colour",
           "default": "#2E7D32"
         },
         {
           "type": "color",
           "id": "button_color",
-          "label": "Button Text Color",
+          "label": "Button text colour",
           "default": "#FFFFFF"
         },
         {
           "type": "url",
           "id": "link",
-          "label": "Custom Link"
+          "label": "Link",
+          "info": "If empty, the collection link is used, then all products."
         }
       ]
     }

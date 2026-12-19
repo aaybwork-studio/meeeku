@@ -6,6 +6,7 @@
         "slide_1": {
           "type": "slide",
           "settings": {
+            "default_image": "ethnic",
             "badge_text": "Girls Indian Ethnic",
             "heading": "Sunshine Chanderi Lehengas",
             "tagline": "Handcrafted with 100% soft muslin cotton lining for zero-itch festive twirling all day long.",
@@ -17,6 +18,7 @@
         "slide_2": {
           "type": "slide",
           "settings": {
+            "default_image": "boys",
             "badge_text": "Boys Collection • In Stock 👦",
             "badge_bg": "#FFF8E1",
             "badge_color": "#F57F17",
@@ -30,6 +32,7 @@
         "slide_3": {
           "type": "slide",
           "settings": {
+            "default_image": "coords",
             "badge_text": "2-Piece Co-ords • Flat ₹1,299 ✨",
             "badge_bg": "#E0F2F1",
             "badge_color": "#00695C",
@@ -57,6 +60,7 @@
         "hero_card": {
           "type": "hero_card",
           "settings": {
+            "default_image": "lehenga",
             "title": "Royal Indian Ethnic Lehengas",
             "badge_text": "👑 IN STOCK • ETHNIC WEAR",
             "tag": "Featured Collection",
@@ -128,6 +132,7 @@
         "subtitle": "Our most-loved 100% skin-safe cotton tees, 2-piece co-ord sets, and handcrafted festive lehengas.",
         "products_to_show": 8,
         "columns_desktop": "4",
+        "quick_add_label": "+ Quick Add",
         "show_view_all": true,
         "view_all_label": "View Full Catalog 👑",
         "view_all_link": "/collections/all"

@@ -984,7 +984,8 @@
         "type": "text",
         "id": "category_12_badge",
         "label": "Product badge text",
-        "info": "Leave empty for no badge. The first matching category is used."
+        "info": "Leave empty for no badge. The first matching category is used.",
+        "default": "👖 Jeans"
       },
       {
         "type": "color",

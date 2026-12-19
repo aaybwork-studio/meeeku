@@ -1,21 +1,52 @@
 {% comment %}
-  Meeeku Everyday Basic T-Shirts Lineup Section (Shopify OS 2.0 Dynamic CMS Connected)
-  Features 100% Pure Combed Cotton Tees (0-6M to 2-3Y) at Flat ₹599/- with dynamic Shopify product cards and fallback.
+  Meeeku Everyday Basic T-Shirts lineup (products come from Shopify).
+  Shows the products of the chosen collection, or curated Product blocks, or (when neither is set)
+  the products whose Theme settings > Product categories link name matches "Theme category link name".
 {% endcomment %}
 
 {% liquid
   assign target_collection = section.settings.collection
-  if target_collection == blank and collections['basic-t-shirts'] != blank
-    assign target_collection = collections['basic-t-shirts']
-  elsif target_collection == blank and collections['tees'] != blank
-    assign target_collection = collections['tees']
-  endif
-
   assign limit = section.settings.products_to_show | default: 6
+  assign category_key = section.settings.category_key | handleize
+  assign key_needle = ' ' | append: category_key | append: ' '
+  assign product_blocks = section.blocks | where: 'type', 'product'
 %}
 
+{%- capture cards_html -%}
+  {%- assign shown = 0 -%}
+  {%- for block in product_blocks -%}
+    {%- if block.settings.product != blank -%}
+      <div style="display: contents;" {{ block.shopify_attributes }}>
+        {% render 'meeeku-featured-card', product: block.settings.product, custom_badge: block.settings.custom_badge, block_id: block.id, quick_add_label: section.settings.quick_add_label %}
+      </div>
+      {%- assign shown = shown | plus: 1 -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if shown == 0 -%}
+    {%- if target_collection != blank -%}
+      {%- for prod in target_collection.products limit: limit -%}
+        {% render 'meeeku-featured-card', product: prod, quick_add_label: section.settings.quick_add_label %}
+        {%- assign shown = shown | plus: 1 -%}
+      {%- endfor -%}
+    {%- elsif category_key != blank -%}
+      {%- paginate collections.all.products by 250 -%}
+      {%- for prod in collections.all.products -%}
+        {%- capture prod_keys -%}{%- render 'meeeku-product-categories', product: prod, mode: 'keys' -%}{%- endcapture -%}
+        {%- assign prod_keys_padded = ' ' | append: prod_keys | append: ' ' -%}
+        {%- if prod_keys_padded contains key_needle -%}
+          {% render 'meeeku-featured-card', product: prod, quick_add_label: section.settings.quick_add_label %}
+          {%- assign shown = shown | plus: 1 -%}
+          {%- if shown >= limit -%}{%- break -%}{%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {%- endpaginate -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- if shown > 0 or request.design_mode -%}
 <div class="page-width meeeku-tees-section" id="MeeekuTees-{{ section.id }}" style="padding-top: 4.5rem; padding-bottom: 5.5rem;">
-  
+
   <!-- Section Header -->
   <div class="text-center" style="margin-bottom: 3.5rem; text-align: center;">
     {% if section.settings.badge != blank %}
@@ -23,57 +54,56 @@
         {{ section.settings.badge }}
       </span>
     {% endif %}
-    <h2 class="h1" style="color: #3D2355; margin-top: 1rem; font-size: 3.6rem; font-weight: 800; letter-spacing: -0.02em;">
-      {{ section.settings.title | default: 'Everyday Storybook Cotton T-Shirts' }}
-    </h2>
-    <p style="color: #6B3FA0; font-size: 1.65rem; max-width: 680px; margin: 0.6rem auto 0; line-height: 1.5;">
-      {{ section.settings.subtitle | default: 'Ultra-soft, skin-safe basic tees tailored with gentle stretch, tagless comfort & playful hand-drawn prints. Built for zero-itch play from 0-6 Months to 2-3 Years.' }}
-    </p>
-    <div style="margin-top: 1.2rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
-      <span class="meeeku-badge" style="background: #EDE7F6; color: #512DA8; font-size: 1.2rem; padding: 0.35rem 1rem;">✨ 100% Pure Combed Cotton</span>
-      <span class="meeeku-badge" style="background: #FFF3E0; color: #E65100; font-size: 1.2rem; padding: 0.35rem 1rem;">☁️ Zero-Itch Soft Ribbing</span>
-      <span class="meeeku-badge" style="background: #E0F7FA; color: #00838F; font-size: 1.2rem; padding: 0.35rem 1rem;">👶 Sizes 0-6M to 2-3Y</span>
-    </div>
-  </div>
-
-  <!-- T-Shirts Product Grid -->
-  <div class="meeeku-tees-grid">
-    {% if section.blocks.size > 0 %}
-      {% for block in section.blocks %}
-        {% if block.settings.product != blank %}
-          {% render 'meeeku-featured-card', product: block.settings.product, custom_badge: block.settings.custom_badge %}
-        {% endif %}
-      {% endfor %}
-    {% elsif target_collection != blank and target_collection.products.size > 0 %}
-      {% for prod in target_collection.products limit: limit %}
-        {% render 'meeeku-featured-card', product: prod %}
-      {% endfor %}
-    {% else %}
-      {% assign count = 0 %}
-      {% for prod in collections.all.products %}
-        {% assign p_type = prod.type | downcase %}
-        {% assign p_tags = prod.tags | join: ',' | downcase %}
-        {% if p_type contains 'tee' or p_tags contains 'tee' %}
-          {% render 'meeeku-featured-card', product: prod %}
-          {% assign count = count | plus: 1 %}
-          {% if count >= limit %}{% break %}{% endif %}
-        {% endif %}
-      {% endfor %}
-      {% if count == 0 %}
-        <!-- Curated Fallbacks -->
-        {% render 'meeeku-featured-card-fallback' %}
-      {% endif %}
+    {% if section.settings.title != blank %}
+      <h2 class="h1" style="color: #3D2355; margin-top: 1rem; font-size: 3.6rem; font-weight: 800; letter-spacing: -0.02em;">
+        {{ section.settings.title }}
+      </h2>
     {% endif %}
+    {% if section.settings.subtitle != blank %}
+      <p style="color: #6B3FA0; font-size: 1.65rem; max-width: 680px; margin: 0.6rem auto 0; line-height: 1.5;">
+        {{ section.settings.subtitle }}
+      </p>
+    {% endif %}
+    {%- if section.settings.chip_1 != blank or section.settings.chip_2 != blank or section.settings.chip_3 != blank -%}
+    <div style="margin-top: 1.2rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+      {%- if section.settings.chip_1 != blank -%}<span class="meeeku-badge" style="background: #EDE7F6; color: #512DA8; font-size: 1.2rem; padding: 0.35rem 1rem;">{{ section.settings.chip_1 }}</span>{%- endif -%}
+      {%- if section.settings.chip_2 != blank -%}<span class="meeeku-badge" style="background: #FFF3E0; color: #E65100; font-size: 1.2rem; padding: 0.35rem 1rem;">{{ section.settings.chip_2 }}</span>{%- endif -%}
+      {%- if section.settings.chip_3 != blank -%}<span class="meeeku-badge" style="background: #E0F7FA; color: #00838F; font-size: 1.2rem; padding: 0.35rem 1rem;">{{ section.settings.chip_3 }}</span>{%- endif -%}
+    </div>
+    {%- endif -%}
   </div>
 
-  <!-- View All T-Shirts CTA -->
+  <!-- Product Grid -->
+  {%- if shown > 0 -%}
+  <div class="meeeku-tees-grid">
+    {{ cards_html }}
+  </div>
+  {%- else -%}
+    <p style="text-align: center; color: #666; font-size: 1.5rem;">Choose a collection, add product blocks, or set the theme category link name to show products here.</p>
+  {%- endif -%}
+
+  <!-- View All CTA -->
+  {%- if section.settings.view_all_label != blank -%}
+  {%- liquid
+    assign cta_link = section.settings.view_all_link
+    if cta_link == blank and target_collection != blank
+      assign cta_link = target_collection.url
+    elsif cta_link == blank
+      assign cta_link = routes.all_products_collection_url
+      if category_key != blank
+        assign cta_link = cta_link | append: '?category=' | append: category_key
+      endif
+    endif
+  -%}
   <div style="text-align: center; margin-top: 3.5rem;">
-    <a href="{{ section.settings.view_all_link | default: '/collections/all?category=tees' }}" class="button button--primary meeeku-btn-pill" style="font-size: 1.5rem; padding: 1.2rem 3rem; background: #2E7D32; border-color: #2E7D32;">
-      {{ section.settings.view_all_label | default: '👕 Explore Full Everyday T-Shirts Collection →' }}
+    <a href="{{ cta_link }}" class="button button--primary meeeku-btn-pill" style="font-size: 1.5rem; padding: 1.2rem 3rem; background: #2E7D32; border-color: #2E7D32;">
+      {{ section.settings.view_all_label }}
     </a>
   </div>
+  {%- endif -%}
 
 </div>
+{%- endif -%}
 
 <style>
 .meeeku-tees-grid {
@@ -113,28 +143,25 @@
   "tag": "section",
   "class": "section",
   "settings": [
-    {
-      "type": "text",
-      "id": "badge",
-      "label": "Badge Text",
-      "default": "🌱 NEW ARRIVALS • 100% ORGANIC COTTON"
-    },
-    {
-      "type": "text",
-      "id": "title",
-      "label": "Section Heading",
-      "default": "Everyday Storybook Cotton T-Shirts"
-    },
-    {
-      "type": "textarea",
-      "id": "subtitle",
-      "label": "Subheading",
-      "default": "Ultra-soft, skin-safe basic tees tailored with gentle stretch, tagless comfort & playful hand-drawn prints. Built for zero-itch play from 0-6 Months to 2-3 Years."
-    },
+    { "type": "text", "id": "badge", "label": "Small badge above heading", "default": "🌱 NEW ARRIVALS • 100% ORGANIC COTTON" },
+    { "type": "text", "id": "title", "label": "Heading", "default": "Everyday Storybook Cotton T-Shirts" },
+    { "type": "textarea", "id": "subtitle", "label": "Subheading", "default": "Ultra-soft, skin-safe basic tees tailored with gentle stretch, tagless comfort & playful hand-drawn prints. Built for zero-itch play from 0-6 Months to 2-3 Years." },
+    { "type": "text", "id": "chip_1", "label": "Feature chip 1", "default": "✨ 100% Pure Combed Cotton" },
+    { "type": "text", "id": "chip_2", "label": "Feature chip 2", "default": "☁️ Zero-Itch Soft Ribbing" },
+    { "type": "text", "id": "chip_3", "label": "Feature chip 3" },
+    { "type": "header", "content": "Products" },
     {
       "type": "collection",
       "id": "collection",
-      "label": "Select T-Shirts Collection"
+      "label": "Collection",
+      "info": "Leave empty to pick products by the theme category link name below. Ignored when you add product blocks."
+    },
+    {
+      "type": "text",
+      "id": "category_key",
+      "label": "Theme category link name",
+      "info": "Used when no collection is chosen. Must match a link name in Theme settings > Product categories.",
+      "default": "tees"
     },
     {
       "type": "range",
@@ -147,30 +174,31 @@
     },
     {
       "type": "text",
-      "id": "view_all_label",
-      "label": "Button Label",
-      "default": "👕 Explore Full Everyday T-Shirts Collection →"
+      "id": "quick_add_label",
+      "label": "Quick add button text",
+      "info": "The price is added after this text.",
+      "default": "+ Quick Add"
     },
+    { "type": "header", "content": "Button" },
+    { "type": "text", "id": "view_all_label", "label": "Button text", "default": "👕 Explore Full Everyday T-Shirts Collection →" },
     {
       "type": "url",
       "id": "view_all_link",
-      "label": "Button Link"
+      "label": "Button link",
+      "info": "Leave empty to open the chosen collection, or the matching category on the catalog page."
     }
   ],
   "blocks": [
     {
       "type": "product",
-      "name": "Curated Tee",
+      "name": "Curated product",
       "settings": [
-        {
-          "type": "product",
-          "id": "product",
-          "label": "Product"
-        },
+        { "type": "product", "id": "product", "label": "Product" },
         {
           "type": "text",
           "id": "custom_badge",
-          "label": "Custom Badge"
+          "label": "Custom badge",
+          "info": "Optional. Leave empty for the automatic badge."
         }
       ]
     }

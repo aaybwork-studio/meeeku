@@ -1,79 +1,91 @@
 {% comment %}
   Meeeku Dynamic Featured Products & Bestsellers Grid (Shopify OS 2.0 CMS Connected)
   Dynamically pulls real-time products, images, titles, pricing, variants, and discounts from Shopify.
-  Allows merchant to select a Collection, pick individual Product blocks to rotate, or adjust count/columns in Theme Customizer.
+  Choose a collection, or add Curated Product blocks. With neither, the first products of "All products" are shown.
 {% endcomment %}
 
 {% liquid
-  assign title = section.settings.title | default: 'Featured Bestsellers'
-  assign subtitle = section.settings.subtitle | default: 'Our most-loved 100% skin-safe cotton tees, 2-piece co-ord sets, and handcrafted festive lehengas.'
-  assign badge = section.settings.badge | default: '⭐ Parent Favourites'
   assign limit = section.settings.products_to_show | default: 8
   assign cols_desktop = section.settings.columns_desktop | default: 4
 
-  assign has_custom_blocks = false
-  if section.blocks.size > 0
-    assign has_custom_blocks = true
+  assign target_collection = section.settings.collection
+  if target_collection == blank
+    assign target_collection = collections['all']
   endif
 
-  assign target_collection = section.settings.collection
-  if target_collection == blank and collections['all'] != blank and collections['all'].products.size > 0
-    assign target_collection = collections['all']
+  assign product_blocks = section.blocks | where: 'type', 'featured_product'
+  assign has_custom_blocks = false
+  for block in product_blocks
+    if block.settings.product != blank
+      assign has_custom_blocks = true
+    endif
+  endfor
+
+  assign has_products = false
+  if has_custom_blocks
+    assign has_products = true
+  elsif target_collection != blank and target_collection.products.size > 0
+    assign has_products = true
   endif
 %}
 
+{%- if has_products or request.design_mode -%}
 <section class="meeeku-featured-section page-width" id="MeeekuFeatured-{{ section.id }}" style="padding-top: 3.5rem; padding-bottom: 4.5rem;">
-  
+
   <!-- Section Heading (Centered) -->
+  {%- if section.settings.badge != blank or section.settings.title != blank or section.settings.subtitle != blank -%}
   <div style="text-align: center; margin-bottom: 3.5rem; width: 100%;">
-    {% if badge != blank %}
+    {% if section.settings.badge != blank %}
       <span class="meeeku-badge meeeku-badge--popular" style="margin-bottom: 0.8rem; display: inline-block; font-size: 1.2rem; padding: 0.4rem 1.4rem;">
-        {{ badge }}
+        {{ section.settings.badge }}
       </span>
     {% endif %}
-    <h2 style="color: #3D2355; font-size: 3.2rem; font-weight: 800; margin: 0.6rem 0 0.8rem; letter-spacing: -0.5px; text-align: center;">
-      {{ title }}
-    </h2>
-    {% if subtitle != blank %}
+    {% if section.settings.title != blank %}
+      <h2 style="color: #3D2355; font-size: 3.2rem; font-weight: 800; margin: 0.6rem 0 0.8rem; letter-spacing: -0.5px; text-align: center;">
+        {{ section.settings.title }}
+      </h2>
+    {% endif %}
+    {% if section.settings.subtitle != blank %}
       <p style="color: #666; font-size: 1.55rem; max-width: 580px; margin: 0 auto; line-height: 1.5; text-align: center;">
-        {{ subtitle }}
+        {{ section.settings.subtitle }}
       </p>
     {% endif %}
   </div>
+  {%- endif -%}
 
   <!-- Dynamic Product Grid -->
+  {%- if has_products -%}
   <div class="meeeku-featured-grid meeeku-grid--cols-{{ cols_desktop }}">
-    
     {% if has_custom_blocks %}
-      {% for block in section.blocks %}
+      {% for block in product_blocks %}
         {% assign prod = block.settings.product %}
         {% if prod != blank %}
-          {% render 'meeeku-featured-card', product: prod, custom_badge: block.settings.custom_badge, block_id: block.id %}
+          <div style="display: contents;" {{ block.shopify_attributes }}>
+            {% render 'meeeku-featured-card', product: prod, custom_badge: block.settings.custom_badge, block_id: block.id, quick_add_label: section.settings.quick_add_label %}
+          </div>
         {% endif %}
       {% endfor %}
-
-    {% elsif target_collection != blank and target_collection.products.size > 0 %}
-      {% for prod in target_collection.products limit: limit %}
-        {% render 'meeeku-featured-card', product: prod %}
-      {% endfor %}
-
     {% else %}
-      <!-- Fallback Default Brand Showcase (Active when store has 0 products configured in Shopify) -->
-      {% render 'meeeku-featured-card-fallback' %}
+      {% for prod in target_collection.products limit: limit %}
+        {% render 'meeeku-featured-card', product: prod, quick_add_label: section.settings.quick_add_label %}
+      {% endfor %}
     {% endif %}
-
   </div>
+  {%- else -%}
+    <p style="text-align: center; color: #666; font-size: 1.5rem;">Choose a collection or add product blocks to show products here.</p>
+  {%- endif -%}
 
   <!-- View All CTA Button -->
-  {% if section.settings.show_view_all %}
+  {% if section.settings.show_view_all and section.settings.view_all_label != blank %}
     <div style="text-align: center; margin-top: 3.8rem; width: 100%;">
-      <a href="{{ section.settings.view_all_link | default: '/collections/all' }}" class="meeeku-btn-primary" style="display: inline-block; text-decoration: none; padding: 1.2rem 3.5rem; font-size: 1.6rem; border-radius: 35px; box-shadow: 0 6px 20px rgba(255, 96, 151, 0.35);">
-        {{ section.settings.view_all_label | default: 'View Full Catalog 👑' }}
+      <a href="{{ section.settings.view_all_link | default: routes.all_products_collection_url }}" class="meeeku-btn-primary" style="display: inline-block; text-decoration: none; padding: 1.2rem 3.5rem; font-size: 1.6rem; border-radius: 35px; box-shadow: 0 6px 20px rgba(255, 96, 151, 0.35);">
+        {{ section.settings.view_all_label }}
       </a>
     </div>
   {% endif %}
 
 </section>
+{%- endif -%}
 
 <style>
 .meeeku-featured-grid {
@@ -119,7 +131,7 @@
     {
       "type": "text",
       "id": "badge",
-      "label": "Section Badge",
+      "label": "Small badge above heading",
       "default": "⭐ Parent Favourites"
     },
     {
@@ -137,7 +149,8 @@
     {
       "type": "collection",
       "id": "collection",
-      "label": "Select Collection"
+      "label": "Collection",
+      "info": "Leave empty to show the first products of the \"All products\" collection. Ignored when you add Curated Product blocks."
     },
     {
       "type": "range",
@@ -160,6 +173,13 @@
       "label": "Number of columns on desktop"
     },
     {
+      "type": "text",
+      "id": "quick_add_label",
+      "label": "Quick add button text",
+      "info": "The price is added after this text.",
+      "default": "+ Quick Add"
+    },
+    {
       "type": "header",
       "content": "View All Button"
     },
@@ -167,13 +187,13 @@
       "type": "checkbox",
       "id": "show_view_all",
       "default": true,
-      "label": "Show 'View All' button"
+      "label": "Show \"View all\" button"
     },
     {
       "type": "text",
       "id": "view_all_label",
       "default": "View Full Catalog 👑",
-      "label": "Button Label"
+      "label": "Button text"
     },
     {
       "type": "url",
@@ -184,17 +204,18 @@
   "blocks": [
     {
       "type": "featured_product",
-      "name": "Curated Product",
+      "name": "Curated product",
       "settings": [
         {
           "type": "product",
           "id": "product",
-          "label": "Select Product"
+          "label": "Product"
         },
         {
           "type": "text",
           "id": "custom_badge",
-          "label": "Custom Badge (e.g. Best Seller, New Arrival, 2-Piece Set)",
+          "label": "Custom badge",
+          "info": "Optional, for example Best Seller or New Arrival. Leave empty for the automatic badge.",
           "placeholder": "⭐ Best Seller"
         }
       ]
@@ -204,7 +225,9 @@
     {
       "name": "Meeeku Featured Products",
       "settings": {
+        "badge": "⭐ Parent Favourites",
         "title": "Featured Bestsellers",
+        "subtitle": "Our most-loved 100% skin-safe cotton tees, 2-piece co-ord sets, and handcrafted festive lehengas.",
         "products_to_show": 8,
         "columns_desktop": "4"
       }

@@ -1,2127 +1,319 @@
 {% comment %}
-  Meeeku Interactive Dynamic Catalog & Category Filter Grid with Sort & Age Filters
-  Shopify OS 2.0 CMS Connected — Automatically syncs real Shopify products, variants, pricing, and images.
-  Includes automated client-side product catalog reconciliation ensuring all 57 products are present and filterable.
+  Meeeku catalog grid (collection page).
+  Everything comes from Shopify: products, prices, photos and variants from the collection,
+  categories from Theme settings > Product categories, discount line from Theme settings > Promotions.
+  Filtering and sorting run in the browser on the products of the current page (up to 250 per page).
 {% endcomment %}
 
-<div class="page-width meeeku-catalog-section" style="padding-top: 2rem; padding-bottom: 5rem;">
-  
-  <!-- Category Filter Pills Bar -->
-  <div class="meeeku-catalog-pills">
-    <button type="button" class="meeeku-pill-filter active" data-filter="all" onclick="setCategoryFilter('all', this)">
-      ✨ All Products
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="ethnic" onclick="setCategoryFilter('ethnic', this)" style="background-color: #FFF0F5; color: #6B3FA0; border-color: #F8BBD0; font-weight: 700;">
-      👑 Royal Ethnic Lehengas
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="boys" onclick="setCategoryFilter('boys', this)" style="background-color: #FFF8E1; color: #F57F17; border-color: #FFE082; font-weight: 700;">
-      👦 Boys Collection
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="girls" onclick="setCategoryFilter('girls', this)" style="background-color: #FCE4EC; color: #C2185B; border-color: #F48FB1; font-weight: 700;">
-      👧 Girls Collection
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="nightwear" onclick="setCategoryFilter('nightwear', this)" style="background-color: #F3E5F5; color: #4A148C; border-color: #CE93D8; font-weight: 700;">
-      🌙 Sleepwear & Nightsuits
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="winterwear" onclick="setCategoryFilter('winterwear', this)" style="background-color: #E8EAF6; color: #283593; border-color: #9FA8DA; font-weight: 700;">
-      ❄️ Cozy Winterwear
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="sweaters" onclick="setCategoryFilter('sweaters', this)" style="background-color: #FFF3E0; color: #E65100; border-color: #FFB74D; font-weight: 700;">
-      🧶 Sweaters
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="frocks" onclick="setCategoryFilter('frocks', this)" style="background-color: #F8BBD0; color: #880E4F; border-color: #EC407A; font-weight: 700;">
-      👗 Party Frocks
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="coords" onclick="setCategoryFilter('coords', this)" style="background-color: #E0F2F1; color: #00695C; border-color: #80CBC4; font-weight: 700;">
-      🌸 2-Piece Co-ords
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="tees" onclick="setCategoryFilter('tees', this)" style="background-color: #E8F5E9; color: #2E7D32; border-color: #A5D6A7; font-weight: 700;">
-      👕 Everyday T-Shirts
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="pajamas" onclick="setCategoryFilter('pajamas', this)" style="background-color: #EDE7F6; color: #512DA8; border-color: #D1C4E9; font-weight: 700;">
-      🧸 Pajamas
-    </button>
-    <button type="button" class="meeeku-pill-filter" data-filter="towels" onclick="setCategoryFilter('towels', this)" style="background-color: #E0F7FA; color: #00838F; border-color: #80DEEA; font-weight: 700;">
-      🛁 Towels & Blankets
-    </button>
-  </div>
+{%- assign columns = section.settings.columns_desktop | default: '3' -%}
 
-  <!-- Sort By Price & Age Filter Bar -->
-  <div class="meeeku-filter-toolbar">
-    <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-      <span style="font-weight: 700; color: #3D2355; font-size: 1.4rem;">👶 Filter by Age:</span>
-      <div class="meeeku-select-wrapper">
-        <select id="MeeekuAgeFilter" onchange="applyCatalogFiltersAndSort()" class="meeeku-filter-select">
-          <option value="all">All Ages (0M – 7 Years)</option>
-          <option value="0-6m">0 – 6 Months (Infant)</option>
-          <option value="6-12m">6 – 12 Months (Infant)</option>
-          <option value="1-2y">12 – 24 Months (1 – 2 Years)</option>
-          <option value="2-3y">2 – 3 Years (Toddler)</option>
-          <option value="3-7y">3 – 7 Years (Kids)</option>
-        </select>
-        <span class="meeeku-select-arrow">▾</span>
+<div class="page-width meeeku-catalog-section" data-meeeku-catalog style="padding-top: 2rem; padding-bottom: 5rem;">
+  {%- paginate collection.products by 250 -%}
+    {%- comment -%} Work out each product's category keys once, so we only show category buttons that have products. {%- endcomment -%}
+    {%- capture keys_blob -%}
+      {%- for product in collection.products -%}
+        {%- render 'meeeku-product-categories', product: product, mode: 'keys' -%}~
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- assign product_keys = keys_blob | split: '~' -%}
+    {%- assign keys_padded = ' ' | append: keys_blob | replace: '~', ' ' | append: ' ' -%}
+
+    {%- capture pills_html -%}
+      {%- for i in (1..16) -%}
+        {%- assign prefix = 'category_' | append: i | append: '_' -%}
+        {%- assign k_name = prefix | append: 'name' -%}
+        {%- assign k_key = prefix | append: 'key' -%}
+        {%- if settings[k_name] == blank or settings[k_key] == blank -%}
+          {%- continue -%}
+        {%- endif -%}
+        {%- assign pill_key = settings[k_key] | handleize -%}
+        {%- assign needle = ' ' | append: pill_key | append: ' ' -%}
+        {%- unless keys_padded contains needle -%}
+          {%- continue -%}
+        {%- endunless -%}
+        {%- assign k_bg = prefix | append: 'bg' -%}
+        {%- assign k_color = prefix | append: 'color' -%}
+        {%- assign k_border = prefix | append: 'border' -%}
+        <button type="button" class="meeeku-pill-filter" data-filter="{{ pill_key }}" style="{% if settings[k_bg] != blank %}background-color: {{ settings[k_bg] }}; {% endif %}{% if settings[k_color] != blank %}color: {{ settings[k_color] }}; {% endif %}{% if settings[k_border] != blank %}border-color: {{ settings[k_border] }}; {% endif %}font-weight: 700;">
+          {{ settings[k_name] | escape }}
+        </button>
+      {%- endfor -%}
+    {%- endcapture -%}
+
+    {%- if section.settings.show_categories and pills_html contains '<button' -%}
+      <!-- Category Filter Pills Bar -->
+      <div class="meeeku-catalog-pills">
+        {%- if section.settings.all_label != blank -%}
+          <button type="button" class="meeeku-pill-filter active" data-filter="all">
+            {{ section.settings.all_label | escape }}
+          </button>
+        {%- endif -%}
+        {{ pills_html }}
+      </div>
+    {%- endif -%}
+
+    <!-- Sort By Price & Age Filter Bar -->
+    {%- assign age_blocks = section.blocks | where: 'type', 'age_range' -%}
+    {%- assign show_age = false -%}
+    {%- if section.settings.show_age_filter and age_blocks.size > 0 -%}
+      {%- assign show_age = true -%}
+    {%- endif -%}
+    {%- if collection.products_count > 0 -%}
+    <div class="meeeku-filter-toolbar">
+      {%- if show_age -%}
+        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+          {%- if section.settings.age_label != blank -%}
+            <span style="font-weight: 700; color: #3D2355; font-size: 1.4rem;">{{ section.settings.age_label | escape }}</span>
+          {%- endif -%}
+          <div class="meeeku-select-wrapper">
+            <select id="MeeekuAgeFilter" class="meeeku-filter-select" aria-label="{{ section.settings.age_label | strip_html | escape }}">
+              <option value="all">{{ section.settings.age_all_label | escape }}</option>
+              {%- for block in age_blocks -%}
+                <option value="{{ block.id }}" data-from="{{ block.settings.from_months | default: 0 }}" data-to="{{ block.settings.to_months | default: 0 }}" {{ block.shopify_attributes }}>{{ block.settings.label | escape }}</option>
+              {%- endfor -%}
+            </select>
+            <span class="meeeku-select-arrow">▾</span>
+          </div>
+        </div>
+      {%- endif -%}
+
+      <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+        {%- if section.settings.sort_label != blank -%}
+          <span style="font-weight: 700; color: #3D2355; font-size: 1.4rem;">{{ section.settings.sort_label | escape }}</span>
+        {%- endif -%}
+        <div class="meeeku-select-wrapper">
+          <select id="MeeekuPriceSort" class="meeeku-filter-select" aria-label="{{ section.settings.sort_label | strip_html | escape }}">
+            <option value="featured">{{ section.settings.sort_featured_label | escape }}</option>
+            <option value="price-low">{{ section.settings.sort_price_low_label | escape }}</option>
+            <option value="price-high">{{ section.settings.sort_price_high_label | escape }}</option>
+            <option value="newest">{{ section.settings.sort_newest_label | escape }}</option>
+          </select>
+          <span class="meeeku-select-arrow">▾</span>
+        </div>
       </div>
     </div>
+    {%- endif -%}
 
-    <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-      <span style="font-weight: 700; color: #3D2355; font-size: 1.4rem;">📊 Sort By:</span>
-      <div class="meeeku-select-wrapper">
-        <select id="MeeekuPriceSort" onchange="applyCatalogFiltersAndSort()" class="meeeku-filter-select">
-          <option value="featured">Featured & Best Sellers</option>
-          <option value="price-low">Price: Low to High</option>
-          <option value="price-high">Price: High to Low</option>
-          <option value="newest">Newest Arrivals</option>
-        </select>
-        <span class="meeeku-select-arrow">▾</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Interactive Catalog Grid -->
-  <div class="meeeku-catalog-grid">
-    <ul class="grid product-grid grid--2-col-tablet-down grid--3-col-desktop" id="MeeekuProductGrid">
-      {%- paginate collection.products by 100 -%}
-        {% if collection.products.size > 0 %}
-          {% for product in collection.products %}
-            {% liquid
-              assign p_type = product.type | downcase
-              assign p_tags = product.tags | join: ',' | downcase
-              assign p_title = product.title | downcase
-              assign p_handle = product.handle | downcase
-
-              assign is_ethnic = false
-              assign is_boy = false
-              assign is_girl = false
-              assign is_nightwear = false
-              assign is_winterwear = false
-              assign is_coord = false
-              assign is_tee = false
-              assign is_pajama = false
-              assign is_towel = false
-              assign is_sweater = false
-              assign is_frock = false
-
-              # 1. Royal Ethnic Check (Highest Priority)
-              if p_tags contains 'ethnic' or p_type contains 'ethnic' or p_tags contains 'lehenga' or p_type contains 'lehenga' or p_title contains 'lehenga' or p_handle contains 'lehenga' or p_handle contains 'teal-bloom' or p_title contains 'teal bloom' or p_title contains 'chanderi'
-                assign is_ethnic = true
-                assign is_girl = true
-              endif
-
-              # 2. Sweaters Check
-              if p_tags contains 'sweater' or p_tags contains 'knitwear' or p_type contains 'sweater' or p_title contains 'sweater' or p_handle contains 'sweater'
-                assign is_sweater = true
-                assign is_winterwear = true
-              endif
-
-              # 3. Party Frocks Check (Strictly Non-Ethnic)
-              if is_ethnic == false
-                if p_tags contains 'frock' or p_type contains 'frock' or p_title contains 'frock' or p_handle contains 'frock' or p_tags contains 'bubble frock'
-                  assign is_frock = true
-                  assign is_girl = true
-                endif
-              endif
-
-              if p_tags contains 'boys' or p_type contains 'boys' or p_title contains 'boy' or p_handle contains 'boy' or p_handle contains 'camper' or p_handle contains 'street-doodle' or p_handle contains 'charcoal-wave' or p_handle contains 'heather-wave' or p_handle contains 'chocolate-wave'
-                assign is_boy = true
-              endif
-              if p_tags contains 'girls' or p_type contains 'girls' or p_title contains 'girl' or p_handle contains 'girl' or is_ethnic or is_frock or p_handle contains 'lavender-fawn' or p_handle contains 'nap-queen' or p_handle contains 'pastel-meadow'
-                assign is_girl = true
-              endif
-              if p_tags contains 'nightwear' or p_tags contains 'nightsuit' or p_type contains 'nightwear' or p_title contains 'nightsuit' or p_title contains 'sleep' or p_handle contains 'nightsuit'
-                assign is_nightwear = true
-              endif
-              if p_tags contains 'winterwear' or p_type contains 'winterwear' or p_tags contains 'winter' or p_tags contains 'fleece' or p_title contains 'winter' or p_title contains 'tracksuit' or p_title contains 'fleece' or p_title contains 'hoodie' or is_sweater
-                assign is_winterwear = true
-              endif
-              if p_tags contains 'pajamas' or p_tags contains 'pajama' or p_type contains 'pajama' or p_title contains 'pajama' or p_handle contains 'pajama'
-                assign is_pajama = true
-              endif
-              if p_tags contains 'towel' or p_tags contains 'blanket' or p_tags contains 'swaddle' or p_type contains 'towel' or p_type contains 'blanket' or p_title contains 'towel' or p_title contains 'blanket' or p_handle contains 'towel' or p_handle contains 'blanket'
-                assign is_towel = true
-              endif
-              if is_ethnic == false and is_sweater == false and is_frock == false
-                if p_tags contains 'coord' or p_tags contains 'co-ord' or p_type contains 'coord' or p_type contains 'co-ord' or p_title contains 'coord' or p_title contains 'co-ord'
-                  assign is_coord = true
-                endif
-              endif
-              if p_tags contains 'tee' or p_type contains 'tee' or p_title contains 'tee' or p_title contains 'sweatshirt' or p_handle contains 'tee'
-                assign is_tee = true
-              endif
-
-              assign cat_list = 'all '
-              if is_ethnic
-                assign cat_list = cat_list | append: 'ethnic '
-              elsif is_frock
-                assign cat_list = cat_list | append: 'frocks '
-              endif
-              if is_boy
-                assign cat_list = cat_list | append: 'boys '
-              endif
-              if is_girl
-                assign cat_list = cat_list | append: 'girls '
-              endif
-              if is_nightwear
-                assign cat_list = cat_list | append: 'nightwear '
-              endif
-              if is_winterwear
-                assign cat_list = cat_list | append: 'winterwear '
-              endif
-              if is_sweater
-                assign cat_list = cat_list | append: 'sweaters '
-              endif
-              if is_coord
-                assign cat_list = cat_list | append: 'coords '
-              endif
-              if is_tee
-                assign cat_list = cat_list | append: 'tees '
-              endif
-              if is_pajama
-                assign cat_list = cat_list | append: 'pajamas '
-              endif
-              if is_towel
-                assign cat_list = cat_list | append: 'towels '
-              endif
-              if is_coord
-                assign cat_list = cat_list | append: 'coords '
-              endif
-              if is_tee
-                assign cat_list = cat_list | append: 'tees '
-              endif
-              if is_pajama
-                assign cat_list = cat_list | append: 'pajamas '
-              endif
-              if is_towel
-                assign cat_list = cat_list | append: 'towels '
-              endif
-
-              if is_ethnic
-                assign badge_label = '👑 Royal Ethnic Lehenga'
-                assign badge_style = 'background: #FFF0F5; color: #6B3FA0; border: 1px solid #F8BBD0;'
-              elsif is_sweater
-                assign badge_label = '🧶 100% Cotton Knit'
-                assign badge_style = 'background: #FFF3E0; color: #E65100; border: 1px solid #FFB74D;'
-              elsif is_frock
-                assign badge_label = '👗 Princess Bubble Frock'
-                assign badge_style = 'background: #F8BBD0; color: #880E4F; border: 1px solid #EC407A;'
-              elsif is_pajama
-                assign badge_label = '🧸 2-Pack Pajama Set'
-                assign badge_style = 'background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;'
-              elsif is_towel
-                assign badge_label = '🛁 100% Organic Muslin/Terry'
-                assign badge_style = 'background: #E0F7FA; color: #00838F; border: 1px solid #80DEEA;'
-              elsif is_boy and is_winterwear
-                assign badge_label = '👦 Boys Winterwear'
-                assign badge_style = 'background: #FFF8E1; color: #F57F17; border: 1px solid #FFE082;'
-              elsif is_boy and is_coord
-                assign badge_label = '👦 Boys Co-ord Set'
-                assign badge_style = 'background: #FFF8E1; color: #F57F17; border: 1px solid #FFE082;'
-              elsif is_nightwear
-                assign badge_label = '🌙 100% Cotton Nightsuit'
-                assign badge_style = 'background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;'
-              elsif is_girl and is_winterwear
-                assign badge_label = '❄️ Cozy Winterwear'
-                assign badge_style = 'background: #FCE4EC; color: #C2185B; border: 1px solid #F48FB1;'
-              elsif is_coord
-                assign badge_label = '🌸 2-Piece Co-ord Set'
-                assign badge_style = 'background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4;'
-              elsif is_tee
-                assign badge_label = '👕 100% Combed Cotton'
-                assign badge_style = 'background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;'
-              else
-                assign badge_label = '✨ Meeeku Premium'
-                assign badge_style = 'background: #FFF0F5; color: #6B3FA0; border: 1px solid #F8BBD0;'
-              endif
-
-              assign age_keys = 'all'
-              assign all_v_titles = ''
-              for v in product.variants
-                assign all_v_titles = all_v_titles | append: ' ' | append: v.title | downcase
-              endfor
-              assign full_search_str = p_tags | append: ' ' | append: all_v_titles
-
-              if full_search_str contains '0-6m' or full_search_str contains '0 - 6m' or full_search_str contains 'infant' or full_search_str contains '0-1y' or full_search_str contains '0-3y'
-                assign age_keys = age_keys | append: ',0-6m'
-              endif
-              if full_search_str contains '6-12m' or full_search_str contains '6 - 12m' or full_search_str contains 'infant' or full_search_str contains '0-1y' or full_search_str contains '0-3y'
-                assign age_keys = age_keys | append: ',6-12m'
-              endif
-              if full_search_str contains '12-18m' or full_search_str contains '18-24m' or full_search_str contains '1-2y' or full_search_str contains '1 - 2y' or full_search_str contains 'toddler' or full_search_str contains '0-3y'
-                assign age_keys = age_keys | append: ',1-2y'
-              endif
-              if full_search_str contains '2-3y' or full_search_str contains '2 - 3y' or full_search_str contains 'toddler' or full_search_str contains '0-3y'
-                assign age_keys = age_keys | append: ',2-3y'
-              endif
-              if full_search_str contains '3-4y' or full_search_str contains '4-5y' or full_search_str contains '5-6y' or full_search_str contains '6-7y' or full_search_str contains '3-7y' or full_search_str contains 'kids'
-                assign age_keys = age_keys | append: ',3-7y'
-              endif
-
-              assign first_img = product.featured_media.preview_image | default: product.featured_image | default: product.images.first
-              assign second_img = product.images[1] | default: first_img
-              assign first_img_url = first_img | image_url: width: 600
-              assign second_img_url = second_img | image_url: width: 600
-
-              if p_handle contains 'minnie-cream' or p_handle contains 'minnie-vanilla'
-                assign first_img_url = 'meeeku_prod_girl_minnie_cream_fleece_hoodie.jpg' | asset_url
-                assign second_img_url = 'meeeku_prod_girl_minnie_cream_fleece_hoodie_alt.jpg' | asset_url
-              elsif p_handle contains 'retro-bows' or p_handle contains 'extra-retro'
-                assign first_img_url = 'meeeku_prod_extra_retro_bows_sweatshirt.jpg' | asset_url
-                assign second_img_url = 'meeeku_prod_extra_retro_bows_sweatshirt_alt.jpg' | asset_url
-              elsif p_handle contains 'storybook-friends'
-                assign first_img_url = 'meeeku_prod_boy_storybook_friends_winter_set.jpg' | asset_url
-                assign second_img_url = 'meeeku_prod_boy_storybook_friends_winter_set_alt.jpg' | asset_url
-              elsif p_handle contains 'minnie-hearts'
-                assign first_img_url = 'meeeku_prod_girl_minnie_hearts_winter_set.jpg' | asset_url
-                assign second_img_url = 'meeeku_prod_girl_minnie_hearts_winter_set_alt.jpg' | asset_url
-              endif
-
-              assign current_var = product.selected_or_first_available_variant
-            %}
-            <li class="grid__item meeeku-grid-item" data-handle="{{ product.handle }}" data-category="{{ cat_list | strip }}" data-price="{{ product.price | divided_by: 100 }}" data-age="{{ age_keys }}" data-date="{{ product.published_at | date: '%Y-%m-%d' }}" data-bestseller-rank="{{ forloop.index }}">
-              <div class="card-wrapper meeeku-interactive-card">
-                <div class="meeeku-card-media-wrapper">
-                  <a href="{{ product.url }}" class="meeeku-card-link" onclick="meeekuStorePdpClick('{{ product.handle }}', '{{ product.title | escape }}', '{{ product.price | money }}', '{{ first_img_url }}', '{{ badge_label | escape }}')">
-                    {% if first_img %}
-                      <img src="{{ first_img_url }}" alt="{{ product.title | escape }}" class="meeeku-card-img meeeku-img-primary" width="600" height="750" loading="lazy">
-                    {% endif %}
-                    {% if second_img and second_img != first_img %}
-                      <img src="{{ second_img_url }}" alt="{{ product.title | escape }}" class="meeeku-card-img meeeku-img-secondary" width="600" height="750" loading="lazy">
-                    {% endif %}
-                  </a>
-                  <button type="button" class="meeeku-card-hover-quick-add" onclick="meeekuAddToCartCatalog('{{ product.title | escape }}', '{{ product.price | money }}', '{{ first_img | image_url: width: 400 }}', '{{ current_var.id }}', '{{ current_var.title | escape }}', '{{ product.handle }}')">
-                    🛒 + Quick Add — {{ product.price | money }}
+    <!-- Interactive Catalog Grid -->
+    <div class="meeeku-catalog-grid">
+      <ul class="grid product-grid grid--2-col-tablet-down grid--{{ columns }}-col-desktop" id="MeeekuProductGrid">
+        {%- for product in collection.products -%}
+          {%- liquid
+            assign cat_keys = product_keys[forloop.index0] | strip
+            assign first_img = product.featured_media.preview_image | default: product.featured_image
+            assign second_img = product.images[1] | default: first_img
+            assign current_var = product.selected_or_first_available_variant
+            assign multi_variant = false
+            if product.variants.size > 1
+              assign multi_variant = true
+            endif
+            assign size_titles = product.variants | map: 'title' | join: '|'
+            if product.variants.size == 1 and product.variants.first.title == 'Default Title'
+              assign size_titles = ''
+            endif
+            assign rank = paginate.current_offset | plus: forloop.index
+          -%}
+          <li class="grid__item meeeku-grid-item" data-handle="{{ product.handle }}" data-category="{{ cat_keys }}" data-price="{{ product.price | divided_by: 100 }}" data-sizes="{{ size_titles | escape }}" data-date="{{ product.published_at | date: '%Y-%m-%d' }}" data-bestseller-rank="{{ rank }}">
+            <div class="card-wrapper meeeku-interactive-card">
+              <div class="meeeku-card-media-wrapper">
+                <a href="{{ product.url }}" class="meeeku-card-link">
+                  {%- if first_img -%}
+                    <img src="{{ first_img | image_url: width: 600 }}" alt="{{ product.title | escape }}" class="meeeku-card-img meeeku-img-primary" width="600" height="750" loading="lazy">
+                  {%- endif -%}
+                  {%- if second_img and second_img != first_img -%}
+                    <img src="{{ second_img | image_url: width: 600 }}" alt="{{ product.title | escape }}" class="meeeku-card-img meeeku-img-secondary" width="600" height="750" loading="lazy">
+                  {%- endif -%}
+                </a>
+                {%- if product.available and current_var -%}
+                  <button type="button" class="meeeku-card-hover-quick-add" data-meeeku-add data-variant-id="{{ current_var.id }}" data-title="{{ product.title | escape }}"{% if multi_variant %} data-size="{{ current_var.title | escape }}" title="{{ current_var.title | escape }}"{% endif %}>
+                    {{ section.settings.quick_add_label | escape }}{% if section.settings.quick_add_label != blank %} — {% endif %}{{ current_var.price | money }}
                   </button>
-                </div>
-                <div class="card__content" style="padding: 1.2rem 0.5rem 0;">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
-                    <span class="meeeku-badge" style="font-size: 1rem; padding: 0.2rem 0.8rem; {{ badge_style }}">{{ badge_label }}</span>
-                  </div>
-                  <h3 style="margin: 0.4rem 0 0.3rem; font-size: 1.7rem; font-weight: 700;">
-                    <a href="{{ product.url }}" style="color: #3D2355; text-decoration: none;" onclick="meeekuStorePdpClick('{{ product.handle }}', '{{ product.title | escape }}', '{{ product.price | money }}', '{{ first_img_url }}', '{{ badge_label | escape }}')">{{ product.title }}</a>
-                  </h3>
-                  <div style="font-size: 1.7rem; font-weight: 800; color: #6B3FA0;">
-                    {{ product.price | money }}
-                    {% if product.compare_at_price > product.price %}
-                      <span style="font-size: 1.3rem; color: #888; text-decoration: line-through; margin-left: 0.5rem;">{{ product.compare_at_price | money }}</span>
-                      <span class="meeeku-badge" style="background: #E8F5E9; color: #2E7D32; font-size: 1rem; margin-left: 0.4rem; padding: 0.15rem 0.6rem;">
-                        {{ product.compare_at_price | minus: product.price | times: 100 | divided_by: product.compare_at_price }}% OFF
-                      </span>
-                    {% endif %}
-                  </div>
-                  {% liquid
-                    assign grid_p1_enabled = settings.promo_1_enabled
-                    if grid_p1_enabled == nil
-                      assign grid_p1_enabled = true
-                    endif
-                    assign grid_p1_code = settings.promo_1_code | default: 'Festive25' | strip
-                    assign grid_p1_badge = settings.promo_1_card_badge | default: '25% OFF' | strip
-                  %}
-                  {% if grid_p1_enabled and grid_p1_code != blank %}
-                  <div class="meeeku-card-discount-reminder" style="margin-top: 0.4rem;">
-                    <span style="display: inline-block; font-size: 1.05rem; font-weight: 700; color: #E65100; background: #FFF3E0; border: 1px dashed #FFB74D; border-radius: 6px; padding: 0.15rem 0.55rem;">🏷️ {{ grid_p1_badge }} with {{ grid_p1_code }}</span>
-                  </div>
-                  {% endif %}
-                </div>
+                {%- else -%}
+                  <button type="button" class="meeeku-card-hover-quick-add" disabled>
+                    {{ section.settings.sold_out_label | escape }}
+                  </button>
+                {%- endif -%}
               </div>
-            </li>
-          {% endfor %}
-        {% endif %}
-      {%- endpaginate -%}
-    </ul>
-  </div>
+              <div class="card__content" style="padding: 1.2rem 0.5rem 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+                  {%- render 'meeeku-product-categories', product: product, mode: 'badge', style: 'font-size: 1rem; padding: 0.2rem 0.8rem;' -%}
+                </div>
+                <h3 style="margin: 0.4rem 0 0.3rem; font-size: 1.7rem; font-weight: 700;">
+                  <a href="{{ product.url }}" style="color: #3D2355; text-decoration: none;">{{ product.title | escape }}</a>
+                </h3>
+                <div style="font-size: 1.7rem; font-weight: 800; color: #6B3FA0;">
+                  {{ product.price | money }}
+                  {%- if product.compare_at_price > product.price -%}
+                    <span style="font-size: 1.3rem; color: #888; text-decoration: line-through; margin-left: 0.5rem;">{{ product.compare_at_price | money }}</span>
+                    <span class="meeeku-badge" style="background: #E8F5E9; color: #2E7D32; font-size: 1rem; margin-left: 0.4rem; padding: 0.15rem 0.6rem;">
+                      {{ product.compare_at_price | minus: product.price | times: 100 | divided_by: product.compare_at_price }}% OFF
+                    </span>
+                  {%- endif -%}
+                </div>
+                {%- if section.settings.show_promo_reminder and settings.promo_1_enabled and settings.promo_1_code != blank -%}
+                  <div class="meeeku-card-discount-reminder" style="margin-top: 0.4rem;">
+                    <span style="display: inline-block; font-size: 1.05rem; font-weight: 700; color: #E65100; background: #FFF3E0; border: 1px dashed #FFB74D; border-radius: 6px; padding: 0.15rem 0.55rem;">🏷️ {% if settings.promo_1_card_badge != blank %}{{ settings.promo_1_card_badge | strip | escape }} with {% endif %}{{ settings.promo_1_code | strip | escape }}</span>
+                  </div>
+                {%- endif -%}
+              </div>
+            </div>
+          </li>
+        {%- endfor -%}
+      </ul>
+      <p class="meeeku-catalog-empty" id="MeeekuEmptyMessage" style="text-align: center; font-size: 1.6rem; font-weight: 700; color: #3D2355; padding: 3rem 1rem;{% if collection.products_count > 0 %} display: none;{% endif %}">
+        {%- if section.settings.empty_text != blank -%}
+          {{ section.settings.empty_text | escape }}
+        {%- elsif request.design_mode -%}
+          Add products to this collection to see them here.
+        {%- endif -%}
+      </p>
+    </div>
 
-  <!-- Toast Notification for Add to Cart -->
-  <div id="MeeekuCartToastCatalog" class="meeeku-cart-toast">
-    🎉 Product added to your Cart!
-  </div>
-
+    {%- if paginate.pages > 1 -%}
+      {%- render 'pagination', paginate: paginate, anchor: '' -%}
+    {%- endif -%}
+  {%- endpaginate -%}
 </div>
 
 <script>
-const MEEKU_CATALOG_FALLBACK = [
-  {
-    "handle": "sunshine-chanderi-lehenga",
-    "title": "Sunshine Chanderi Lehenga",
-    "type": "Indian Ethnic Lehengas",
-    "price": 3199.0,
-    "compare_price": 3899.0,
-    "categories": "all ethnic girls",
-    "ages": "all,2-3y,3-7y",
-    "badge": "\ud83d\udc51 Royal Ethnic Lehenga",
-    "badge_style": "background: #FFF0F5; color: #6B3FA0; border: 1px solid #F8BBD0;",
-    "images": [
-      "meeeku_prod_yellow_lehenga.jpg",
-      "meeeku_prod_yellow_lehenga_model.jpg",
-      "meeeku_prod_yellow_lehenga_swirl.jpg"
-    ],
-    "variants": [
-      "2-3Y",
-      "4-5Y",
-      "6-7Y"
-    ]
-  },
-  {
-    "handle": "blush-rose-net-lehenga",
-    "title": "Blush Rose Net Lehenga",
-    "type": "Indian Ethnic Lehengas",
-    "price": 3299.0,
-    "compare_price": 3999.0,
-    "categories": "all ethnic girls",
-    "ages": "all,2-3y,3-7y",
-    "badge": "👑 Royal Ethnic Lehenga",
-    "badge_style": "background: #FFF0F5; color: #6B3FA0; border: 1px solid #F8BBD0;",
-    "images": [
-      "meeeku_prod_pink_net_lehenga.jpg",
-      "meeeku_prod_pink_net_lehenga_model.jpg",
-      "meeeku_prod_pink_net_lehenga_swirl.jpg"
-    ],
-    "variants": [
-      "2-3Y",
-      "4-5Y",
-      "6-7Y"
-    ]
-  },
-  {
-    "handle": "forest-vrindavan-green-lehenga",
-    "title": "Forest Vrindavan Lehenga",
-    "type": "Indian Ethnic Lehengas",
-    "price": 3199.0,
-    "compare_price": 3899.0,
-    "categories": "all ethnic girls",
-    "ages": "all,2-3y,3-7y",
-    "badge": "👑 Royal Ethnic Lehenga",
-    "badge_style": "background: #FFF0F5; color: #6B3FA0; border: 1px solid #F8BBD0;",
-    "images": [
-      "meeeku_prod_green_lehenga.jpg",
-      "meeeku_prod_green_lehenga_model.jpg",
-      "meeeku_prod_green_lehenga_swirl.jpg"
-    ],
-    "variants": [
-      "2-3Y",
-      "4-5Y",
-      "6-7Y"
-    ]
-  },
-  {
-    "handle": "sage-mint-gota-lehenga",
-    "title": "Sage Mint Gota Lehenga",
-    "type": "Indian Ethnic Lehengas",
-    "price": 3199.0,
-    "compare_price": 3899.0,
-    "categories": "all ethnic girls",
-    "ages": "all,2-3y,3-7y",
-    "badge": "\ud83d\udc51 Royal Ethnic Lehenga",
-    "badge_style": "background: #FFF0F5; color: #6B3FA0; border: 1px solid #F8BBD0;",
-    "images": [
-      "meeeku_prod_sage_lehenga.jpg",
-      "meeeku_prod_sage_lehenga_model.jpg",
-      "meeeku_prod_sage_lehenga_swirl.jpg"
-    ],
-    "variants": [
-      "2-3Y",
-      "4-5Y",
-      "6-7Y"
-    ]
-  },
-  {
-    "handle": "rani-pink-phulkari-lehenga",
-    "title": "Rani Pink Phulkari Lehenga",
-    "type": "Indian Ethnic Lehengas",
-    "price": 2799.0,
-    "compare_price": 3499.0,
-    "categories": "all ethnic girls",
-    "ages": "all,2-3y,3-7y",
-    "badge": "\ud83d\udc51 Royal Ethnic Lehenga",
-    "badge_style": "background: #FFF0F5; color: #6B3FA0; border: 1px solid #F8BBD0;",
-    "images": [
-      "meeeku_prod_magenta_lehenga.jpg",
-      "meeeku_prod_magenta_lehenga_model.jpg",
-      "meeeku_prod_magenta_lehenga_swirl.jpg"
-    ],
-    "variants": [
-      "2-3Y",
-      "4-5Y",
-      "6-7Y"
-    ]
-  },
-  {
-    "handle": "midnight-blossom-halter-lehenga",
-    "title": "Midnight Blossom Halter Lehenga",
-    "type": "Indian Ethnic Lehengas",
-    "price": 2799.0,
-    "compare_price": 3499.0,
-    "categories": "all ethnic girls nightwear",
-    "ages": "all,2-3y,3-7y",
-    "badge": "\ud83d\udc51 Royal Ethnic Lehenga",
-    "badge_style": "background: #FFF0F5; color: #6B3FA0; border: 1px solid #F8BBD0;",
-    "images": [
-      "meeeku_prod_black_lehenga.jpg",
-      "meeeku_prod_black_lehenga_model.jpg",
-      "meeeku_prod_black_lehenga_swirl.jpg"
-    ],
-    "variants": [
-      "2-3Y",
-      "4-5Y",
-      "6-7Y"
-    ]
-  },
-  {
-    "handle": "olive-silk-oneshoulder-lehenga",
-    "title": "Olive Silk One-Shoulder Lehenga",
-    "type": "Indian Ethnic Lehengas",
-    "price": 3299.0,
-    "compare_price": 3999.0,
-    "categories": "all ethnic girls",
-    "ages": "all,2-3y,3-7y",
-    "badge": "\ud83d\udc51 Royal Ethnic Lehenga",
-    "badge_style": "background: #FFF0F5; color: #6B3FA0; border: 1px solid #F8BBD0;",
-    "images": [
-      "meeeku_prod_olive_lehenga.jpg",
-      "meeeku_prod_olive_lehenga_model.jpg",
-      "meeeku_prod_olive_lehenga_swirl.jpg"
-    ],
-    "variants": [
-      "2-3Y",
-      "4-5Y",
-      "6-7Y"
-    ]
-  },
-  {
-    "handle": "snuggle-bunny-blush-tee",
-    "title": "Snuggle Bunny Blush Cotton Tee",
-    "type": "Basic T-Shirts",
-    "price": 599.0,
-    "compare_price": 899.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_bunny_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "little-leopard-safari-tee",
-    "title": "Little Leopard Safari Cotton Tee",
-    "type": "Basic T-Shirts",
-    "price": 599.0,
-    "compare_price": 899.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_leopard_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "tiny-dino-doodles-tee",
-    "title": "Tiny Dino Doodles Cotton Tee",
-    "type": "Basic T-Shirts",
-    "price": 599.0,
-    "compare_price": 899.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_dino_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "little-night-owl-starlit-tee",
-    "title": "Little Night Owl Starlit Cotton Tee",
-    "type": "Basic T-Shirts",
-    "price": 599.0,
-    "compare_price": 899.0,
-    "categories": "all tees nightwear",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83c\udf19 100% Cotton Nightsuit",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_owl_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "mighty-little-lion-tee",
-    "title": "Mighty Little Lion Cotton Tee",
-    "type": "Basic T-Shirts",
-    "price": 599.0,
-    "compare_price": 899.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_lion_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "cosmic-safari-doodle-tee",
-    "title": "Cosmic Safari Doodle Cotton Tee",
-    "type": "Basic T-Shirts",
-    "price": 599.0,
-    "compare_price": 899.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_cosmic_safari_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "daisy-frill-blue-tee",
-    "title": "Periwinkle Daisy Frill Cotton Tee",
-    "type": "Basic T-Shirts",
-    "price": 599.0,
-    "compare_price": 899.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_daisy_frill_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "vanilla-cream-eyelet-coord",
-    "title": "Vanilla Cream Ruffled Eyelet Co-ord Set",
-    "type": "Co-ord Sets",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all coords",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83c\udf38 2-Piece Co-ord Set",
-    "badge_style": "background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4;",
-    "images": [
-      "meeeku_prod_vanilla_cream_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "pink-ribbon-peplum-coord",
-    "title": "Pink Ribbon Bow Peplum Co-ord Set",
-    "type": "Co-ord Sets",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all coords",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83c\udf38 2-Piece Co-ord Set",
-    "badge_style": "background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4;",
-    "images": [
-      "meeeku_prod_pink_ribbon_peplum_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "farm-friends-storybook-coord",
-    "title": "Little Farm Friends Storybook Co-ord Set",
-    "type": "Co-ord Sets",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all coords",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83c\udf38 2-Piece Co-ord Set",
-    "badge_style": "background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4;",
-    "images": [
-      "meeeku_prod_farm_friends_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "wildflower-meadow-ruffle-coord",
-    "title": "Wildflower Meadow Ruffle Co-ord Set",
-    "type": "Co-ord Sets",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all coords",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83c\udf38 2-Piece Co-ord Set",
-    "badge_style": "background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4;",
-    "images": [
-      "meeeku_prod_wildflower_meadow_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "sky-blue-stardust-polka-coord",
-    "title": "Sky Blue Stardust Polka Co-ord Set",
-    "type": "Co-ord Sets",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all coords",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83c\udf38 2-Piece Co-ord Set",
-    "badge_style": "background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4;",
-    "images": [
-      "meeeku_prod_sky_blue_polka_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "playful-kitty-doodles-coord",
-    "title": "Playful Kitty Doodles Cotton Co-ord Set",
-    "type": "Co-ord Sets",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all coords",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83c\udf38 2-Piece Co-ord Set",
-    "badge_style": "background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4;",
-    "images": [
-      "meeeku_prod_playful_kitty_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "boy-rustic-red-pinstripe-coord",
-    "title": "Rustic Red Pinstripe Co-ord Set",
-    "type": "Boys Co-ords",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all boys coords",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83d\udc66 Boys Linen Co-ord Set",
-    "badge_style": "background: #FFF8E1; color: #F57F17; border: 1px solid #FFE082;",
-    "images": [
-      "meeeku_prod_boy_pinstripe_linen_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "boy-sunset-stripe-coord",
-    "title": "Sunset Multi-Stripe Co-ord Set",
-    "type": "Boys Co-ords",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all boys coords",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83d\udc66 Boys Linen Co-ord Set",
-    "badge_style": "background: #FFF8E1; color: #F57F17; border: 1px solid #FFE082;",
-    "images": [
-      "meeeku_prod_boy_sunset_stripe_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "boy-toffee-plaid-coord",
-    "title": "Toffee Plaid Check Co-ord Set",
-    "type": "Boys Co-ords",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all boys coords",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83d\udc66 Boys Linen Co-ord Set",
-    "badge_style": "background: #FFF8E1; color: #F57F17; border: 1px solid #FFE082;",
-    "images": [
-      "meeeku_prod_boy_toffee_plaid_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "boy-road-rebels-winter-tracksuit",
-    "title": "Road Rebels Winter Tracksuit Set",
-    "type": "Boys Winterwear",
-    "price": 1499.0,
-    "compare_price": 1899.0,
-    "categories": "all boys winterwear",
-    "ages": "all,2-3y,3-7y,1-2y",
-    "badge": "\ud83d\udc66 Boys Winterwear Tracksuit",
-    "badge_style": "background: #FFF8E1; color: #F57F17; border: 1px solid #FFE082;",
-    "images": [
-      "meeeku_prod_boy_road_rebels_winter_set.jpg",
-      "meeeku_prod_boy_road_rebels_winter_set_alt.jpg"
-    ],
-    "variants": [
-      "1-2Y",
-      "2-3Y",
-      "3-4Y",
-      "4-5Y",
-      "5-6Y"
-    ]
-  },
-  {
-    "handle": "boy-little-dino-winter-tracksuit",
-    "title": "Little Dino Winter Tracksuit Set",
-    "type": "Boys Winterwear",
-    "price": 1499.0,
-    "compare_price": 1899.0,
-    "categories": "all boys winterwear",
-    "ages": "all,2-3y,3-7y,1-2y",
-    "badge": "\ud83d\udc66 Boys Winterwear Tracksuit",
-    "badge_style": "background: #FFF8E1; color: #F57F17; border: 1px solid #FFE082;",
-    "images": [
-      "meeeku_prod_boy_little_dino_winter_set.jpg",
-      "meeeku_prod_boy_little_dino_winter_set_alt.jpg"
-    ],
-    "variants": [
-      "1-2Y",
-      "2-3Y",
-      "3-4Y",
-      "4-5Y",
-      "5-6Y"
-    ]
-  },
-  {
-    "handle": "boy-storybook-friends-winter-tracksuit",
-    "title": "Storybook Friends Winter Tracksuit Set",
-    "type": "Boys Winterwear",
-    "price": 1499.0,
-    "compare_price": 1899.0,
-    "categories": "all boys winterwear",
-    "ages": "all,2-3y,3-7y,1-2y",
-    "badge": "\ud83d\udc66 Boys Winterwear Tracksuit",
-    "badge_style": "background: #FFF8E1; color: #F57F17; border: 1px solid #FFE082;",
-    "images": [
-      "meeeku_prod_boy_storybook_friends_winter_set.jpg",
-      "meeeku_prod_boy_storybook_friends_winter_set_alt.jpg"
-    ],
-    "variants": [
-      "1-2Y",
-      "2-3Y",
-      "3-4Y",
-      "4-5Y",
-      "5-6Y"
-    ]
-  },
-  {
-    "handle": "girl-blush-bunny-cotton-nightsuit",
-    "title": "Blush Bunny Cotton Nightsuit",
-    "type": "Girls Nightwear",
-    "price": 999.0,
-    "compare_price": 1399.0,
-    "categories": "all girls nightwear",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83c\udf19 100% Cotton Nightsuit",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_girl_blush_bunny_nightsuit.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "girl-space-explorer-cotton-nightsuit",
-    "title": "Space Explorer Cotton Nightsuit",
-    "type": "Girls Nightwear",
-    "price": 999.0,
-    "compare_price": 1399.0,
-    "categories": "all girls nightwear",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83c\udf19 100% Cotton Nightsuit",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_girl_space_explorer_nightsuit.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "girl-rose-floral-ruffle-nightsuit",
-    "title": "Rose Floral Ruffle Nightsuit",
-    "type": "Girls Nightwear",
-    "price": 1099.0,
-    "compare_price": 1499.0,
-    "categories": "all girls nightwear",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83c\udf19 100% Cotton Nightsuit",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_girl_rose_floral_ruffle_nightsuit.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "girl-buttercup-floral-ruffle-nightsuit",
-    "title": "Buttercup Floral Ruffle Nightsuit",
-    "type": "Girls Nightwear",
-    "price": 1099.0,
-    "compare_price": 1499.0,
-    "categories": "all girls nightwear",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83c\udf19 100% Cotton Nightsuit",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_girl_buttercup_floral_ruffle_nightsuit.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "girl-enchanted-deer-floral-nightsuit",
-    "title": "Enchanted Deer Floral Nightsuit",
-    "type": "Girls Nightwear",
-    "price": 999.0,
-    "compare_price": 1399.0,
-    "categories": "all girls nightwear",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83c\udf19 100% Cotton Nightsuit",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_girl_enchanted_deer_nightsuit.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "girl-cozy-bear-oat-nightsuit",
-    "title": "Cozy Bear Oat Nightsuit",
-    "type": "Girls Nightwear",
-    "price": 999.0,
-    "compare_price": 1399.0,
-    "categories": "all girls nightwear",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83c\udf19 100% Cotton Nightsuit",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_girl_cozy_bear_nightsuit.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "girl-teddy-bear-muslin-coord",
-    "title": "Teddy Bear Muslin Co-ord Set",
-    "type": "Girls Co-ords",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all girls coords",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83c\udf38 2-Piece Co-ord Set",
-    "badge_style": "background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4;",
-    "images": [
-      "meeeku_prod_girl_teddy_bear_muslin_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "girl-royal-blue-lace-coord",
-    "title": "Royal Blue Lace Co-ord Set",
-    "type": "Girls Co-ords",
-    "price": 1299.0,
-    "compare_price": 1699.0,
-    "categories": "all girls coords",
-    "ages": "0-6m,2-3y,all,3-7y,6-12m,1-2y",
-    "badge": "\ud83c\udf38 2-Piece Co-ord Set",
-    "badge_style": "background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4;",
-    "images": [
-      "meeeku_prod_girl_blue_floral_lace_coord.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "1-2Y",
-      "2-3Y",
-      "3-4Y"
-    ]
-  },
-  {
-    "handle": "girl-sky-blue-polka-fluffy-winter-set",
-    "title": "Sky Blue Polka Fluffy Winter Set",
-    "type": "Girls Winterwear",
-    "price": 1399.0,
-    "compare_price": 1799.0,
-    "categories": "all girls winterwear",
-    "ages": "all,2-3y,3-7y,1-2y",
-    "badge": "\u2744\ufe0f Cozy Winterwear",
-    "badge_style": "background: #FCE4EC; color: #C2185B; border: 1px solid #F48FB1;",
-    "images": [
-      "meeeku_prod_girl_sky_blue_polka_fleece_set.jpg"
-    ],
-    "variants": [
-      "1-2Y",
-      "2-3Y",
-      "3-4Y",
-      "4-5Y",
-      "5-6Y"
-    ]
-  },
-  {
-    "handle": "girl-candy-pink-polka-fluffy-winter-set",
-    "title": "Candy Pink Polka Fluffy Winter Set",
-    "type": "Girls Winterwear",
-    "price": 1399.0,
-    "compare_price": 1799.0,
-    "categories": "all girls winterwear",
-    "ages": "all,2-3y,3-7y,1-2y",
-    "badge": "\u2744\ufe0f Cozy Winterwear",
-    "badge_style": "background: #FCE4EC; color: #C2185B; border: 1px solid #F48FB1;",
-    "images": [
-      "meeeku_prod_girl_candy_pink_polka_fleece_set.jpg"
-    ],
-    "variants": [
-      "1-2Y",
-      "2-3Y",
-      "3-4Y",
-      "4-5Y",
-      "5-6Y"
-    ]
-  },
-  {
-    "handle": "girl-minnie-hearts-fleece-tracksuit",
-    "title": "Minnie Hearts Fleece Tracksuit Set",
-    "type": "Girls Winterwear",
-    "price": 1499.0,
-    "compare_price": 1899.0,
-    "categories": "all girls winterwear",
-    "ages": "all,2-3y,3-7y,1-2y",
-    "badge": "\u2744\ufe0f Cozy Winterwear",
-    "badge_style": "background: #FCE4EC; color: #C2185B; border: 1px solid #F48FB1;",
-    "images": [
-      "meeeku_prod_girl_minnie_hearts_winter_set.jpg",
-      "meeeku_prod_girl_minnie_hearts_winter_set_alt.jpg"
-    ],
-    "variants": [
-      "1-2Y",
-      "2-3Y",
-      "3-4Y",
-      "4-5Y",
-      "5-6Y"
-    ]
-  },
-  {
-    "handle": "girl-minnie-vanilla-fleece-hoodie",
-    "title": "Minnie Vanilla Fleece Hoodie",
-    "type": "Girls Winterwear",
-    "price": 999.0,
-    "compare_price": 1399.0,
-    "categories": "all girls winterwear",
-    "ages": "all,2-3y,3-7y,1-2y",
-    "badge": "\u2744\ufe0f Cozy Winterwear",
-    "badge_style": "background: #FCE4EC; color: #C2185B; border: 1px solid #F48FB1;",
-    "images": [
-      "meeeku_prod_girl_minnie_cream_fleece_hoodie.jpg",
-      "meeeku_prod_girl_minnie_cream_fleece_hoodie_alt.jpg"
-    ],
-    "variants": [
-      "1-2Y",
-      "2-3Y",
-      "3-4Y",
-      "4-5Y",
-      "5-6Y"
-    ]
-  },
-  {
-    "handle": "dapper-bear-longsleeve-tee",
-    "title": "Dapper Bear Long Sleeve Cotton Tee",
-    "type": "Basic T-Shirts",
-    "price": 649.0,
-    "compare_price": 949.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_extra_dapper_bear_longsleeve_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "galaxy-cadet-longsleeve-tee",
-    "title": "Galaxy Cadet Long Sleeve Cotton Tee",
-    "type": "Basic T-Shirts",
-    "price": 649.0,
-    "compare_price": 949.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_extra_galaxy_cadet_longsleeve_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "breton-multi-stripe-longsleeve-tee",
-    "title": "Breton Multi-Stripe Long Sleeve Tee",
-    "type": "Basic T-Shirts",
-    "price": 649.0,
-    "compare_price": 949.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_extra_breton_stripe_longsleeve_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "mint-meadow-floral-longsleeve-tee",
-    "title": "Mint Meadow Floral Long Sleeve Tee",
-    "type": "Basic T-Shirts",
-    "price": 649.0,
-    "compare_price": 949.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_extra_mint_meadow_longsleeve_tee.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "retro-bows-character-sweatshirt",
-    "title": "Retro Bows Character Sweatshirt",
-    "type": "Basic T-Shirts",
-    "price": 799.0,
-    "compare_price": 1099.0,
-    "categories": "all tees",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83d\udc55 100% Combed Cotton",
-    "badge_style": "background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7;",
-    "images": [
-      "meeeku_prod_extra_retro_bows_sweatshirt.jpg",
-      "meeeku_prod_extra_retro_bows_sweatshirt_alt.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "kitty-confetti-dots-pajamas-pack-of-2",
-    "title": "Tiny Kitty & Confetti Dots 2-Pack Pajamas",
-    "type": "2-Pack Pajama Sets",
-    "price": 499.0,
-    "compare_price": 799.0,
-    "categories": "all pajamas",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83e\uddf8 2-Pack Pajama Set",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_pajama_kitty_confetti_2pack.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "hello-kitty-ribbed-bear-pajamas-pack-of-2",
-    "title": "Hello Kitty & Ribbed Bear 2-Pack Pajamas",
-    "type": "2-Pack Pajama Sets",
-    "price": 499.0,
-    "compare_price": 799.0,
-    "categories": "all pajamas",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83e\uddf8 2-Pack Pajama Set",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_pajama_kitty_ribbed_bear_2pack.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "woodland-friends-berry-pajamas-pack-of-2",
-    "title": "Woodland Friends & Berry 2-Pack Pajamas",
-    "type": "2-Pack Pajama Sets",
-    "price": 499.0,
-    "compare_price": 799.0,
-    "categories": "all pajamas",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83e\uddf8 2-Pack Pajama Set",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_pajama_woodland_berries_2pack.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "ocean-shells-lilac-birds-pajamas-pack-of-2",
-    "title": "Ocean Shells & Lilac Birds 2-Pack Pajamas",
-    "type": "2-Pack Pajama Sets",
-    "price": 499.0,
-    "compare_price": 799.0,
-    "categories": "all pajamas",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83e\uddf8 2-Pack Pajama Set",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_pajama_ocean_lilac_birds_2pack.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "vintage-rosebud-acorn-pajamas-pack-of-2",
-    "title": "Vintage Rosebud & Acorn 2-Pack Pajamas",
-    "type": "2-Pack Pajama Sets",
-    "price": 499.0,
-    "compare_price": 799.0,
-    "categories": "all pajamas",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83e\uddf8 2-Pack Pajama Set",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_pajama_vintage_rosebud_acorn_2pack.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "fairies-midnight-flora-pajamas-pack-of-2",
-    "title": "Fairies & Midnight Flora 2-Pack Pajamas",
-    "type": "2-Pack Pajama Sets",
-    "price": 499.0,
-    "compare_price": 799.0,
-    "categories": "all pajamas nightwear",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83e\uddf8 2-Pack Pajama Set",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_pajama_fairies_midnight_flora_2pack.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "arctic-animals-breton-pajamas-pack-of-2",
-    "title": "Arctic Animals & Breton Stripe 2-Pack Pajamas",
-    "type": "2-Pack Pajama Sets",
-    "price": 499.0,
-    "compare_price": 799.0,
-    "categories": "all pajamas",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83e\uddf8 2-Pack Pajama Set",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_pajama_arctic_animals_stripe_2pack.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "honey-teddy-pointelle-pajamas-pack-of-2",
-    "title": "Honey Teddy & Pointelle Knit 2-Pack Pajamas",
-    "type": "2-Pack Pajama Sets",
-    "price": 499.0,
-    "compare_price": 799.0,
-    "categories": "all pajamas",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83e\uddf8 2-Pack Pajama Set",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_pajama_honey_teddy_pointelle_2pack.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "watercolor-blossom-joggers-pajamas-pack-of-2",
-    "title": "Watercolor Blossom 2-Pack Pajamas",
-    "type": "2-Pack Pajama Sets",
-    "price": 499.0,
-    "compare_price": 799.0,
-    "categories": "all pajamas",
-    "ages": "0-6m,2-3y,all,6-12m,1-2y",
-    "badge": "\ud83e\uddf8 2-Pack Pajama Set",
-    "badge_style": "background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8;",
-    "images": [
-      "meeeku_prod_pajama_watercolor_blossom_joggers_2pack.jpg"
-    ],
-    "variants": [
-      "0-6M",
-      "6-12M",
-      "12-18M",
-      "18-24M",
-      "2-3Y"
-    ]
-  },
-  {
-    "handle": "mint-aqua-dino-hooded-towel",
-    "title": "Mint Aqua Dino Hooded Bath Towel",
-    "type": "Baby Towels & Blankets",
-    "price": 699.0,
-    "compare_price": 999.0,
-    "categories": "all towels",
-    "ages": "all,3-7y",
-    "badge": "\ud83d\udec1 100% Organic Muslin/Terry",
-    "badge_style": "background: #E0F7FA; color: #00838F; border: 1px solid #80DEEA;",
-    "images": [
-      "meeeku_prod_towel_mint_dino_hooded.jpg",
-      "meeeku_prod_towel_mint_dino_hooded_alt.jpg"
-    ],
-    "variants": [
-      "One Size (0-3Y)"
-    ]
-  },
-  {
-    "handle": "born-in-2026-teddy-baby-blanket",
-    "title": "Born in 2026 Teddy Baby Blanket",
-    "type": "Baby Towels & Blankets",
-    "price": 799.0,
-    "compare_price": 1199.0,
-    "categories": "all towels",
-    "ages": "all,3-7y",
-    "badge": "\ud83d\udec1 100% Organic Muslin/Terry",
-    "badge_style": "background: #E0F7FA; color: #00838F; border: 1px solid #80DEEA;",
-    "images": [
-      "meeeku_prod_towel_born_2026_teddy_blanket.jpg",
-      "meeeku_prod_towel_born_2026_teddy_blanket_alt.jpg"
-    ],
-    "variants": [
-      "One Size (0-3Y)"
-    ]
-  },
-  {
-    "handle": "little-elephants-muslin-bath-towel",
-    "title": "Little Elephants Muslin Bath Towel",
-    "type": "Baby Towels & Blankets",
-    "price": 699.0,
-    "compare_price": 999.0,
-    "categories": "all towels",
-    "ages": "all,3-7y",
-    "badge": "\ud83d\udec1 100% Organic Muslin/Terry",
-    "badge_style": "background: #E0F7FA; color: #00838F; border: 1px solid #80DEEA;",
-    "images": [
-      "meeeku_prod_towel_teal_elephants_muslin.jpg",
-      "meeeku_prod_towel_teal_elephants_muslin_alt.jpg"
-    ],
-    "variants": [
-      "One Size (0-3Y)"
-    ]
-  },
-{
-  "handle": "blue-horizon-stripe-knitted-sweater",
-  "title": "Blue Horizon Stripe Knitted Sweater",
-  "type": "Baby Sweaters",
-  "price": 1599.0,
-  "compare_price": 2199.0,
-  "categories": "all winterwear baby",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83e\uddf6 100% Pure Cotton Knit",
-  "badge_style": "background: #E8EAF6; color: #283593; border: 1px solid #C5CAE9;",
-  "images": [
-    "meeeku_prod_blue_horizon_stripe_sweater.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "nordic-fair-isle-knitted-sweater",
-  "title": "Nordic Fair Isle Knitted Sweater",
-  "type": "Baby Sweaters",
-  "price": 1599.0,
-  "compare_price": 2199.0,
-  "categories": "all winterwear baby",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83e\uddf6 100% Pure Cotton Knit",
-  "badge_style": "background: #E8EAF6; color: #283593; border: 1px solid #C5CAE9;",
-  "images": [
-    "meeeku_prod_nordic_fair_isle_sweater.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "lavender-fawn-embroidered-sweater",
-  "title": "Lavender Fawn Embroidered Sweater",
-  "type": "Baby Sweaters",
-  "price": 1599.0,
-  "compare_price": 2199.0,
-  "categories": "all winterwear baby",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83e\uddf6 100% Pure Cotton Knit",
-  "badge_style": "background: #E8EAF6; color: #283593; border: 1px solid #C5CAE9;",
-  "images": [
-    "meeeku_prod_lavender_fawn_sweater.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "sage-frost-pudding-knitted-sweater",
-  "title": "Sage Frost Pudding Knitted Sweater",
-  "type": "Baby Sweaters",
-  "price": 1599.0,
-  "compare_price": 2199.0,
-  "categories": "all winterwear baby",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83e\uddf6 100% Pure Cotton Knit",
-  "badge_style": "background: #E8EAF6; color: #283593; border: 1px solid #C5CAE9;",
-  "images": [
-    "meeeku_prod_sage_frost_pudding_sweater.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "charcoal-wave-textured-knitted-sweater",
-  "title": "Charcoal Wave Textured Knitted Sweater",
-  "type": "Baby Sweaters",
-  "price": 1599.0,
-  "compare_price": 2199.0,
-  "categories": "all winterwear baby",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83e\uddf6 100% Pure Cotton Knit",
-  "badge_style": "background: #E8EAF6; color: #283593; border: 1px solid #C5CAE9;",
-  "images": [
-    "meeeku_prod_charcoal_wave_sweater.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "heather-wave-ribbed-knitted-sweater",
-  "title": "Heather Wave Ribbed Knitted Sweater",
-  "type": "Baby Sweaters",
-  "price": 1599.0,
-  "compare_price": 2199.0,
-  "categories": "all winterwear baby",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83e\uddf6 100% Pure Cotton Knit",
-  "badge_style": "background: #E8EAF6; color: #283593; border: 1px solid #C5CAE9;",
-  "images": [
-    "meeeku_prod_heather_wave_sweater.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "chocolate-wave-textured-knitted-sweater",
-  "title": "Chocolate Wave Textured Knitted Sweater",
-  "type": "Baby Sweaters",
-  "price": 1599.0,
-  "compare_price": 2199.0,
-  "categories": "all winterwear baby",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83e\uddf6 100% Pure Cotton Knit",
-  "badge_style": "background: #E8EAF6; color: #283593; border: 1px solid #C5CAE9;",
-  "images": [
-    "meeeku_prod_chocolate_wave_sweater.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "little-fox-milk-white-knitted-sweater",
-  "title": "Little Fox Milk White Knitted Sweater",
-  "type": "Baby Sweaters",
-  "price": 1599.0,
-  "compare_price": 2199.0,
-  "categories": "all winterwear baby",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83e\uddf6 100% Pure Cotton Knit",
-  "badge_style": "background: #E8EAF6; color: #283593; border: 1px solid #C5CAE9;",
-  "images": [
-    "meeeku_prod_little_fox_sweater.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "honey-bobble-oatmeal-knitted-sweater",
-  "title": "Honey Bobble Oatmeal Knitted Sweater",
-  "type": "Baby Sweaters",
-  "price": 1599.0,
-  "compare_price": 2199.0,
-  "categories": "all winterwear baby",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83e\uddf6 100% Pure Cotton Knit",
-  "badge_style": "background: #E8EAF6; color: #283593; border: 1px solid #C5CAE9;",
-  "images": [
-    "meeeku_prod_honey_bobble_sweater.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "lilac-tweed-shimmer-bubble-frock",
-  "title": "Lilac Tweed Shimmer Bubble Frock",
-  "type": "Girls Frocks",
-  "price": 1299.0,
-  "compare_price": 1799.0,
-  "categories": "all dresses girls",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83d\udc51 Royal Fairy Tale",
-  "badge_style": "background: #FCE4EC; color: #880E4F; border: 1px solid #F8BBD0;",
-  "images": [
-    "meeeku_prod_lilac_tweed_bubble_frock.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "ruby-velvet-bow-bubble-frock",
-  "title": "Ruby Velvet Bow Bubble Frock",
-  "type": "Girls Frocks",
-  "price": 1299.0,
-  "compare_price": 1799.0,
-  "categories": "all dresses girls",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83d\udc51 Royal Fairy Tale",
-  "badge_style": "background: #FCE4EC; color: #880E4F; border: 1px solid #F8BBD0;",
-  "images": [
-    "meeeku_prod_ruby_velvet_bubble_frock.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "camper-van-sunshine-cotton-nightsuit",
-  "title": "Camper Van Sunshine Cotton Nightsuit",
-  "type": "Kids Nightwear",
-  "price": 999.0,
-  "compare_price": 1399.0,
-  "categories": "all nightwear",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83c\udf19 Cloud-Soft Pure Cotton",
-  "badge_style": "background: #E0F2F1; color: #004D40; border: 1px solid #B2DFDB;",
-  "images": [
-    "meeeku_prod_camper_van_nightsuit.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "street-doodle-peace-cotton-nightsuit",
-  "title": "Street Doodle Peace Cotton Nightsuit",
-  "type": "Kids Nightwear",
-  "price": 999.0,
-  "compare_price": 1399.0,
-  "categories": "all nightwear",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83c\udf19 Cloud-Soft Pure Cotton",
-  "badge_style": "background: #E0F2F1; color: #004D40; border: 1px solid #B2DFDB;",
-  "images": [
-    "meeeku_prod_street_doodle_nightsuit.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "pastel-meadow-flora-cotton-nightsuit",
-  "title": "Pastel Meadow Flora Cotton Nightsuit",
-  "type": "Kids Nightwear",
-  "price": 999.0,
-  "compare_price": 1399.0,
-  "categories": "all nightwear",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83c\udf19 Cloud-Soft Pure Cotton",
-  "badge_style": "background: #E0F2F1; color: #004D40; border: 1px solid #B2DFDB;",
-  "images": [
-    "meeeku_prod_pastel_meadow_nightsuit.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "nap-queen-hearts-cotton-nightsuit",
-  "title": "Nap Queen Hearts Cotton Nightsuit",
-  "type": "Kids Nightwear",
-  "price": 999.0,
-  "compare_price": 1399.0,
-  "categories": "all nightwear",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83c\udf19 Cloud-Soft Pure Cotton",
-  "badge_style": "background: #E0F2F1; color: #004D40; border: 1px solid #B2DFDB;",
-  "images": [
-    "meeeku_prod_nap_queen_nightsuit.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-},
-{
-  "handle": "meadow-sprig-piped-cotton-nightsuit",
-  "title": "Meadow Sprig Piped Cotton Nightsuit",
-  "type": "Kids Nightwear",
-  "price": 999.0,
-  "compare_price": 1399.0,
-  "categories": "all nightwear",
-  "ages": "all,0-6m,6-12m,1-2y,2-3y,3-4y",
-  "badge": "\ud83c\udf19 Cloud-Soft Pure Cotton",
-  "badge_style": "background: #E0F2F1; color: #004D40; border: 1px solid #B2DFDB;",
-  "images": [
-    "meeeku_prod_meadow_sprig_nightsuit.jpg"
-  ],
-  "variants": [
-    "0-6M",
-    "6-12M",
-    "1-2Y",
-    "2-3Y",
-    "3-4Y"
-  ]
-}
-];
-
-let currentCategory = 'all';
-
-function setCategoryFilter(cat, btn) {
-  currentCategory = cat;
-  document.querySelectorAll('.meeeku-pill-filter').forEach(function(el) {
-    el.classList.remove('active');
-  });
-  if (btn) btn.classList.add('active');
-
-  // ── Sync active filter into the URL so the browser Back button returns
-  // to this exact filtered state (e.g. /collections/all?category=girls).
-  // Uses replaceState (not pushState) so filtering itself doesn't create
-  // extra history entries — only the product click does.
-  try {
-    var url = new URL(window.location.href);
-    if (cat && cat !== 'all') {
-      url.searchParams.set('category', cat);
-    } else {
-      url.searchParams.delete('category');
+(function () {
+  /* PARSER-START */
+  // Turns a size label into a range of months: {from, to} or null when it can't be read.
+  // "0-6M", "6 - 12 M", "12–18M", "2-3Y", "1-2 years", "18-24 Months", "5-6" (years), "2-3Y / Red", "3Y" (= 36-48)
+  function meeekuParseSizeRange(text) {
+    var s = String(text == null ? '' : text).toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-');
+    var unit = '(?:(months?|mos?|m|years?|yrs?|y)(?![a-z]))?';
+    var num = '(\\d+(?:\\.\\d+)?)';
+    var rangeRe = new RegExp(num + '\\s*' + unit + '\\s*(?:-|\\bto\\b)\\s*' + num + '\\s*' + unit);
+    var singleRe = new RegExp(num + '\\s*(months?|mos?|m|years?|yrs?|y)(?![a-z])');
+    function factor(u) { return /^m/.test(u) ? 1 : 12; }
+    var m = rangeRe.exec(s);
+    if (m) {
+      var u1 = m[2], u2 = m[4];
+      if (!u1 && !u2) { u1 = u2 = 'y'; }
+      else if (!u1) { u1 = u2; }
+      else if (!u2) { u2 = u1; }
+      var from = parseFloat(m[1]) * factor(u1);
+      var to = parseFloat(m[3]) * factor(u2);
+      if (to < from) { return null; }
+      return { from: from, to: to };
     }
-    history.replaceState({ meeekuCategory: cat }, '', url.toString());
-  } catch(e) {}
-
-  applyCatalogFiltersAndSort();
-}
-
-function meeekuStorePdpClick(handle, title, price, img, badge) {
-  try {
-    const pdata = { handle: handle, title: title, price: price, img: img, badge: badge };
-    sessionStorage.setItem('meeeku_current_pdp_product', JSON.stringify(pdata));
-    localStorage.setItem('meeeku_last_viewed_product', JSON.stringify(pdata));
-    // Save the full collection URL so the PDP can show "← Back to Collection"
-    // This is the reliable cross-browser fix for Instagram's in-app browser
-    // which sometimes injects its own Back history entry, bypassing the real collection.
-    sessionStorage.setItem('meeeku_collection_return_url', window.location.href);
-  } catch(e) {}
-}
-
-function applyCatalogFiltersAndSort() {
-  try {
-    const ageFilterEl = document.getElementById('MeeekuAgeFilter');
-    const sortOptionEl = document.getElementById('MeeekuPriceSort');
-    const ageFilter = ageFilterEl ? ageFilterEl.value : 'all';
-    const sortOption = sortOptionEl ? sortOptionEl.value : 'featured';
-
-    const grid = document.getElementById('MeeekuProductGrid');
-    if (!grid) return;
-
-    const items = Array.from(document.querySelectorAll('.meeeku-grid-item'));
-
-    items.forEach(function(item) {
-      let itemCat = (item.getAttribute('data-category') || '').toLowerCase();
-      const handle = (item.getAttribute('data-handle') || '').toLowerCase();
-      const titleEl = item.querySelector('h3 a, .card__content h3');
-      const titleText = (titleEl ? titleEl.textContent : '').toLowerCase();
-
-      // Strict guard: Lehengas and Royal Ethnic products NEVER belong to frocks or coords
-      if (handle.includes('teal-bloom') || handle.includes('lehenga') || titleText.includes('lehenga') || itemCat.includes('ethnic')) {
-        itemCat = itemCat.replace(/\bfrocks\b/g, '').replace(/\bcoords\b/g, '').trim();
-        item.setAttribute('data-category', itemCat);
-      }
-
-      const itemAge = item.getAttribute('data-age') || '';
-      const catTokens = itemCat.split(/\s+/);
-      const catMatch = (currentCategory === 'all' || catTokens.includes(currentCategory.toLowerCase()));
-      const ageMatch = (ageFilter === 'all' || itemAge.includes(ageFilter));
-
-      item.style.display = (catMatch && ageMatch) ? 'block' : 'none';
-      item.style.opacity = (catMatch && ageMatch) ? '1' : '0';
-    });
-
-    items.sort(function(a, b) {
-      const rankA = parseInt(a.getAttribute('data-bestseller-rank')) || 99;
-      const rankB = parseInt(b.getAttribute('data-bestseller-rank')) || 99;
-      const priceA = parseFloat(a.getAttribute('data-price')) || 0;
-      const priceB = parseFloat(b.getAttribute('data-price')) || 0;
-      const dateA = new Date(a.getAttribute('data-date')).getTime() || 0;
-      const dateB = new Date(b.getAttribute('data-date')).getTime() || 0;
-
-      if (sortOption === 'featured') {
-        return rankA - rankB;
-      } else if (sortOption === 'price-low') {
-        return priceA - priceB;
-      } else if (sortOption === 'price-high') {
-        return priceB - priceA;
-      } else if (sortOption === 'newest') {
-        return dateB - dateA;
-      }
-      return rankA - rankB;
-    });
-
-    // ── FIX: batch all DOM appends into a DocumentFragment (single reflow) ──
-    const fragment = document.createDocumentFragment();
-    items.forEach(function(item) { fragment.appendChild(item); });
-    grid.replaceChildren(fragment);
-
-  } catch (err) {
-    // Prevent silent blank-page failures — log and attempt a soft recovery
-    if (typeof window.__meeekuGridErrCount === 'undefined') window.__meeekuGridErrCount = 0;
-    window.__meeekuGridErrCount++;
-    // Avoid infinite retry loops
-    if (window.__meeekuGridErrCount < 3) {
-      window.requestAnimationFrame(applyCatalogFiltersAndSort);
+    m = singleRe.exec(s);
+    if (m) {
+      var f = factor(m[2]);
+      var n = parseFloat(m[1]) * f;
+      return { from: n, to: n + f };
     }
+    return null;
   }
-}
+  /* PARSER-END */
 
-// ── Debounce wrapper to prevent stacked calls during rapid scroll/filter ──
-let _meeekuFilterTimer = null;
-function debouncedApplyCatalogFiltersAndSort() {
-  if (_meeekuFilterTimer) clearTimeout(_meeekuFilterTimer);
-  _meeekuFilterTimer = setTimeout(applyCatalogFiltersAndSort, 60);
-}
+  function init(root) {
+    if (!root || root.getAttribute('data-meeeku-ready')) { return; }
+    root.setAttribute('data-meeeku-ready', '1');
 
-// ── Blank-page self-recovery guard ──
-// If the grid container somehow becomes empty while the section is visible,
-// re-run reconcile + filter. Catches silent JS crashes without a full page reload.
-function meeekuInstallGridRecoveryGuard() {
-  const section = document.querySelector('.meeeku-catalog-section');
-  const grid = document.getElementById('MeeekuProductGrid');
-  if (!section || !grid || typeof MutationObserver === 'undefined') return;
+    var grid = root.querySelector('#MeeekuProductGrid');
+    if (!grid) { return; }
+    var emptyMsg = root.querySelector('#MeeekuEmptyMessage');
+    var ageSelect = root.querySelector('#MeeekuAgeFilter');
+    var sortSelect = root.querySelector('#MeeekuPriceSort');
+    var pills = Array.prototype.slice.call(root.querySelectorAll('.meeeku-pill-filter'));
+    var items = Array.prototype.slice.call(grid.querySelectorAll('.meeeku-grid-item'));
+    var currentCategory = 'all';
 
-  let _recoveryScheduled = false;
+    items.forEach(function (item) {
+      var raw = item.getAttribute('data-sizes') || '';
+      item._ranges = raw ? raw.split('|').map(meeekuParseSizeRange).filter(Boolean) : [];
+    });
 
-  const observer = new MutationObserver(function() {
-    if (_recoveryScheduled) return;
-    const visibleItems = grid.querySelectorAll('.meeeku-grid-item[style*="block"]');
-    const allItems = grid.querySelectorAll('.meeeku-grid-item');
-    // Only recover if grid is in the viewport and has zero rendered items but fallback data exists
-    const rect = section.getBoundingClientRect();
-    const inView = rect.top < window.innerHeight && rect.bottom > 0;
-    if (inView && allItems.length === 0 && MEEKU_CATALOG_FALLBACK.length > 0) {
-      _recoveryScheduled = true;
-      window.requestAnimationFrame(function() {
-        reconcileProductCatalog();
-        _recoveryScheduled = false;
+    function ageMatches(item, bucket) {
+      if (!bucket) { return true; }
+      return item._ranges.some(function (r) { return r.from < bucket.to && r.to > bucket.from; });
+    }
+
+    function apply() {
+      var bucket = null;
+      if (ageSelect && ageSelect.value !== 'all') {
+        var opt = ageSelect.options[ageSelect.selectedIndex];
+        bucket = { from: parseFloat(opt.getAttribute('data-from')) || 0, to: parseFloat(opt.getAttribute('data-to')) || 0 };
+      }
+      var sortOption = sortSelect ? sortSelect.value : 'featured';
+      var visible = 0;
+
+      items.forEach(function (item) {
+        var tokens = (item.getAttribute('data-category') || '').toLowerCase().split(/\s+/);
+        var show = (currentCategory === 'all' || tokens.indexOf(currentCategory) !== -1) && ageMatches(item, bucket);
+        item.style.display = show ? 'block' : 'none';
+        item.style.opacity = show ? '1' : '0';
+        if (show) { visible++; }
       });
+
+      var sorted = items.slice().sort(function (a, b) {
+        var rankA = parseInt(a.getAttribute('data-bestseller-rank'), 10) || 0;
+        var rankB = parseInt(b.getAttribute('data-bestseller-rank'), 10) || 0;
+        var priceA = parseFloat(a.getAttribute('data-price')) || 0;
+        var priceB = parseFloat(b.getAttribute('data-price')) || 0;
+        var dateA = new Date(a.getAttribute('data-date')).getTime() || 0;
+        var dateB = new Date(b.getAttribute('data-date')).getTime() || 0;
+        if (sortOption === 'price-low') { return priceA - priceB || rankA - rankB; }
+        if (sortOption === 'price-high') { return priceB - priceA || rankA - rankB; }
+        if (sortOption === 'newest') { return dateB - dateA || rankA - rankB; }
+        return rankA - rankB;
+      });
+      var fragment = document.createDocumentFragment();
+      sorted.forEach(function (item) { fragment.appendChild(item); });
+      grid.appendChild(fragment);
+
+      if (emptyMsg) { emptyMsg.style.display = visible === 0 ? '' : 'none'; }
     }
-  });
 
-  observer.observe(grid, { childList: true });
-}
+    function setCategory(cat, btn) {
+      currentCategory = cat;
+      pills.forEach(function (el) { el.classList.remove('active'); });
+      if (btn) { btn.classList.add('active'); }
+      // Keep the filter in the address bar so the Back button returns to this filtered view.
+      try {
+        var url = new URL(window.location.href);
+        if (cat && cat !== 'all') { url.searchParams.set('category', cat); }
+        else { url.searchParams.delete('category'); }
+        history.replaceState({ meeekuCategory: cat }, '', url.toString());
+      } catch (e) {}
+      apply();
+    }
 
-function createCatalogCardElement(p, idx) {
-  const li = document.createElement('li');
-  li.className = 'grid__item meeeku-grid-item';
-  li.setAttribute('data-handle', p.handle);
-  li.setAttribute('data-category', p.categories);
-  li.setAttribute('data-price', p.price);
-  li.setAttribute('data-age', p.ages);
-  li.setAttribute('data-date', '2026-08-27');
-  li.setAttribute('data-bestseller-rank', idx + 1);
+    pills.forEach(function (btn) {
+      btn.addEventListener('click', function () { setCategory(btn.getAttribute('data-filter'), btn); });
+    });
+    if (ageSelect) { ageSelect.addEventListener('change', apply); }
+    if (sortSelect) { sortSelect.addEventListener('change', apply); }
 
-  const priceFormatted = '₹' + p.price.toLocaleString('en-IN', {minimumFractionDigits: 2});
-  const compareFormatted = p.compare_price > 0 ? ('₹' + p.compare_price.toLocaleString('en-IN', {minimumFractionDigits: 2})) : '';
-  const discountPct = p.compare_price > p.price ? Math.round((p.compare_price - p.price) / p.compare_price * 100) : 0;
-  const discountHtml = discountPct > 0 
-    ? '<span style="font-size: 1.3rem; color: #888; text-decoration: line-through; margin-left: 0.5rem;">' + compareFormatted + '</span><span class="meeeku-badge" style="background: #E8F5E9; color: #2E7D32; font-size: 1rem; margin-left: 0.4rem; padding: 0.15rem 0.6rem;">' + discountPct + '% OFF</span>'
-    : '';
+    // Remember this collection page so the product page can offer "Back to collection".
+    grid.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('a[href*="/products/"]')) {
+        try { sessionStorage.setItem('meeeku_collection_return_url', window.location.href); } catch (err) {}
+      }
+    });
 
-  const img1Url = 'https://raw.githubusercontent.com/aaybwork-studio/meeeku/main/assets/' + p.images[0];
-  const img2Url = p.images.length > 1 ? ('https://raw.githubusercontent.com/aaybwork-studio/meeeku/main/assets/' + p.images[1]) : img1Url;
-  const productUrl = '/products/' + p.handle;
-
-  li.innerHTML = [
-    '<div class="card-wrapper meeeku-interactive-card">',
-      '<div class="meeeku-card-media-wrapper">',
-        '<a href="' + productUrl + '" class="meeeku-card-link" onclick="meeekuStorePdpClick(\'' + p.handle + '\', \'' + p.title.replace(/'/g, "\\'") + '\', \'' + priceFormatted + '\', \'' + img1Url + '\', \'' + p.badge.replace(/'/g, "\\'") + '\')">',
-          '<img src="' + img1Url + '" alt="' + p.title.replace(/'/g, "\\'") + '" class="meeeku-card-img meeeku-img-primary" width="600" height="750" loading="lazy">',
-          (p.images.length > 1 ? '<img src="' + img2Url + '" alt="' + p.title.replace(/'/g, "\\'") + '" class="meeeku-card-img meeeku-img-secondary" width="600" height="750" loading="lazy">' : ''),
-        '</a>',
-        '<button type="button" class="meeeku-card-hover-quick-add" onclick="meeekuAddToCartCatalog(\'' + p.title.replace(/'/g, "\\'") + '\', \'' + priceFormatted + '\', \'' + img1Url + '\', \'\', \'Standard\', \'' + p.handle + '\')">',
-          '🛒 + Quick Add — ' + priceFormatted,
-        '</button>',
-      '</div>',
-      '<div class="card__content" style="padding: 1.2rem 0.5rem 0;">',
-        '<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">',
-          '<span class="meeeku-badge" style="font-size: 1rem; padding: 0.2rem 0.8rem; ' + p.badge_style + '">' + p.badge + '</span>',
-        '</div>',
-        '<h3 style="margin: 0.4rem 0 0.3rem; font-size: 1.7rem; font-weight: 700;">',
-          '<a href="' + productUrl + '" style="color: #3D2355; text-decoration: none;">' + p.title + '</a>',
-        '</h3>',
-        '<div style="font-size: 1.7rem; font-weight: 800; color: #6B3FA0;">',
-          priceFormatted + discountHtml,
-        '</div>',
-        ((window.MEEEKU_PROMO_CONFIG && window.MEEEKU_PROMO_CONFIG.primaryPromo) ? [
-          '<div class="meeeku-card-discount-reminder" style="margin-top: 0.4rem;">',
-            '<span style="display: inline-block; font-size: 1.05rem; font-weight: 700; color: #E65100; background: #FFF3E0; border: 1px dashed #FFB74D; border-radius: 6px; padding: 0.15rem 0.55rem;">🏷️ ' + (window.MEEEKU_PROMO_CONFIG.primaryPromo.cardBadge || '25% OFF') + ' with ' + window.MEEEKU_PROMO_CONFIG.primaryPromo.code + '</span>',
-          '</div>'
-        ].join('') : ''),
-      '</div>',
-    '</div>'
-  ].join('');
-
-  return li;
-}
-
-function reconcileProductCatalog() {
-  const grid = document.getElementById('MeeekuProductGrid');
-  if (!grid) return;
-
-  const existingItems = Array.from(grid.querySelectorAll('.meeeku-grid-item'));
-  const existingHandles = new Set();
-  const existingTitles = new Set();
-
-  function normalizeText(txt) {
-    return (txt || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    var param = new URLSearchParams(window.location.search).get('category');
+    var target = null;
+    if (param) {
+      pills.forEach(function (el) { if (el.getAttribute('data-filter') === param) { target = el; } });
+    }
+    if (target) { setCategory(param, target); } else { apply(); }
   }
 
-  // Deduplicate any existing items in DOM first
-  const seenDomKeys = new Set();
-  existingItems.forEach(function(item) {
-    let handle = (item.getAttribute('data-handle') || '').toLowerCase();
-    if (!handle) {
-      const link = item.querySelector('a.meeeku-card-link, a[href*="/products/"]');
-      if (link) {
-        const href = link.getAttribute('href') || '';
-        const match = href.match(/\/products\/([^/?#]+)/);
-        if (match) handle = match[1].toLowerCase();
-      }
-    }
-    const titleEl = item.querySelector('h3 a, .card__content h3');
-    const titleText = titleEl ? titleEl.textContent : '';
-    const normTitle = normalizeText(titleText);
-    const normHandle = normalizeText(handle);
-
-    // Normalize Teal Bloom and Gulmohar aliases for strict deduplication
-    const isTealBloom = normHandle.includes('tealbloom') || normTitle.includes('tealbloom');
-    const isGulmohar = normHandle.includes('gulmohar') || normTitle.includes('gulmohar');
-    const domKey = isTealBloom ? 'tealbloom' : (isGulmohar ? 'gulmohar' : (normHandle || normTitle));
-
-    if (seenDomKeys.has(domKey)) {
-      // Remove duplicate element from DOM
-      item.remove();
-    } else {
-      seenDomKeys.add(domKey);
-      if (handle) existingHandles.add(handle);
-      if (normHandle) existingHandles.add(normHandle);
-      if (normTitle) existingTitles.add(normTitle);
-      if (isTealBloom) {
-        existingHandles.add('teal-bloom-sequin-dress');
-        existingHandles.add('teal-bloom-lehenga');
-        existingTitles.add('tealbloomlehenga');
-        existingTitles.add('tealbloomdress');
-      }
-      if (isGulmohar) {
-        existingHandles.add('gulmohar-splash-abstract-coord');
-        existingHandles.add('gulmohar-splash-lehenga');
-        existingTitles.add('gulmoharsplashlehenga');
-        existingTitles.add('gulmoharsplashcoord');
-      }
-    }
-  });
-
-  // Reconcile missing items from fallback catalog
-  MEEKU_CATALOG_FALLBACK.forEach(function(p, idx) {
-    const pHandle = p.handle.toLowerCase();
-    const pHandleNorm = normalizeText(p.handle);
-    const pTitleNorm = normalizeText(p.title);
-
-    const isTeal = pHandleNorm.includes('tealbloom') || pTitleNorm.includes('tealbloom');
-    const alreadyExists = isTeal ? (seenDomKeys.has('tealbloom') || existingHandles.has('teal-bloom-sequin-dress') || existingHandles.has('teal-bloom-lehenga')) : (existingHandles.has(pHandle) || existingHandles.has(pHandleNorm) || existingTitles.has(pTitleNorm));
-
-    if (!alreadyExists) {
-      const cardEl = createCatalogCardElement(p, existingItems.length + idx);
-      grid.appendChild(cardEl);
-      existingHandles.add(pHandle);
-      existingHandles.add(pHandleNorm);
-      existingTitles.add(pTitleNorm);
-      if (isTeal) seenDomKeys.add('tealbloom');
-    }
-  });
-
-  // Re-run filter and sort
-  applyCatalogFiltersAndSort();
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-  reconcileProductCatalog();
-  meeekuInstallGridRecoveryGuard();
-
-  const urlParams = new URLSearchParams(window.location.search);
-  const catParam = urlParams.get('category');
-  if (catParam) {
-    const targetButton = document.querySelector('.meeeku-pill-filter[data-filter="' + catParam + '"]');
-    if (targetButton) {
-      setCategoryFilter(catParam, targetButton);
-      return;
-    }
+  function boot() {
+    document.querySelectorAll('[data-meeeku-catalog]').forEach(init);
   }
-  applyCatalogFiltersAndSort();
-});
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
+  if (!window.__meeekuCatalogEditorBound) {
+    window.__meeekuCatalogEditorBound = true;
+    document.addEventListener('shopify:section:load', function (e) {
+      if (e.target && e.target.querySelectorAll) { e.target.querySelectorAll('[data-meeeku-catalog]').forEach(init); }
+    });
+  }
+})();
 </script>
-
 
 <style>
 .meeeku-card-media-wrapper {
@@ -2329,30 +521,176 @@ document.addEventListener('DOMContentLoaded', function() {
   "name": "Meeeku Catalog Grid",
   "tag": "section",
   "class": "section",
+  "max_blocks": 12,
   "settings": [
     {
-      "type": "range",
-      "id": "products_per_page",
-      "min": 8,
-      "max": 100,
-      "step": 4,
-      "default": 100,
-      "label": "Products per page"
+      "type": "header",
+      "content": "Product grid"
     },
     {
       "type": "select",
       "id": "columns_desktop",
       "options": [
-        { "value": "3", "label": "3 Columns" },
-        { "value": "4", "label": "4 Columns" }
+        { "value": "2", "label": "2 columns" },
+        { "value": "3", "label": "3 columns" },
+        { "value": "4", "label": "4 columns" }
       ],
       "default": "3",
-      "label": "Desktop columns"
+      "label": "Columns on desktop"
+    },
+    {
+      "type": "text",
+      "id": "empty_text",
+      "label": "Message when no products match",
+      "default": "No products match these filters yet. Try another category or age."
+    },
+    {
+      "type": "header",
+      "content": "Quick add button"
+    },
+    {
+      "type": "text",
+      "id": "quick_add_label",
+      "label": "Quick add button text",
+      "info": "The price is added after this text.",
+      "default": "🛒 + Quick Add"
+    },
+    {
+      "type": "text",
+      "id": "sold_out_label",
+      "label": "Sold out button text",
+      "default": "Sold out"
+    },
+    {
+      "type": "header",
+      "content": "Category buttons"
+    },
+    {
+      "type": "paragraph",
+      "content": "Category names, colours and matching rules are set in Theme settings > Product categories. Only categories that have products on this page are shown."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_categories",
+      "label": "Show category buttons",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "all_label",
+      "label": "\"All products\" button text",
+      "default": "✨ All Products"
+    },
+    {
+      "type": "header",
+      "content": "Age filter"
+    },
+    {
+      "type": "paragraph",
+      "content": "Add \"Age range\" blocks below. A product matches when one of its sizes (for example 2-3Y or 6-12M) overlaps the range."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_age_filter",
+      "label": "Show age filter",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "age_label",
+      "label": "Age filter title",
+      "default": "👶 Filter by Age:"
+    },
+    {
+      "type": "text",
+      "id": "age_all_label",
+      "label": "\"All ages\" option text",
+      "default": "All Ages (0M – 7 Years)"
+    },
+    {
+      "type": "header",
+      "content": "Sorting"
+    },
+    {
+      "type": "text",
+      "id": "sort_label",
+      "label": "Sort title",
+      "default": "📊 Sort By:"
+    },
+    {
+      "type": "text",
+      "id": "sort_featured_label",
+      "label": "Option: featured",
+      "info": "Shows products in the order of the collection.",
+      "default": "Featured & Best Sellers"
+    },
+    {
+      "type": "text",
+      "id": "sort_price_low_label",
+      "label": "Option: price low to high",
+      "default": "Price: Low to High"
+    },
+    {
+      "type": "text",
+      "id": "sort_price_high_label",
+      "label": "Option: price high to low",
+      "default": "Price: High to Low"
+    },
+    {
+      "type": "text",
+      "id": "sort_newest_label",
+      "label": "Option: newest",
+      "default": "Newest Arrivals"
+    },
+    {
+      "type": "header",
+      "content": "Discount reminder"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_promo_reminder",
+      "label": "Show discount code reminder on each product",
+      "info": "Uses the first promotion in Theme settings > Promotions.",
+      "default": true
+    }
+  ],
+  "blocks": [
+    {
+      "type": "age_range",
+      "name": "Age range",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Name shown to shoppers",
+          "default": "0 – 6 Months (Infant)"
+        },
+        {
+          "type": "number",
+          "id": "from_months",
+          "label": "From (months)",
+          "info": "Use months: 12 = 1 year, 36 = 3 years.",
+          "default": 0
+        },
+        {
+          "type": "number",
+          "id": "to_months",
+          "label": "To (months)",
+          "default": 6
+        }
+      ]
     }
   ],
   "presets": [
     {
-      "name": "Meeeku Catalog Grid"
+      "name": "Meeeku Catalog Grid",
+      "blocks": [
+        { "type": "age_range", "settings": { "label": "0 – 6 Months (Infant)", "from_months": 0, "to_months": 6 } },
+        { "type": "age_range", "settings": { "label": "6 – 12 Months (Infant)", "from_months": 6, "to_months": 12 } },
+        { "type": "age_range", "settings": { "label": "12 – 24 Months (1 – 2 Years)", "from_months": 12, "to_months": 24 } },
+        { "type": "age_range", "settings": { "label": "2 – 3 Years (Toddler)", "from_months": 24, "to_months": 36 } },
+        { "type": "age_range", "settings": { "label": "3 – 7 Years (Kids)", "from_months": 36, "to_months": 84 } }
+      ]
     }
   ]
 }

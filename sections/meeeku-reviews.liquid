@@ -4,13 +4,15 @@
 {% endcomment %}
 
 {% liquid
-  assign badge = section.settings.badge | default: 'Loved by 500+ Moms'
-  assign title = section.settings.title | default: 'Meeeku Little Stars ✨'
-  assign subtitle = section.settings.subtitle | default: 'Real smiles from real little princesses wearing Meeeku Ethnic & Nightsuits.'
+  assign badge = section.settings.badge
+  assign title = section.settings.title
+  assign subtitle = section.settings.subtitle
   assign block_count = section.blocks.size
 %}
 
+{%- if block_count > 0 or request.design_mode -%}
 <div class="page-width meeeku-reviews-section" id="MeeekuReviews-{{ section.id }}">
+  {%- if badge != blank or title != blank or subtitle != blank -%}
   <div class="text-center" style="margin-bottom: 3rem; text-align: center;">
     {% if badge != blank %}
       <span class="meeeku-badge meeeku-badge--ethnic" style="display: inline-block; margin-bottom: 0.8rem;">
@@ -28,53 +30,32 @@
       </p>
     {% endif %}
   </div>
+  {%- endif -%}
 
   <div class="meeeku-reviews-grid">
-    {% if block_count > 0 %}
-      {% for block in section.blocks %}
-        {% liquid
-          assign stars = block.settings.stars | default: '⭐⭐⭐⭐⭐'
-          assign text = block.settings.review_text
-          assign author = block.settings.author_name
-          assign loc = block.settings.author_location
-        %}
-        <div class="meeeku-review-card" {{ block.shopify_attributes }}>
-          <div class="meeeku-review-stars">{{ stars }}</div>
-          <p class="meeeku-review-text">"{{ text }}"</p>
+    {% if block_count == 0 %}
+      <p style="grid-column: 1 / -1; text-align: center; color: #666; font-size: 1.5rem;">Add a review to get started.</p>
+    {% endif %}
+    {% for block in section.blocks %}
+      {% liquid
+        assign stars = block.settings.stars
+        assign text = block.settings.review_text
+        assign author = block.settings.author_name
+        assign loc = block.settings.author_location
+      %}
+      <div class="meeeku-review-card" {{ block.shopify_attributes }}>
+        {% if stars != blank %}<div class="meeeku-review-stars">{{ stars }}</div>{% endif %}
+        {% if text != blank %}<p class="meeeku-review-text">"{{ text }}"</p>{% endif %}
+        {% if author != blank %}
           <div class="meeeku-review-author">
             <strong>{{ author }}</strong> {% if loc != blank %}— <span>{{ loc }}</span>{% endif %}
           </div>
-        </div>
-      {% endfor %}
-
-    {% else %}
-      <!-- Fallback Default Verified Parent Reviews -->
-      <div class="meeeku-review-card">
-        <div class="meeeku-review-stars">⭐⭐⭐⭐⭐</div>
-        <p class="meeeku-review-text">"The Lehenga fabric is so soft! My 3-year-old daughter wore it all day during Diwali without complaining about any itchiness!"</p>
-        <div class="meeeku-review-author">
-          <strong>Priya M.</strong> — <span>Verified Mom (Delhi)</span>
-        </div>
+        {% endif %}
       </div>
-
-      <div class="meeeku-review-card">
-        <div class="meeeku-review-stars">⭐⭐⭐⭐⭐</div>
-        <p class="meeeku-review-text">"The organic cotton nightsuit is insanely soft. Washed it 5 times already and the colors are still super bright. Highly recommend!"</p>
-        <div class="meeeku-review-author">
-          <strong>Ananya R.</strong> — <span>Verified Mom (Bangalore)</span>
-        </div>
-      </div>
-
-      <div class="meeeku-review-card">
-        <div class="meeeku-review-stars">⭐⭐⭐⭐⭐</div>
-        <p class="meeeku-review-text">"Super fast shipping and adorable packaging! The size guide was spot-on for my 4Y girl. Can't wait for the boys collection!"</p>
-        <div class="meeeku-review-author">
-          <strong>Sneha K.</strong> — <span>Verified Mom (Mumbai)</span>
-        </div>
-      </div>
-    {% endif %}
+    {% endfor %}
   </div>
 </div>
+{%- endif -%}
 
 <style>
 .meeeku-reviews-section {

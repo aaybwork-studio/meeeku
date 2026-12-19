@@ -2,28 +2,31 @@
   Meeeku Boys Collection - Coming Soon Teaser & VIP Waitlist Section
 {% endcomment %}
 
+{%- assign s = section.settings -%}
 <div class="page-width" id="meeeku-boys-waitlist">
   <div class="meeeku-boys-banner">
     <div class="meeeku-boys-banner__header">
-      <span class="meeeku-badge meeeku-badge--coming-soon">Exciting News!</span>
-      <h2 class="h1" style="color: #1565C0; margin-top: 1rem;">Boys Collection Coming Soon 👦✨</h2>
-      <p style="color: #37474F; font-size: 1.6rem; max-width: 600px; margin: 1rem auto 2rem;">
-        We are crafting handsome ethnic wear and super-soft nightsuits for your little princes. Get early access and exclusive VIP launch discounts!
-      </p>
+      {%- if s.badge_text != blank -%}<span class="meeeku-badge meeeku-badge--coming-soon">{{ s.badge_text | escape }}</span>{%- endif -%}
+      {%- if s.title != blank -%}<h2 class="h1" style="color: #1565C0; margin-top: 1rem;">{{ s.title | escape }}</h2>{%- endif -%}
+      {%- if s.text != blank -%}
+        <p style="color: #37474F; font-size: 1.6rem; max-width: 600px; margin: 1rem auto 2rem;">
+          {{ s.text | escape }}
+        </p>
+      {%- endif -%}
     </div>
 
     <div class="meeeku-boys-preview-grid">
       <div class="meeeku-boys-card">
-        {% if section.settings.teaser_image %}
-          {{ section.settings.teaser_image | image_url: width: 600 | image_tag: loading: 'lazy', class: 'meeeku-boys-img' }}
-        {% else %}
-          <img src="{{ 'placeholder_boys_teaser.jpg' | asset_url }}" alt="Boys Ethnic & Nightsuits Teaser" class="meeeku-boys-img" width="500" height="400" loading="lazy">
+        {% if s.teaser_image %}
+          {{ s.teaser_image | image_url: width: 600 | image_tag: loading: 'lazy', class: 'meeeku-boys-img' }}
+        {% elsif s.default_image == 'builtin' %}
+          <img src="{{ 'placeholder_boys_teaser.jpg' | asset_url }}" alt="{{ s.title | escape }}" class="meeeku-boys-img" width="500" height="400" loading="lazy">
         {% endif %}
       </div>
 
       <div class="meeeku-boys-form-wrapper">
-        <h3>Join the Boys Launch Waitlist</h3>
-        <p style="font-size: 1.4rem; color: #555;">Be the first to know when the Boys collection drops!</p>
+        {%- if s.form_title != blank -%}<h3>{{ s.form_title | escape }}</h3>{%- endif -%}
+        {%- if s.form_text != blank -%}<p style="font-size: 1.4rem; color: #555;">{{ s.form_text | escape }}</p>{%- endif -%}
 
         {% form 'customer', class: 'meeeku-boys-waitlist-form' %}
           <input type="hidden" name="contact[tags]" value="boys-launch-waitlist">
@@ -34,18 +37,18 @@
               name="contact[email]"
               class="field__input"
               value="{{ form.email }}"
-              placeholder="Enter your email address"
+              placeholder="{{ s.email_placeholder | escape }}"
               required
               style="border-radius: 16px;"
             >
-            <label class="field__label" for="NewsletterForm--boys">Your Email Address</label>
+            <label class="field__label" for="NewsletterForm--boys">{{ s.email_label | escape }}</label>
           </div>
           <button type="submit" class="button button--primary" style="width: 100%; border-radius: 20px; background-color: #1976D2;">
-            Get VIP Early Access 🚀
+            {{ s.button_label | escape }}
           </button>
-          {% if form.posted_successfully? %}
+          {% if form.posted_successfully? and s.success_text != blank %}
             <p class="form-status form-status-list form__message" tabindex="-1" autofocus style="color: #2E7D32; margin-top: 1rem; font-weight: 600;">
-              🎉 You are on the VIP waitlist! We'll notify you as soon as Boys collection launches.
+              {{ s.success_text | escape }}
             </p>
           {% endif %}
         {% endform %}
@@ -89,11 +92,27 @@
   "tag": "section",
   "class": "section",
   "settings": [
+    { "type": "text", "id": "badge_text", "label": "Small badge above heading", "default": "Exciting News!" },
+    { "type": "text", "id": "title", "label": "Heading", "default": "Boys Collection Coming Soon 👦✨" },
+    { "type": "textarea", "id": "text", "label": "Text", "default": "We are crafting handsome ethnic wear and super-soft nightsuits for your little princes. Get early access and exclusive VIP launch discounts!" },
+    { "type": "image_picker", "id": "teaser_image", "label": "Teaser image" },
     {
-      "type": "image_picker",
-      "id": "teaser_image",
-      "label": "Boys Collection Teaser Image"
-    }
+      "type": "select",
+      "id": "default_image",
+      "label": "Built-in picture (used until you upload an image)",
+      "options": [
+        { "value": "none", "label": "None" },
+        { "value": "builtin", "label": "Boys teaser picture" }
+      ],
+      "default": "builtin"
+    },
+    { "type": "header", "content": "Waitlist form" },
+    { "type": "text", "id": "form_title", "label": "Form heading", "default": "Join the Boys Launch Waitlist" },
+    { "type": "text", "id": "form_text", "label": "Form text", "default": "Be the first to know when the Boys collection drops!" },
+    { "type": "text", "id": "email_label", "label": "Email field label", "default": "Your Email Address" },
+    { "type": "text", "id": "email_placeholder", "label": "Email field hint", "default": "Enter your email address" },
+    { "type": "text", "id": "button_label", "label": "Button text", "default": "Get VIP Early Access 🚀" },
+    { "type": "text", "id": "success_text", "label": "Thank-you message", "default": "🎉 You are on the VIP waitlist! We'll notify you as soon as Boys collection launches." }
   ],
   "presets": [
     {

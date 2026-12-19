@@ -3,29 +3,76 @@
     "banner": {
       "type": "main-collection-banner",
       "settings": {
-        "show_collection_description": true,
-        "show_collection_image": true,
-        "color_scheme": "scheme-2"
+        "show_collection_description": true
       }
     },
     "product-grid": {
       "type": "main-collection-product-grid",
+      "blocks": {
+        "age-0-6": {
+          "type": "age_range",
+          "settings": {
+            "label": "0 – 6 Months (Infant)",
+            "from_months": 0,
+            "to_months": 6
+          }
+        },
+        "age-6-12": {
+          "type": "age_range",
+          "settings": {
+            "label": "6 – 12 Months (Infant)",
+            "from_months": 6,
+            "to_months": 12
+          }
+        },
+        "age-12-24": {
+          "type": "age_range",
+          "settings": {
+            "label": "12 – 24 Months (1 – 2 Years)",
+            "from_months": 12,
+            "to_months": 24
+          }
+        },
+        "age-24-36": {
+          "type": "age_range",
+          "settings": {
+            "label": "2 – 3 Years (Toddler)",
+            "from_months": 24,
+            "to_months": 36
+          }
+        },
+        "age-36-84": {
+          "type": "age_range",
+          "settings": {
+            "label": "3 – 7 Years (Kids)",
+            "from_months": 36,
+            "to_months": 84
+          }
+        }
+      },
+      "block_order": [
+        "age-0-6",
+        "age-6-12",
+        "age-12-24",
+        "age-24-36",
+        "age-36-84"
+      ],
       "settings": {
-        "products_per_page": 16,
-        "columns_desktop": 4,
-        "color_scheme": "scheme-1",
-        "image_ratio": "portrait",
-        "image_shape": "default",
-        "show_secondary_image": true,
-        "show_vendor": false,
-        "show_rating": false,
-        "quick_add": "standard",
-        "enable_filtering": true,
-        "filter_type": "horizontal",
-        "enable_sorting": true,
-        "columns_mobile": "2",
-        "padding_top": 36,
-        "padding_bottom": 36
+        "columns_desktop": "3",
+        "empty_text": "No products match these filters yet. Try another category or age.",
+        "quick_add_label": "🛒 + Quick Add",
+        "sold_out_label": "Sold out",
+        "show_categories": true,
+        "all_label": "✨ All Products",
+        "show_age_filter": true,
+        "age_label": "👶 Filter by Age:",
+        "age_all_label": "All Ages (0M – 7 Years)",
+        "sort_label": "📊 Sort By:",
+        "sort_featured_label": "Featured & Best Sellers",
+        "sort_price_low_label": "Price: Low to High",
+        "sort_price_high_label": "Price: High to Low",
+        "sort_newest_label": "Newest Arrivals",
+        "show_promo_reminder": true
       }
     }
   },
