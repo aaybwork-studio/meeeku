@@ -2,6 +2,65 @@
   "name": "t:sections.header.name",
   "type": "header",
   "sections": {
+    "announcement-bar": {
+      "type": "announcement-bar",
+      "blocks": {
+        "discount_1": {
+          "type": "discount",
+          "settings": {
+            "promo": "1"
+          }
+        },
+        "discount_2": {
+          "type": "discount",
+          "settings": {
+            "promo": "2"
+          }
+        },
+        "discount_3": {
+          "type": "discount",
+          "settings": {
+            "promo": "3"
+          }
+        },
+        "zero_itch": {
+          "type": "announcement",
+          "settings": {
+            "text_before": "🌸 ZERO-ITCH GUARANTEE:",
+            "badge": "100% Pure Organic",
+            "text_after": "Muslin Cotton Linings • Handcrafted with Love 💕",
+            "badge_bg": "#E1BEE7",
+            "badge_color": "#4A148C"
+          }
+        },
+        "free_delivery": {
+          "type": "announcement",
+          "settings": {
+            "text_before": "🚚 FREE EXPRESS DELIVERY: On Orders Above",
+            "badge": "₹1,000",
+            "text_after": "+ Free Surprise Gift Inside! 🎁",
+            "badge_bg": "#C8E6C9",
+            "badge_color": "#1B5E20"
+          }
+        }
+      },
+      "block_order": [
+        "discount_1",
+        "discount_2",
+        "discount_3",
+        "zero_itch",
+        "free_delivery"
+      ],
+      "settings": {
+        "autoplay": true,
+        "speed": 5,
+        "show_arrows": true,
+        "colour_start": "#3D2355",
+        "colour_end": "#6B3FA0",
+        "text_color": "#FFFFFF",
+        "border_color": "#F8BBD0"
+      }
+    },
     "header": {
       "type": "header",
       "settings": {
@@ -23,6 +82,7 @@
     }
   },
   "order": [
+    "announcement-bar",
     "header"
   ]
 }

@@ -4,7 +4,73 @@
   "sections": {
     "footer": {
       "type": "footer",
-      "settings": {}
+      "blocks": {
+        "brand": {
+          "type": "brand",
+          "settings": {
+            "text": "Crafting super-soft Indian Ethnic wear & cozy organic cotton sleepwear for your little dreamers."
+          }
+        },
+        "shop_links": {
+          "type": "links",
+          "settings": {
+            "heading": "Shop Collections",
+            "label_1": "Boys Collection 👦 (In Stock)",
+            "url_1": "/collections/all?category=boys",
+            "label_2": "Royal Indian Ethnic 👑 (In Stock)",
+            "url_2": "/collections/all?category=ethnic",
+            "label_3": "Nightwear & Sleepsuits 🌙 (In Stock)",
+            "url_3": "/collections/all?category=nightwear",
+            "label_4": "Cozy Winterwear ❄️ (In Stock)",
+            "url_4": "/collections/all?category=winterwear",
+            "label_5": "Festive Co-ords 🌸 (In Stock)",
+            "url_5": "/collections/all?category=coords",
+            "label_6": "Everyday T-Shirts 👕 (In Stock)",
+            "url_6": "/collections/all?category=tees",
+            "label_7": "2-Pack Pajamas 🧸 (In Stock)",
+            "url_7": "/collections/all?category=pajamas",
+            "label_8": "Towels & Blankets 🛁 (In Stock)",
+            "url_8": "/collections/all?category=towels"
+          }
+        },
+        "care_links": {
+          "type": "links",
+          "settings": {
+            "heading": "Customer Care",
+            "label_1": "Contact Us",
+            "url_1": "/pages/contact",
+            "label_2": "Size & Fit Guide",
+            "url_2": "/pages/contact",
+            "label_3": "Wash & Fabric Care",
+            "url_3": "/pages/contact",
+            "label_4": "Email: Support@meeeku.com",
+            "url_4": "mailto:Support@meeeku.com",
+            "label_5": "WhatsApp/Phone: +91 8860204205",
+            "url_5": "tel:+918860204205"
+          }
+        },
+        "newsletter": {
+          "type": "newsletter",
+          "settings": {
+            "heading": "Join Meeeku Family 💕",
+            "text": "Subscribe for exclusive festive launches and special member offers!",
+            "show_discount": true,
+            "placeholder": "Enter your email...",
+            "button_label": "Join",
+            "success_text": "Thanks for subscribing! 💕"
+          }
+        }
+      },
+      "block_order": [
+        "brand",
+        "shop_links",
+        "care_links",
+        "newsletter"
+      ],
+      "settings": {
+        "copyright_text": "Meeeku Kidswear. Powered by Shopify.",
+        "show_policies": true
+      }
     }
   },
   "order": [

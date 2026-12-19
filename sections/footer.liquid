@@ -1,86 +1,124 @@
 {% comment %}
-  Meeeku Balanced 4-Column Luxury Footer Section
+  Meeeku 4-column footer. Every column is a block that the client can edit, reorder or remove in the theme editor.
+  The look (grid, colours, spacing) lives in assets/base.css (.meeeku-footer-*).
 {% endcomment %}
+
+{%- liquid
+  assign block_total = section.blocks.size
+  assign promo_code = settings.promo_1_code | strip
+  assign promo_desc = settings.promo_1_description | strip
+  assign promo_live = false
+  if settings.promo_1_enabled and promo_code != blank and promo_desc != blank
+    assign promo_live = true
+  endif
+-%}
+
+{%- if block_total > 0 and block_total < 4 -%}
+  {%- style -%}
+    @media screen and (min-width: 990px) {
+      .meeeku-footer-grid[data-footer-columns="{{ block_total }}"] {
+        grid-template-columns: repeat({{ block_total }}, 1fr) !important;
+      }
+    }
+  {%- endstyle -%}
+{%- endif -%}
 
 <footer class="meeeku-footer-wrapper">
   <div class="page-width">
-    
-    <!-- TOP SECTION: 4-Column Balanced Grid -->
-    <div class="meeeku-footer-grid">
-      
-      <!-- Column 1: Brand Info -->
-      <div class="meeeku-footer-col">
-        <img src="{{ 'logo.png' | asset_url }}" alt="Meeeku Kidswear" class="meeeku-footer-logo" width="120" height="45">
-        <p class="meeeku-footer-tagline">Crafting super-soft Indian Ethnic wear & cozy organic cotton sleepwear for your little dreamers.</p>
-      </div>
 
-      <!-- Column 2: Shop Collections -->
-      <div class="meeeku-footer-col">
-        <h4 class="meeeku-footer-heading">Shop Collections</h4>
-        <ul class="meeeku-footer-links">
-          <li><a href="/collections/all?category=boys">Boys Collection 👦 (In Stock)</a></li>
-          <li><a href="/collections/all?category=ethnic">Royal Indian Ethnic 👑 (In Stock)</a></li>
-          <li><a href="/collections/all?category=nightwear">Nightwear & Sleepsuits 🌙 (In Stock)</a></li>
-          <li><a href="/collections/all?category=winterwear">Cozy Winterwear ❄️ (In Stock)</a></li>
-          <li><a href="/collections/all?category=coords">Festive Co-ords 🌸 (In Stock)</a></li>
-          <li><a href="/collections/all?category=tees">Everyday T-Shirts 👕 (In Stock)</a></li>
-          <li><a href="/collections/all?category=pajamas">2-Pack Pajamas 🧸 (In Stock)</a></li>
-          <li><a href="/collections/all?category=towels">Towels & Blankets 🛁 (In Stock)</a></li>
-        </ul>
-      </div>
+    <!-- TOP SECTION: balanced grid (one column per block) -->
+    <div class="meeeku-footer-grid" data-footer-columns="{{ block_total }}">
+      {%- for block in section.blocks -%}
+        {%- case block.type -%}
 
-      <!-- Column 3: Customer Care -->
-      <div class="meeeku-footer-col">
-        <h4 class="meeeku-footer-heading">Customer Care</h4>
-        <ul class="meeeku-footer-links">
-          <li><a href="/pages/contact">Contact Us</a></li>
-          <li><a href="/pages/contact">Size & Fit Guide</a></li>
-          <li><a href="/pages/contact">Wash & Fabric Care</a></li>
-          <li><a href="mailto:Support@meeeku.com">Email: Support@meeeku.com</a></li>
-          <li><a href="tel:8860204205">WhatsApp/Phone: +91 8860204205</a></li>
-        </ul>
-      </div>
+          {%- when 'brand' -%}
+            {%- assign footer_logo = block.settings.logo | default: settings.logo -%}
+            <div class="meeeku-footer-col" {{ block.shopify_attributes }}>
+              {%- if footer_logo != blank -%}
+                <img src="{{ footer_logo | image_url: width: 400 }}" alt="{{ footer_logo.alt | default: shop.name | escape }}" class="meeeku-footer-logo" width="120" height="45" loading="lazy">
+              {%- else -%}
+                <img src="{{ 'logo.png' | asset_url }}" alt="{{ shop.name | escape }}" class="meeeku-footer-logo" width="120" height="45" loading="lazy">
+              {%- endif -%}
+              {%- if block.settings.text != blank -%}
+                <p class="meeeku-footer-tagline">{{ block.settings.text | escape }}</p>
+              {%- endif -%}
+            </div>
 
-      <!-- Column 4: Newsletter Signup -->
-      <div class="meeeku-footer-col">
-        <h4 class="meeeku-footer-heading">Join Meeeku Family 💕</h4>
-        {% liquid
-          assign ft_p1_enabled = settings.promo_1_enabled
-          if ft_p1_enabled == nil
-            assign ft_p1_enabled = true
-          endif
-          assign ft_p1_code = settings.promo_1_code | default: 'Festive25' | strip
-          assign ft_p1_desc = settings.promo_1_description | default: '25% off entire order • Minimum purchase of ₹1,000.00' | strip
-        %}
-        {% if ft_p1_enabled and ft_p1_code != blank %}
-          <p class="meeeku-footer-subtext">Get {{ ft_p1_desc }} with code <strong style="color: #FF6097;">{{ ft_p1_code }}</strong>!</p>
-        {% else %}
-          <p class="meeeku-footer-subtext">Subscribe for exclusive festive launches and special member offers!</p>
-        {% endif %}
-        {% form 'customer', id: 'MeeekuFooterForm', class: 'meeeku-footer-form' %}
-          <input type="hidden" name="contact[tags]" value="newsletter">
-          <div class="meeeku-footer-input-group">
-            <input type="email" name="contact[email]" placeholder="Enter your email..." required class="meeeku-footer-input">
-            <button type="submit" class="button button--primary meeeku-footer-btn">Join</button>
+          {%- when 'links' -%}
+            <div class="meeeku-footer-col" {{ block.shopify_attributes }}>
+              {%- if block.settings.heading != blank -%}
+                <h4 class="meeeku-footer-heading">{{ block.settings.heading | escape }}</h4>
+              {%- endif -%}
+              <ul class="meeeku-footer-links">
+                {%- if block.settings.menu != blank and block.settings.menu.links.size > 0 -%}
+                  {%- for link in block.settings.menu.links -%}
+                    <li><a href="{{ link.url }}">{{ link.title | escape }}</a></li>
+                  {%- endfor -%}
+                {%- else -%}
+                  {%- for i in (1..8) -%}
+                    {%- assign label_key = 'label_' | append: i -%}
+                    {%- assign url_key = 'url_' | append: i -%}
+                    {%- assign link_label = block.settings[label_key] -%}
+                    {%- assign link_url = block.settings[url_key] -%}
+                    {%- if link_label != blank -%}
+                      {%- if link_url != blank -%}
+                        <li><a href="{{ link_url }}">{{ link_label | escape }}</a></li>
+                      {%- else -%}
+                        <li>{{ link_label | escape }}</li>
+                      {%- endif -%}
+                    {%- endif -%}
+                  {%- endfor -%}
+                {%- endif -%}
+              </ul>
+            </div>
+
+          {%- when 'newsletter' -%}
+            <div class="meeeku-footer-col" {{ block.shopify_attributes }}>
+              {%- if block.settings.heading != blank -%}
+                <h4 class="meeeku-footer-heading">{{ block.settings.heading | escape }}</h4>
+              {%- endif -%}
+              {%- if block.settings.show_discount and promo_live -%}
+                <p class="meeeku-footer-subtext">Get {{ promo_desc | escape }} with code <strong style="color: #FF6097;">{{ promo_code | escape }}</strong>!</p>
+              {%- elsif block.settings.text != blank -%}
+                <p class="meeeku-footer-subtext">{{ block.settings.text | escape }}</p>
+              {%- endif -%}
+              {%- form 'customer', id: 'MeeekuFooterForm', class: 'meeeku-footer-form' -%}
+                {%- if form.posted_successfully? and block.settings.success_text != blank -%}
+                  <p class="meeeku-footer-subtext" role="status" style="color: #2E7D32; font-weight: 700;">{{ block.settings.success_text | escape }}</p>
+                {%- endif -%}
+                {%- if form.errors -%}
+                  <p class="meeeku-footer-subtext" role="alert" style="color: #C62828; font-weight: 700;">{{ form.errors | default_errors }}</p>
+                {%- endif -%}
+                <input type="hidden" name="contact[tags]" value="newsletter">
+                <div class="meeeku-footer-input-group">
+                  <input type="email" name="contact[email]" placeholder="{{ block.settings.placeholder | escape }}" aria-label="{{ block.settings.placeholder | default: block.settings.heading | escape }}" required class="meeeku-footer-input">
+                  <button type="submit" class="button button--primary meeeku-footer-btn">{{ block.settings.button_label | escape }}</button>
+                </div>
+              {%- endform -%}
+            </div>
+
+        {%- endcase -%}
+      {%- endfor -%}
+    </div>
+
+    <!-- BOTTOM BAR: copyright and the store's legal policies -->
+    {%- if section.settings.copyright_text != blank or section.settings.show_policies and shop.policies.size > 0 -%}
+      <div class="meeeku-footer-bottom">
+        <div class="meeeku-footer-copy">
+          {%- if section.settings.copyright_text != blank -%}
+            © {{ 'now' | date: '%Y' }}, {{ section.settings.copyright_text | escape }}
+          {%- endif -%}
+        </div>
+        {%- if section.settings.show_policies and shop.policies.size > 0 -%}
+          <div class="meeeku-footer-legal">
+            {%- for policy in shop.policies -%}
+              {%- unless forloop.first -%}<span style="margin: 0 0.4rem;">•</span>{%- endunless -%}
+              <a href="{{ policy.url }}">{{ policy.title | escape }}</a>
+            {%- endfor -%}
           </div>
-        {% endform %}
+        {%- endif -%}
       </div>
-
-    </div>
-
-    <!-- BOTTOM BAR: Copyright & Legal Policies -->
-    <div class="meeeku-footer-bottom">
-      <div class="meeeku-footer-copy">
-        © 2026, Meeeku Kidswear. Powered by Shopify.
-      </div>
-      <div class="meeeku-footer-legal">
-        <a href="/policies/privacy-policy">Privacy Policy</a>
-        <span style="margin: 0 0.4rem;">•</span>
-        <a href="/policies/terms-of-service">Terms of Service</a>
-        <span style="margin: 0 0.4rem;">•</span>
-        <a href="/policies/refund-policy">Refund & Return Policy</a>
-      </div>
-    </div>
+    {%- endif -%}
 
   </div>
 </footer>
@@ -90,10 +128,207 @@
   "name": "Footer",
   "tag": "section",
   "class": "section-footer",
-  "settings": [],
+  "max_blocks": 4,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Bottom bar"
+    },
+    {
+      "type": "text",
+      "id": "copyright_text",
+      "label": "Copyright text",
+      "info": "The year is added automatically in front of this text."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_policies",
+      "label": "Show store policies",
+      "info": "Lists the policies you have written in Settings > Policies (privacy, terms, refunds...). Only existing policies appear.",
+      "default": true
+    }
+  ],
+  "blocks": [
+    {
+      "type": "brand",
+      "name": "Brand",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "logo",
+          "label": "Logo",
+          "info": "If empty, the logo from Theme settings is used."
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "Short description",
+          "default": "Crafting super-soft Indian ethnic wear and cozy organic cotton sleepwear."
+        }
+      ]
+    },
+    {
+      "type": "links",
+      "name": "Link column",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Quick links"
+        },
+        {
+          "type": "link_list",
+          "id": "menu",
+          "label": "Use a menu (optional, replaces links below)",
+          "info": "Pick a menu from Navigation to fill this column automatically. Leave empty to type the links by hand below."
+        },
+        {
+          "type": "text",
+          "id": "label_1",
+          "label": "Link 1 text"
+        },
+        {
+          "type": "url",
+          "id": "url_1",
+          "label": "Link 1 address",
+          "info": "Pages, products and collections can be picked. You can also paste mailto:you@example.com or tel:+911234567890."
+        },
+        {
+          "type": "text",
+          "id": "label_2",
+          "label": "Link 2 text"
+        },
+        {
+          "type": "url",
+          "id": "url_2",
+          "label": "Link 2 address"
+        },
+        {
+          "type": "text",
+          "id": "label_3",
+          "label": "Link 3 text"
+        },
+        {
+          "type": "url",
+          "id": "url_3",
+          "label": "Link 3 address"
+        },
+        {
+          "type": "text",
+          "id": "label_4",
+          "label": "Link 4 text"
+        },
+        {
+          "type": "url",
+          "id": "url_4",
+          "label": "Link 4 address"
+        },
+        {
+          "type": "text",
+          "id": "label_5",
+          "label": "Link 5 text"
+        },
+        {
+          "type": "url",
+          "id": "url_5",
+          "label": "Link 5 address"
+        },
+        {
+          "type": "text",
+          "id": "label_6",
+          "label": "Link 6 text"
+        },
+        {
+          "type": "url",
+          "id": "url_6",
+          "label": "Link 6 address"
+        },
+        {
+          "type": "text",
+          "id": "label_7",
+          "label": "Link 7 text"
+        },
+        {
+          "type": "url",
+          "id": "url_7",
+          "label": "Link 7 address"
+        },
+        {
+          "type": "text",
+          "id": "label_8",
+          "label": "Link 8 text"
+        },
+        {
+          "type": "url",
+          "id": "url_8",
+          "label": "Link 8 address"
+        }
+      ]
+    },
+    {
+      "type": "newsletter",
+      "name": "Newsletter",
+      "limit": 1,
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "Join our family"
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "Subscribe for exclusive launches and special member offers!"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_discount",
+          "label": "Show the discount offer instead of the text",
+          "info": "When Promotion 1 is switched on in Theme settings, this shows its description and code.",
+          "default": true
+        },
+        {
+          "type": "text",
+          "id": "placeholder",
+          "label": "Email field hint",
+          "default": "Enter your email..."
+        },
+        {
+          "type": "text",
+          "id": "button_label",
+          "label": "Button label",
+          "default": "Join"
+        },
+        {
+          "type": "text",
+          "id": "success_text",
+          "label": "Message after signing up",
+          "default": "Thanks for subscribing!"
+        }
+      ]
+    }
+  ],
   "presets": [
     {
-      "name": "Footer"
+      "name": "Footer",
+      "blocks": [
+        {
+          "type": "brand"
+        },
+        {
+          "type": "links"
+        },
+        {
+          "type": "links"
+        },
+        {
+          "type": "newsletter"
+        }
+      ]
     }
   ]
 }

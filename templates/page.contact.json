@@ -9,12 +9,79 @@
     },
     "form": {
       "type": "contact-form",
+      "blocks": {
+        "email": {
+          "type": "contact_item",
+          "settings": {
+            "icon": "💌",
+            "title": "Email Support",
+            "text": "Support@meeeku.com",
+            "link": "mailto:Support@meeeku.com"
+          }
+        },
+        "phone": {
+          "type": "contact_item",
+          "settings": {
+            "icon": "💬",
+            "title": "WhatsApp & Phone",
+            "text": "+91 8860204205",
+            "link": "tel:+918860204205"
+          }
+        },
+        "address": {
+          "type": "contact_item",
+          "settings": {
+            "icon": "📍",
+            "title": "Address",
+            "text": "Hansraj Complex, Sector-31, Noida, Uttar Pradesh, 201301"
+          }
+        },
+        "hours": {
+          "type": "contact_item",
+          "settings": {
+            "icon": "⏰",
+            "title": "Support Hours",
+            "text": "Monday to Sunday (10:00 AM – 7:00 PM IST)"
+          }
+        },
+        "wash_care": {
+          "type": "accordion",
+          "settings": {
+            "heading": "🧺 Wash & Fabric Care Instructions",
+            "intro": "<ul><li>🌿 <strong>Fabric Lining:</strong> 100% Organic Cotton lining — guaranteed zero itch for soft sensitive skin.</li><li>🧼 <strong>Washing:</strong> Gentle hand wash or machine cold wash (delicate cycle) inside out.</li><li>✨ <strong>Drying:</strong> Air dry flat in shade. Do not tumble dry or bleach.</li><li>🔥 <strong>Ironing:</strong> Low heat iron on reverse side for embroidery &amp; metallic zari work.</li></ul>"
+          }
+        },
+        "size_guide": {
+          "type": "accordion",
+          "settings": {
+            "heading": "📐 Size & Fit Guide (0 - 7 Years)",
+            "intro": "<p>Meeeku garments are tailored with elasticated waists &amp; 1.5-inch inner margins for growing children!</p>",
+            "table_columns": "Age Group | Chest (in) | Waist (in) | Top Length",
+            "table_rows": "0 - 1 Year (0-1Y) | 19 - 20\" | 18 - 19\" | 13\"\n1 - 2 Years (1-2Y) | 21 - 22\" | 19 - 20\" | 14\"\n2 - 3 Years (2-3Y) | 22 - 23\" | 20 - 21\" | 15\"\n3 - 4 Years (3-4Y) | 23 - 24\" | 21 - 22\" | 16\"\n4 - 5 Years (4-5Y) | 24 - 25\" | 22 - 23\" | 17.5\"\n5 - 6 Years (5-6Y) | 25 - 26\" | 23 - 24\" | 19\"\n6 - 7 Years (6-7Y) | 26 - 27\" | 24 - 25\" | 20.5\""
+          }
+        }
+      },
+      "block_order": [
+        "email",
+        "phone",
+        "address",
+        "hours",
+        "wash_care",
+        "size_guide"
+      ],
       "settings": {
-        "heading": "We'd Love to Hear From You! 💕",
-        "heading_size": "h1",
-        "color_scheme": "scheme-2",
-        "padding_top": 24,
-        "padding_bottom": 48
+        "badge": "WE'RE HERE TO HELP 💕",
+        "heading": "Meeeku Customer Support & Care",
+        "subtitle": "Questions about sizing, fabric lining, or order shipping? Reach out to us below!",
+        "card_title": "Meeeku (Varsha Creations)",
+        "card_subtitle": "Customer Care & Support",
+        "form_heading": "Send Us a Message",
+        "button_label": "💌 Send Message to Meeeku Care",
+        "success_text": "🎉 Thank you for reaching out! The Meeeku team will get back to you within 24 hours.",
+        "name_placeholder": "e.g. Ananya Sharma",
+        "email_placeholder": "e.g. ananya@example.com",
+        "phone_placeholder": "+91 88602 04205",
+        "message_placeholder": "Tell us about sizing questions, order updates, or custom requests..."
       }
     }
   },

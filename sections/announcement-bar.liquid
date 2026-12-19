@@ -1,117 +1,531 @@
 {% comment %}
-  Meeeku Theme: Native Dawn announcement bar replaced by universal purple promo ticker (#MeeekuPromoTicker in theme.liquid).
+  Meeeku announcement bar: the purple rotating banner above the header.
+  Blocks are either a free-text "Message" or a "Discount code" slide whose wording comes from
+  Theme settings > Promotions. Nothing is hardcoded here: remove a block and it disappears.
 {% endcomment %}
+
+{%- liquid
+  assign slide_count = 0
+  assign rendered_ids = ','
+  assign first_id = ''
+
+  for block in section.blocks
+    assign renders = false
+
+    if block.type == 'announcement'
+      assign combined = block.settings.text_before | append: block.settings.badge | append: block.settings.text_after | strip
+      if combined != blank
+        assign renders = true
+      endif
+    elsif block.type == 'discount'
+      assign promo_key = block.settings.promo | default: '1'
+      assign enabled_key = 'promo_' | append: promo_key | append: '_enabled'
+      assign code_key = 'promo_' | append: promo_key | append: '_code'
+      assign promo_code = settings[code_key] | strip
+      if settings[enabled_key] and promo_code != blank
+        assign renders = true
+      endif
+    endif
+
+    if renders
+      assign slide_count = slide_count | plus: 1
+      assign rendered_ids = rendered_ids | append: block.id | append: ','
+      if first_id == blank
+        assign first_id = block.id
+      endif
+    endif
+  endfor
+
+  assign bar_start = section.settings.colour_start | default: '#3D2355'
+  assign bar_end = section.settings.colour_end | default: '#6B3FA0'
+  assign bar_text = section.settings.text_color | default: '#FFFFFF'
+  assign bar_border = section.settings.border_color | default: '#F8BBD0'
+  assign speed_ms = section.settings.speed | default: 5 | times: 1000
+  assign show_arrows = false
+  if section.settings.show_arrows and slide_count > 1
+    assign show_arrows = true
+  endif
+-%}
+
+{%- if slide_count > 0 or request.design_mode -%}
+  <div
+    id="MeeekuPromoTicker"
+    class="meeeku-promo-ticker"
+    role="region"
+    aria-label="Promotions Announcement"
+    data-meeeku-ticker
+    data-autoplay="{{ section.settings.autoplay }}"
+    data-speed="{{ speed_ms }}"
+    style="background: linear-gradient(90deg, {{ bar_start }} 0%, {{ bar_end }} 100%); color: {{ bar_text }}; border-bottom: 1.5px solid {{ bar_border }};"
+  >
+    <div class="meeeku-promo-ticker-container">
+      <div class="meeeku-promo-slides-wrapper" id="MeeekuPromoSlides">
+        {%- for block in section.blocks -%}
+          {%- assign needle = ',' | append: block.id | append: ',' -%}
+          {%- if rendered_ids contains needle -%}
+            {%- assign slide_class = 'meeeku-promo-slide' -%}
+            {%- if block.id == first_id -%}
+              {%- assign slide_class = 'meeeku-promo-slide active' -%}
+            {%- endif -%}
+
+            {%- if block.type == 'announcement' -%}
+              {%- assign badge_bg = block.settings.badge_bg | default: '#E1BEE7' -%}
+              {%- assign badge_color = block.settings.badge_color | default: '#4A148C' -%}
+              <div class="{{ slide_class }}" {{ block.shopify_attributes }}>
+                {%- if block.settings.link != blank -%}
+                  <a href="{{ block.settings.link }}" style="color: inherit; text-decoration: none; display: block;">
+                {%- endif -%}
+                <span>
+                  {%- if block.settings.text_before != blank -%}{{ block.settings.text_before | escape }} {% endif -%}
+                  {%- if block.settings.badge != blank -%}<span class="meeeku-promo-badge" style="background: {{ badge_bg }}; color: {{ badge_color }};">{{ block.settings.badge | escape }}</span> {% endif -%}
+                  {%- if block.settings.text_after != blank -%}{{ block.settings.text_after | escape }}{%- endif -%}
+                </span>
+                {%- if block.settings.link != blank -%}
+                  </a>
+                {%- endif -%}
+              </div>
+            {%- elsif block.type == 'discount' -%}
+              {%- assign promo_key = block.settings.promo | default: '1' -%}
+              {%- assign code_key = 'promo_' | append: promo_key | append: '_code' -%}
+              {%- assign headline_key = 'promo_' | append: promo_key | append: '_headline' -%}
+              {%- assign badge_key = 'promo_' | append: promo_key | append: '_badge' -%}
+              {%- assign ticker_key = 'promo_' | append: promo_key | append: '_ticker_text' -%}
+              {%- assign promo_code = settings[code_key] | strip -%}
+              {%- assign promo_headline = settings[headline_key] | strip -%}
+              {%- assign promo_badge = settings[badge_key] | strip -%}
+              {%- assign promo_ticker = settings[ticker_key] | strip -%}
+              <div
+                class="{{ slide_class }}"
+                data-promo-code="{{ promo_code | upcase | escape }}"
+                data-copy-code="{{ promo_code | escape }}"
+                title="Click to copy code {{ promo_code | escape }}"
+                {{ block.shopify_attributes }}
+              >
+                <span>
+                  {%- if promo_headline != blank -%}{{ promo_headline | escape }} {% endif -%}
+                  {%- if promo_badge != blank -%}<span class="meeeku-promo-badge" style="background: #FFE082; color: #E65100;">{{ promo_badge | escape }}</span> {% endif -%}
+                  {%- if promo_ticker != blank -%}{{ promo_ticker | escape }} {% endif -%}
+                  with code <strong class="meeeku-promo-code">{{ promo_code | escape }}</strong> <span class="meeeku-copy-tip">📋 Tap to copy</span> 🎁
+                </span>
+              </div>
+            {%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+
+        {%- if slide_count == 0 -%}
+          <div class="meeeku-promo-slide active" style="cursor: default;">
+            <span>Add a message or discount code block to get started</span>
+          </div>
+        {%- endif -%}
+      </div>
+
+      {%- if show_arrows -%}
+        <button type="button" class="meeeku-ticker-arrow meeeku-ticker-arrow--prev" data-meeeku-promo-dir="-1" aria-label="Previous promo">‹</button>
+        <button type="button" class="meeeku-ticker-arrow meeeku-ticker-arrow--next" data-meeeku-promo-dir="1" aria-label="Next promo">›</button>
+      {%- endif -%}
+    </div>
+  </div>
+{%- endif -%}
+
 {%- style -%}
-  .announcement-bar-section,
-  .announcement-bar,
-  .utility-bar,
-  #shopify-section-announcement-bar,
-  div[id*="announcement-bar"] {
-    display: none !important;
-    visibility: hidden !important;
-    height: 0 !important;
-    min-height: 0 !important;
-    max-height: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    overflow: hidden !important;
-    pointer-events: none !important;
-    opacity: 0 !important;
-    position: absolute !important;
-    z-index: -9999 !important;
+  /* Meeeku announcement bar (colours come from the section settings as inline styles) */
+  .meeeku-promo-ticker {
+    background: linear-gradient(90deg, #3D2355 0%, #6B3FA0 100%);
+    color: #FFFFFF;
+    font-size: 1.55rem;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.02em;
+    border-bottom: 1.5px solid #F8BBD0;
+    position: relative;
+    overflow: hidden;
+    line-height: 1.4;
+  }
+  .meeeku-promo-ticker-container {
+    position: relative;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0.95rem 3.5rem;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .meeeku-promo-slides-wrapper {
+    position: relative;
+    width: 100%;
+    min-height: 28px;
+    display: grid;
+    align-items: center;
+  }
+  /* Slides share one grid cell, so the bar grows to fit the longest message */
+  .meeeku-promo-slide {
+    grid-area: 1 / 1;
+    width: 100%;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.45s ease-in-out;
+    pointer-events: none;
+    white-space: normal;
+    cursor: pointer;
+  }
+  .meeeku-promo-slide.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .meeeku-promo-badge {
+    color: #3D2355;
+    background: #FFD54F;
+    padding: 0.28rem 0.85rem;
+    border-radius: 16px;
+    font-weight: 800;
+    font-size: 1.35rem;
+    display: inline-block;
+    margin: 0 0.35rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    vertical-align: middle;
+  }
+  .meeeku-promo-code {
+    color: #FFF;
+    background: rgba(255, 255, 255, 0.22);
+    border: 1px dashed rgba(255, 255, 255, 0.9);
+    padding: 0.18rem 0.65rem;
+    border-radius: 6px;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: 1.45rem;
+    transition: all 0.2s ease;
+    display: inline-block;
+  }
+  .meeeku-promo-slide:hover .meeeku-promo-code {
+    background: #FFF;
+    color: #3D2355;
+    border-color: #FFF;
+    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.4);
+  }
+  .meeeku-copy-tip {
+    font-size: 1.15rem;
+    opacity: 0.9;
+    margin-left: 0.4rem;
+    font-weight: 600;
+    background: rgba(0,0,0,0.25);
+    padding: 0.15rem 0.55rem;
+    border-radius: 10px;
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .meeeku-ticker-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 2.4rem;
+    font-weight: 300;
+    cursor: pointer;
+    padding: 0.3rem 0.8rem;
+    line-height: 1;
+    transition: color 0.2s ease, transform 0.2s ease;
+    z-index: 2;
+  }
+  .meeeku-ticker-arrow:hover {
+    color: #FFF;
+    transform: translateY(-50%) scale(1.25);
+  }
+  .meeeku-ticker-arrow--prev {
+    left: 0.5rem;
+  }
+  .meeeku-ticker-arrow--next {
+    right: 0.5rem;
+  }
+  @media screen and (max-width: 749px) {
+    .meeeku-promo-ticker-container {
+      padding: 0.75rem 2.8rem;
+      min-height: 46px;
+    }
+    .meeeku-promo-ticker {
+      font-size: 1.3rem;
+    }
+    .meeeku-promo-badge {
+      font-size: 1.15rem;
+      padding: 0.2rem 0.65rem;
+    }
+    .meeeku-promo-code {
+      font-size: 1.25rem;
+    }
+    .meeeku-copy-tip {
+      display: none;
+    }
   }
 {%- endstyle -%}
 
+<script>
+  (function () {
+    if (!window.MeeekuAnnouncement) {
+      var M = (window.MeeekuAnnouncement = {});
+
+      function slidesOf(t) {
+        return t.querySelectorAll('.meeeku-promo-slide');
+      }
+
+      M.show = function (t, index) {
+        var s = slidesOf(t);
+        if (!s.length || !t._mk) return;
+        for (var i = 0; i < s.length; i++) s[i].classList.remove('active');
+        t._mk.index = (index + s.length) % s.length;
+        s[t._mk.index].classList.add('active');
+      };
+
+      M.stop = function (t) {
+        if (t && t._mk && t._mk.timer) {
+          clearInterval(t._mk.timer);
+          t._mk.timer = null;
+        }
+      };
+
+      M.start = function (t) {
+        M.stop(t);
+        var st = t && t._mk;
+        if (!st || !st.autoplay || st.hover || st.locked || slidesOf(t).length < 2) return;
+        st.timer = setInterval(function () {
+          M.show(t, st.index + 1);
+        }, st.speed);
+      };
+
+      M.rotate = function (t, delta) {
+        if (!t) return;
+        M.init(t);
+        M.stop(t);
+        M.show(t, t._mk.index + delta);
+        M.start(t);
+      };
+
+      M.init = function (t) {
+        if (!t || t._mk) return;
+        var s = slidesOf(t);
+        var idx = 0;
+        for (var i = 0; i < s.length; i++) {
+          if (s[i].classList.contains('active')) idx = i;
+        }
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        t._mk = {
+          index: idx,
+          timer: null,
+          hover: false,
+          locked: false,
+          autoplay: t.getAttribute('data-autoplay') === 'true' && !reduce,
+          speed: Math.max(3000, parseInt(t.getAttribute('data-speed'), 10) || 5000)
+        };
+        t.addEventListener('mouseenter', function () {
+          t._mk.hover = true;
+          M.stop(t);
+        });
+        t.addEventListener('mouseleave', function () {
+          t._mk.hover = false;
+          M.start(t);
+        });
+        M.start(t);
+      };
+
+      M.initAll = function (root) {
+        var list = (root || document).querySelectorAll('[data-meeeku-ticker]');
+        for (var i = 0; i < list.length; i++) M.init(list[i]);
+        if (root && root.matches && root.matches('[data-meeeku-ticker]')) M.init(root);
+      };
+
+      // Old inline-handler name, kept so nothing else breaks.
+      window.meeekuRotatePromo = function (delta) {
+        M.rotate(document.getElementById('MeeekuPromoTicker'), delta);
+      };
+
+      document.addEventListener('click', function (e) {
+        var arrow = e.target.closest && e.target.closest('[data-meeeku-promo-dir]');
+        if (arrow) {
+          M.rotate(arrow.closest('[data-meeeku-ticker]'), parseInt(arrow.getAttribute('data-meeeku-promo-dir'), 10) || 1);
+          return;
+        }
+        var slide = e.target.closest && e.target.closest('.meeeku-promo-slide[data-copy-code]');
+        if (slide && typeof window.meeekuQuickCopyCode === 'function') {
+          window.meeekuQuickCopyCode(slide.getAttribute('data-copy-code'), slide);
+        }
+      });
+
+      document.addEventListener('shopify:section:load', function (e) {
+        M.initAll(e.target);
+      });
+      document.addEventListener('shopify:section:unload', function (e) {
+        var list = e.target.querySelectorAll ? e.target.querySelectorAll('[data-meeeku-ticker]') : [];
+        for (var i = 0; i < list.length; i++) M.stop(list[i]);
+      });
+      document.addEventListener('shopify:block:select', function (e) {
+        var t = e.target.closest && e.target.closest('[data-meeeku-ticker]');
+        if (!t) return;
+        M.init(t);
+        t._mk.locked = true;
+        M.stop(t);
+        var slide = e.target.classList && e.target.classList.contains('meeeku-promo-slide') ? e.target : e.target.closest('.meeeku-promo-slide');
+        if (slide) {
+          var s = slidesOf(t);
+          for (var i = 0; i < s.length; i++) {
+            if (s[i] === slide) M.show(t, i);
+          }
+        }
+      });
+      document.addEventListener('shopify:block:deselect', function (e) {
+        var t = e.target.closest && e.target.closest('[data-meeeku-ticker]');
+        if (!t || !t._mk) return;
+        t._mk.locked = false;
+        M.start(t);
+      });
+    }
+
+    function boot() {
+      window.MeeekuAnnouncement.initAll(document);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
+  })();
+</script>
+
 {% schema %}
 {
-  "name": "t:sections.announcement-bar.name",
-  "max_blocks": 12,
-  "class": "announcement-bar-section",
+  "name": "Announcement bar",
+  "class": "meeeku-announcement-section",
   "enabled_on": {
     "groups": ["header"]
   },
+  "max_blocks": 8,
   "settings": [
     {
       "type": "checkbox",
-      "id": "auto_rotate",
-      "label": "t:sections.announcement-bar.settings.auto_rotate.label",
-      "default": false
+      "id": "autoplay",
+      "label": "Rotate messages automatically",
+      "default": true
     },
     {
       "type": "range",
-      "id": "change_slides_speed",
+      "id": "speed",
       "min": 3,
       "max": 10,
       "step": 1,
       "unit": "s",
-      "label": "t:sections.announcement-bar.settings.change_slides_speed.label",
+      "label": "Seconds per message",
       "default": 5
-    },    
-    {
-      "type": "color_scheme",
-      "id": "color_scheme",
-      "label": "t:sections.all.colors.label",
-      "default": "scheme-4"
-    },  
+    },
     {
       "type": "checkbox",
-      "id": "show_line_separator",
-      "default": true,
-      "label": "t:sections.header.settings.show_line_separator.label"
+      "id": "show_arrows",
+      "label": "Show previous / next arrows",
+      "info": "Arrows only appear when there is more than one message.",
+      "default": true
     },
     {
       "type": "header",
-      "content": "t:sections.announcement-bar.settings.heading_utilities.content"
+      "content": "Colours"
     },
     {
-      "type": "paragraph",
-         "content": "t:sections.announcement-bar.settings.paragraph.content"
-    },             
-    {
-      "type": "checkbox",
-      "id": "show_social",
-      "default": false,
-      "label": "t:sections.announcement-bar.settings.show_social.label",
-      "info": "t:sections.announcement-bar.settings.show_social.info"
+      "type": "color",
+      "id": "colour_start",
+      "label": "Background (left)",
+      "default": "#3D2355"
     },
     {
-      "type": "checkbox",
-      "id": "enable_country_selector",
-      "default": false,
-      "label": "t:sections.announcement-bar.settings.enable_country_selector.label",
-      "info": "t:sections.announcement-bar.settings.enable_country_selector.info"
+      "type": "color",
+      "id": "colour_end",
+      "label": "Background (right)",
+      "default": "#6B3FA0"
     },
     {
-      "type": "checkbox",
-      "id": "enable_language_selector",
-      "default": false,
-      "label": "t:sections.announcement-bar.settings.enable_language_selector.label",
-      "info": "t:sections.announcement-bar.settings.enable_language_selector.info"
+      "type": "color",
+      "id": "text_color",
+      "label": "Text",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "border_color",
+      "label": "Bottom line",
+      "default": "#F8BBD0"
     }
   ],
   "blocks": [
     {
       "type": "announcement",
-      "name": "t:sections.announcement-bar.blocks.announcement.name",
+      "name": "Message",
       "settings": [
         {
           "type": "text",
-          "id": "text",
-          "default": "t:sections.announcement-bar.blocks.announcement.settings.text.default",
-          "label": "t:sections.announcement-bar.blocks.announcement.settings.text.label"
+          "id": "text_before",
+          "label": "Text before the badge",
+          "default": "🌸 ZERO-ITCH GUARANTEE:"
+        },
+        {
+          "type": "text",
+          "id": "badge",
+          "label": "Badge text",
+          "info": "The highlighted pill in the middle. Leave empty for no badge.",
+          "default": "100% Pure Organic"
+        },
+        {
+          "type": "text",
+          "id": "text_after",
+          "label": "Text after the badge",
+          "default": "Muslin Cotton Linings • Handcrafted with Love 💕"
+        },
+        {
+          "type": "color",
+          "id": "badge_bg",
+          "label": "Badge background",
+          "default": "#E1BEE7"
+        },
+        {
+          "type": "color",
+          "id": "badge_color",
+          "label": "Badge text colour",
+          "default": "#4A148C"
         },
         {
           "type": "url",
           "id": "link",
-          "label": "t:sections.announcement-bar.blocks.announcement.settings.link.label"
+          "label": "Link (optional)"
+        }
+      ]
+    },
+    {
+      "type": "discount",
+      "name": "Discount code",
+      "settings": [
+        {
+          "type": "paragraph",
+          "content": "The wording and code come from Theme settings > Promotions. Customers click the slide to copy the code. It disappears by itself when that promotion is switched off or has no code."
+        },
+        {
+          "type": "select",
+          "id": "promo",
+          "label": "Which promotion",
+          "options": [
+            { "value": "1", "label": "Promotion 1 (main code)" },
+            { "value": "2", "label": "Promotion 2" },
+            { "value": "3", "label": "Promotion 3" }
+          ],
+          "default": "1"
         }
       ]
     }
   ],
   "presets": [
     {
-      "name": "t:sections.announcement-bar.presets.name",
+      "name": "Announcement bar",
       "blocks": [
+        {
+          "type": "discount"
+        },
         {
           "type": "announcement"
         }

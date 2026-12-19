@@ -1,75 +1,146 @@
 {% comment %}
-  Meeeku Reworked Customer Support & Contact Hub Section
+  Meeeku customer support and contact hub. All wording is editable in the theme editor:
+  section settings (header, card, form), "Contact detail" blocks and "Accordion" blocks (wash care, size guide, FAQ...).
 {% endcomment %}
+
+{%- capture newline %}
+{% endcapture -%}
+{%- assign contact_logo = section.settings.logo | default: settings.logo -%}
 
 <div class="page-width meeeku-contact-hub" style="padding-top: 2rem; padding-bottom: 5rem;">
   
   <!-- Header Banner (100% Centered with Page!) -->
-  <div style="text-align: center !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; width: 100% !important; margin: 0 auto 3.5rem !important;">
-    <span class="meeeku-badge meeeku-badge--ethnic" style="margin-bottom: 1rem; display: inline-block;">WE'RE HERE TO HELP 💕</span>
-    <h1 style="color: #3D2355; font-size: 3.4rem; font-weight: 800; margin: 0 0 1rem 0; text-align: center !important;">Meeeku Customer Support & Care</h1>
-    <p style="color: #6B3FA0; font-size: 1.6rem; max-width: 650px; margin: 0 auto; text-align: center !important; line-height: 1.5;">Questions about sizing, fabric lining, or order shipping? Reach out to us below!</p>
-  </div>
+  {%- if section.settings.badge != blank or section.settings.heading != blank or section.settings.subtitle != blank -%}
+    <div style="text-align: center !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; width: 100% !important; margin: 0 auto 3.5rem !important;">
+      {%- if section.settings.badge != blank -%}
+        <span class="meeeku-badge meeeku-badge--ethnic" style="margin-bottom: 1rem; display: inline-block;">{{ section.settings.badge | escape }}</span>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        <h1 style="color: #3D2355; font-size: 3.4rem; font-weight: 800; margin: 0 0 1rem 0; text-align: center !important;">{{ section.settings.heading | escape }}</h1>
+      {%- endif -%}
+      {%- if section.settings.subtitle != blank -%}
+        <p style="color: #6B3FA0; font-size: 1.6rem; max-width: 650px; margin: 0 auto; text-align: center !important; line-height: 1.5;">{{ section.settings.subtitle | escape }}</p>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
 
   <div class="meeeku-contact-grid">
     
-    <!-- Left Column: Customer Care Info Card & Wash Care Accordion -->
+    <!-- Left Column: Customer Care Info Card & accordions -->
     <div class="meeeku-contact-left-col">
       <div class="meeeku-contact-info-card">
         <div class="text-center" style="margin-bottom: 2rem; text-align: center !important;">
-          <img src="{{ 'logo.png' | asset_url }}" alt="Meeeku Brand Logo" width="120" height="45" style="max-height: 50px; width: auto; margin: 0 auto 1rem auto; display: block;">
-          <h3 style="color: #3D2355; font-size: 2.2rem; font-weight: 700; margin: 0; text-align: center !important;">Meeeku (Varsha Creations)</h3>
-          <p style="text-align: center; color: #8E24AA; font-size: 1.3rem; margin: 0.4rem 0 0; font-weight: 600;">Customer Care & Support</p>
+          {%- if contact_logo != blank -%}
+            <img src="{{ contact_logo | image_url: width: 300 }}" alt="{{ contact_logo.alt | default: shop.name | escape }}" width="120" height="45" style="max-height: 50px; width: auto; margin: 0 auto 1rem auto; display: block;">
+          {%- else -%}
+            <img src="{{ 'logo.png' | asset_url }}" alt="{{ shop.name | escape }}" width="120" height="45" style="max-height: 50px; width: auto; margin: 0 auto 1rem auto; display: block;">
+          {%- endif -%}
+          {%- if section.settings.card_title != blank -%}
+            <h3 style="color: #3D2355; font-size: 2.2rem; font-weight: 700; margin: 0; text-align: center !important;">{{ section.settings.card_title | escape }}</h3>
+          {%- endif -%}
+          {%- if section.settings.card_subtitle != blank -%}
+            <p style="text-align: center; color: #8E24AA; font-size: 1.3rem; margin: 0.4rem 0 0; font-weight: 600;">{{ section.settings.card_subtitle | escape }}</p>
+          {%- endif -%}
         </div>
 
         <div class="meeeku-contact-details">
-          <div class="meeeku-contact-item">
-            <span class="meeeku-contact-icon">💌</span>
-            <div>
-              <strong>Email Support</strong>
-              <p><a href="mailto:Support@meeeku.com" style="color: #6B3FA0; text-decoration: none; font-weight: 600;">Support@meeeku.com</a></p>
-            </div>
-          </div>
-
-          <div class="meeeku-contact-item">
-            <span class="meeeku-contact-icon">💬</span>
-            <div>
-              <strong>WhatsApp & Phone</strong>
-              <p><a href="tel:8860204205" style="color: #6B3FA0; text-decoration: none; font-weight: 600;">+91 8860204205</a></p>
-            </div>
-          </div>
-
-          <div class="meeeku-contact-item">
-            <span class="meeeku-contact-icon">📍</span>
-            <div>
-              <strong>Address</strong>
-              <p style="color: #555; line-height: 1.5;">Hansraj Complex, Sector-31, Noida, Uttar Pradesh, 201301</p>
-            </div>
-          </div>
-
-          <div class="meeeku-contact-item">
-            <span class="meeeku-contact-icon">⏰</span>
-            <div>
-              <strong>Support Hours</strong>
-              <p style="color: #555;">Monday to Sunday (10:00 AM – 7:00 PM IST)</p>
-            </div>
-          </div>
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'contact_item' -%}
+              <div class="meeeku-contact-item" {{ block.shopify_attributes }}>
+                {%- if block.settings.icon != blank -%}<span class="meeeku-contact-icon">{{ block.settings.icon | escape }}</span>{%- endif -%}
+                <div>
+                  {%- if block.settings.title != blank -%}<strong>{{ block.settings.title | escape }}</strong>{%- endif -%}
+                  {%- if block.settings.text != blank -%}
+                    {%- if block.settings.link != blank -%}
+                      <p><a href="{{ block.settings.link }}" style="color: #6B3FA0; text-decoration: none; font-weight: 600;">{{ block.settings.text | escape }}</a></p>
+                    {%- else -%}
+                      <p style="color: #555; line-height: 1.5;">{{ block.settings.text | escape }}</p>
+                    {%- endif -%}
+                  {%- endif -%}
+                </div>
+              </div>
+            {%- endif -%}
+          {%- endfor -%}
         </div>
       </div>
 
-      <!-- Wash & Fabric Care Accordion (Linked from Footer) -->
-      {% render 'meeeku-wash-care' %}
-      {% render 'meeeku-size-guide' %}
+      <!-- Accordions (wash care, size guide, FAQ...) -->
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'accordion' -%}
+          {%- assign has_table = false -%}
+          {%- assign table_head = block.settings.table_columns | strip -%}
+          {%- if table_head != blank -%}{%- assign has_table = true -%}{%- endif -%}
+          <div class="meeeku-accordion-container" style="margin-top: 1.5rem; border: 2px solid #F8BBD0; border-radius: 24px; background: #FFFDF7; overflow: hidden;" {{ block.shopify_attributes }}>
+            <button type="button" class="meeeku-accordion-trigger" onclick="toggleMeeekuAccordion(this)" aria-expanded="false" style="width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 1.4rem 2rem; background: transparent; border: none; font-size: 1.6rem; font-weight: 700; color: #3D2355; cursor: pointer; text-align: left;">
+              <span>{{ block.settings.heading | escape }}</span>
+              <span class="meeeku-accordion-arrow" style="transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1); color: #FF6097; font-size: 1.2rem;">▼</span>
+            </button>
+
+            <div class="meeeku-accordion-panel" style="max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.45s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease, padding 0.35s ease; padding: 0 2rem; border-top: 1px solid transparent;">
+              <div class="meeeku-accordion-body{% if has_table %} meeeku-accordion-body--table{% endif %}" style="font-size: {% if has_table %}1.35rem{% else %}1.45rem{% endif %}; color: #555; line-height: 1.6; padding-bottom: 1.5rem;">
+                {%- if block.settings.intro != blank -%}
+                  {{ block.settings.intro }}
+                {%- endif -%}
+
+                {%- if has_table -%}
+                  {%- assign columns = table_head | split: '|' -%}
+                  {%- assign rows = block.settings.table_rows | split: newline -%}
+                  <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 1.3rem;">
+                    <thead>
+                      <tr style="background: #FFF0F5; color: #3D2355; font-weight: 700;">
+                        {%- for column in columns -%}
+                          {%- if forloop.first -%}
+                            {%- assign th_radius = 'border-radius: 10px 0 0 10px;' -%}
+                          {%- elsif forloop.last -%}
+                            {%- assign th_radius = 'border-radius: 0 10px 10px 0;' -%}
+                          {%- else -%}
+                            {%- assign th_radius = '' -%}
+                          {%- endif -%}
+                          <th style="padding: 0.8rem; {{ th_radius }}">{{ column | strip | escape }}</th>
+                        {%- endfor -%}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {%- for row in rows -%}
+                        {%- assign row_clean = row | strip -%}
+                        {%- if row_clean != blank -%}
+                          {%- assign cells = row_clean | split: '|' -%}
+                          <tr style="{% unless forloop.last %}border-bottom: 1px solid #F8BBD0;{% endunless %}">
+                            {%- for cell in cells -%}
+                              {%- if forloop.first -%}
+                                <td style="padding: 0.8rem; font-weight: 700; color: #6B3FA0;">{{ cell | strip | escape }}</td>
+                              {%- else -%}
+                                <td style="padding: 0.8rem;">{{ cell | strip | escape }}</td>
+                              {%- endif -%}
+                            {%- endfor -%}
+                          </tr>
+                        {%- endif -%}
+                      {%- endfor -%}
+                    </tbody>
+                  </table>
+                {%- endif -%}
+              </div>
+            </div>
+          </div>
+        {%- endif -%}
+      {%- endfor -%}
     </div>
 
     <!-- Right Column: Styled Contact Form -->
     <div class="meeeku-contact-form-card">
-      <h3 style="color: #3D2355; font-size: 2.2rem; font-weight: 700; margin-bottom: 1.5rem; margin-top: 0;">Send Us a Message</h3>
+      {%- if section.settings.form_heading != blank -%}
+        <h3 style="color: #3D2355; font-size: 2.2rem; font-weight: 700; margin-bottom: 1.5rem; margin-top: 0;">{{ section.settings.form_heading | escape }}</h3>
+      {%- endif -%}
 
       {% form 'contact', id: 'ContactForm', class: 'meeeku-form-inner' %}
-        {%- if form.posted_successfully? -%}
+        {%- if form.posted_successfully? and section.settings.success_text != blank -%}
           <div class="form-status form-status-list form__message" tabindex="-1" autofocus style="color: #2E7D32; background: #E8F5E9; padding: 1.2rem; border-radius: 16px; margin-bottom: 1.5rem; font-weight: 600;">
-            🎉 Thank you for reaching out! The Meeeku team will get back to you within 24 hours.
+            {{ section.settings.success_text | escape }}
+          </div>
+        {%- endif -%}
+        {%- if form.errors -%}
+          <div class="form-status form-status-list form__message" role="alert" tabindex="-1" style="color: #C62828; background: #FFEBEE; padding: 1.2rem; border-radius: 16px; margin-bottom: 1.5rem; font-weight: 600;">
+            {{ form.errors | default_errors }}
           </div>
         {%- endif -%}
 
@@ -82,7 +153,7 @@
             id="ContactForm-name"
             name="contact[Name]"
             value="{% if form.name %}{{ form.name }}{% elsif customer %}{{ customer.name }}{% endif %}"
-            placeholder="e.g. Ananya Sharma"
+            placeholder="{{ section.settings.name_placeholder | escape }}"
             required
             style="border: 2px solid #F8BBD0 !important; background: #FFFFFF !important; border-radius: 20px !important; width: 100%; padding: 1rem 1.4rem;"
           >
@@ -97,7 +168,7 @@
             id="ContactForm-email"
             name="contact[email]"
             value="{% if form.email %}{{ form.email }}{% elsif customer %}{{ customer.email }}{% endif %}"
-            placeholder="e.g. ananya@example.com"
+            placeholder="{{ section.settings.email_placeholder | escape }}"
             required
             style="border: 2px solid #F8BBD0 !important; background: #FFFFFF !important; border-radius: 20px !important; width: 100%; padding: 1rem 1.4rem;"
           >
@@ -113,7 +184,7 @@
             name="contact[Phone]"
             pattern="[0-9\-]*"
             value="{% if form.phone %}{{ form.phone }}{% elsif customer %}{{ customer.phone }}{% endif %}"
-            placeholder="+91 88602 04205"
+            placeholder="{{ section.settings.phone_placeholder | escape }}"
             style="border: 2px solid #F8BBD0 !important; background: #FFFFFF !important; border-radius: 20px !important; width: 100%; padding: 1rem 1.4rem;"
           >
         </div>
@@ -125,14 +196,14 @@
             id="ContactForm-body"
             class="text-area field__input"
             name="contact[Comment]"
-            placeholder="Tell us about sizing questions, order updates, or custom requests..."
+            placeholder="{{ section.settings.message_placeholder | escape }}"
             required
             style="border: 2px solid #F8BBD0 !important; background: #FFFFFF !important; border-radius: 20px !important; width: 100%; padding: 1rem 1.4rem;"
           >{% if form.body %}{{ form.body }}{% endif %}</textarea>
         </div>
 
         <button type="submit" class="meeeku-btn-primary" style="width: 100%; margin-top: 2rem; text-align: center;">
-          💌 Send Message to Meeeku Care
+          {{ section.settings.button_label | default: 'Send' | escape }}
         </button>
       {% endform %}
     </div>
@@ -179,17 +250,232 @@
   padding: 3rem 2.5rem;
   border: 2px solid #F8BBD0;
 }
+.meeeku-accordion-body ul {
+  padding-left: 1.2rem;
+  margin: 0;
+}
+.meeeku-accordion-body li {
+  margin-bottom: 0.6rem;
+}
+.meeeku-accordion-body li:last-child {
+  margin-bottom: 0;
+}
+.meeeku-accordion-body p {
+  margin: 0 0 1rem;
+}
+.meeeku-accordion-body--table > p {
+  margin-top: 0;
+  color: #6B3FA0;
+  font-weight: 600;
+}
 </style>
+
+<script>
+  if (typeof window.toggleMeeekuAccordion !== 'function') {
+    window.toggleMeeekuAccordion = function (trigger) {
+      var panel = trigger.nextElementSibling;
+      var arrow = trigger.querySelector('.meeeku-accordion-arrow');
+      if (!panel) return;
+      var isOpen = panel.classList.contains('open');
+
+      if (isOpen) {
+        panel.classList.remove('open');
+        panel.style.maxHeight = '0px';
+        panel.style.opacity = '0';
+        panel.style.paddingTop = '0px';
+        panel.style.paddingBottom = '0px';
+        if (arrow) arrow.style.transform = 'rotate(0deg)';
+        trigger.setAttribute('aria-expanded', 'false');
+      } else {
+        panel.classList.add('open');
+        panel.style.maxHeight = panel.scrollHeight + 30 + 'px';
+        panel.style.opacity = '1';
+        panel.style.paddingTop = '0px';
+        panel.style.paddingBottom = '1.5rem';
+        if (arrow) arrow.style.transform = 'rotate(180deg)';
+        trigger.setAttribute('aria-expanded', 'true');
+      }
+    };
+  }
+  // Theme editor: open the accordion that is being edited
+  document.addEventListener('shopify:block:select', function (event) {
+    var trigger = event.target.querySelector && event.target.querySelector('.meeeku-accordion-trigger');
+    if (trigger && !trigger.nextElementSibling.classList.contains('open')) window.toggleMeeekuAccordion(trigger);
+  });
+</script>
 
 {% schema %}
 {
-  "name": "Contact Form",
+  "name": "Contact form",
   "tag": "section",
   "class": "section",
-  "settings": [],
+  "max_blocks": 14,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Page header"
+    },
+    {
+      "type": "text",
+      "id": "badge",
+      "label": "Small badge",
+      "default": "WE'RE HERE TO HELP 💕"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Customer Support & Care"
+    },
+    {
+      "type": "textarea",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Questions about sizing, fabric or shipping? Reach out to us below!"
+    },
+    {
+      "type": "header",
+      "content": "Contact card"
+    },
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "Logo",
+      "info": "If empty, the logo from Theme settings is used."
+    },
+    {
+      "type": "text",
+      "id": "card_title",
+      "label": "Card title",
+      "default": "Customer Care"
+    },
+    {
+      "type": "text",
+      "id": "card_subtitle",
+      "label": "Card subtitle",
+      "default": "Customer Care & Support"
+    },
+    {
+      "type": "header",
+      "content": "Message form"
+    },
+    {
+      "type": "text",
+      "id": "form_heading",
+      "label": "Form heading",
+      "default": "Send Us a Message"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button label",
+      "default": "Send Message"
+    },
+    {
+      "type": "text",
+      "id": "success_text",
+      "label": "Message after sending",
+      "default": "Thank you for reaching out! We will get back to you soon."
+    },
+    {
+      "type": "text",
+      "id": "name_placeholder",
+      "label": "Name field hint",
+      "default": "e.g. Ananya Sharma"
+    },
+    {
+      "type": "text",
+      "id": "email_placeholder",
+      "label": "Email field hint",
+      "default": "e.g. ananya@example.com"
+    },
+    {
+      "type": "text",
+      "id": "phone_placeholder",
+      "label": "Phone field hint",
+      "default": "+91 98765 43210"
+    },
+    {
+      "type": "text",
+      "id": "message_placeholder",
+      "label": "Message field hint",
+      "default": "Tell us how we can help..."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "contact_item",
+      "name": "Contact detail",
+      "settings": [
+        {
+          "type": "text",
+          "id": "icon",
+          "label": "Icon (emoji)",
+          "default": "💌"
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Email Support"
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "hello@example.com"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link (optional)",
+          "info": "Use mailto:you@example.com for email or tel:+911234567890 for phone. Leave empty for plain text."
+        }
+      ]
+    },
+    {
+      "type": "accordion",
+      "name": "Accordion",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "default": "📐 Size & Fit Guide"
+        },
+        {
+          "type": "richtext",
+          "id": "intro",
+          "label": "Text",
+          "info": "Shown first. Bullet lists work too.",
+          "default": "<p>Add your guide text here.</p>"
+        },
+        {
+          "type": "text",
+          "id": "table_columns",
+          "label": "Table columns (optional)",
+          "info": "Separate the column names with a | sign, for example: Age | Chest | Waist. Leave empty for no table."
+        },
+        {
+          "type": "textarea",
+          "id": "table_rows",
+          "label": "Table rows",
+          "info": "One row per line, cells separated by a | sign, for example: 0 - 1 Year | 19 - 20 | 18 - 19"
+        }
+      ]
+    }
+  ],
   "presets": [
     {
-      "name": "Contact Form"
+      "name": "Contact form",
+      "blocks": [
+        {
+          "type": "contact_item"
+        },
+        {
+          "type": "accordion"
+        }
+      ]
     }
   ]
 }

@@ -1,15 +1,33 @@
 {% comment %}
-  Meeeku Universal Slide-Out Cart Drawer Component
-  Guarantees flawless real-time cart item addition, dynamic pricing subtotal calculation,
-  in-cart size selection modification, item removal, dynamic ₹1000 free delivery progress bar,
-  and persistent checkout across all pages!
+  Meeeku universal slide-out cart drawer + shared cart engine (used by the drawer and the cart page).
+  Shopify's own cart (/cart.js) is the single source of truth. All wording comes from Theme settings
+  (Cart & delivery, Promotions) and all prices are formatted with window.MeeekuMoney (shop money format).
 {% endcomment %}
+{%- liquid
+  assign promo_numbers = '1,2,3' | split: ','
+  assign hint_code = ''
+  assign hint_desc = ''
+  for n in promo_numbers
+    assign k_enabled = 'promo_' | append: n | append: '_enabled'
+    assign k_code = 'promo_' | append: n | append: '_code'
+    assign k_desc = 'promo_' | append: n | append: '_description'
+    assign this_code = settings[k_code] | strip
+    assign this_desc = settings[k_desc] | strip
+    if settings[k_enabled] and this_code != blank
+      if hint_code == blank
+        assign hint_code = this_code
+        assign hint_desc = this_desc
+      endif
+    endif
+  endfor
+  assign drawer_empty_link = settings.empty_cart_button_link | default: routes.all_products_collection_url
+-%}
 
 <!-- Meeeku Dedicated Slide-out Cart Drawer -->
 <div id="MeeekuCartDrawerElement" class="meeeku-cart-drawer">
   <div class="meeeku-drawer-overlay" onclick="closeMeeekuCart()"></div>
   <div class="meeeku-drawer-inner" role="dialog" aria-modal="true" aria-label="Your Meeeku Bag">
-    
+
     <!-- Drawer Header -->
     <div class="meeeku-drawer-header">
       <div style="display: flex; align-items: center; gap: 0.8rem;">
@@ -23,110 +41,91 @@
 
     <!-- Drawer Body -->
     <div class="meeeku-drawer-body">
-      
-      <!-- Free Delivery Progress Bar (Threshold: ₹1,000) -->
+
+      <!-- Free Delivery Progress Bar (threshold and wording come from Theme settings > Cart & delivery) -->
       <div id="MeeekuDrawerShippingProgress" style="display: none; background: #FFF5F8; border: 1.5px solid #F8BBD0; border-radius: 16px; padding: 1rem 1.2rem; margin: 0;">
-        <div id="MeeekuDrawerShippingMsg" style="font-size: 1.25rem; font-weight: 700; color: #3D2355; margin-bottom: 0.8rem; text-align: center; line-height: 1.4;">
-          Add ₹1,000.00 more to unlock FREE Express Delivery! 🚚
-        </div>
+        <div id="MeeekuDrawerShippingMsg" style="font-size: 1.25rem; font-weight: 700; color: #3D2355; margin-bottom: 0.8rem; text-align: center; line-height: 1.4;"></div>
         <div style="width: 100%; height: 10px; background: #FFE0EC; border-radius: 10px; overflow: hidden; position: relative;">
-          <div id="MeeekuDrawerShippingFill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #FF6097, #6B3FA0); border-radius: 10px; transition: width 0.4s ease, background 0.4s ease;"></div>
+          <div id="MeeekuDrawerShippingFill" style="display: block; width: 0%; height: 100%; background: linear-gradient(90deg, #FF6097, #6B3FA0); border-radius: 10px; transition: width 0.4s ease, background 0.4s ease;"></div>
         </div>
       </div>
 
-      {% liquid
-        assign cp1_enabled = settings.promo_1_enabled
-        if cp1_enabled == nil
-          assign cp1_enabled = true
-        endif
-        assign cp1_code = settings.promo_1_code | default: 'Festive25' | strip
-        assign cp1_card_badge = settings.promo_1_card_badge | default: '25% OFF' | strip
-        assign cp1_desc = settings.promo_1_description | default: '25% off entire order • Minimum purchase of ₹1,000.00' | strip
-
-        assign cp2_enabled = settings.promo_2_enabled | default: false
-        assign cp2_code = settings.promo_2_code | default: '' | strip
-        assign cp2_card_badge = settings.promo_2_card_badge | default: settings.promo_2_badge | default: 'OFFER' | strip
-        assign cp2_desc = settings.promo_2_description | default: '' | strip
-
-        assign cp3_enabled = settings.promo_3_enabled | default: false
-        assign cp3_code = settings.promo_3_code | default: '' | strip
-        assign cp3_card_badge = settings.promo_3_card_badge | default: settings.promo_3_badge | default: 'OFFER' | strip
-        assign cp3_desc = settings.promo_3_description | default: '' | strip
-      %}
+      {%- capture drawer_promo_cards -%}
+        {%- for n in promo_numbers -%}
+          {%- assign k_enabled = 'promo_' | append: n | append: '_enabled' -%}
+          {%- assign k_code = 'promo_' | append: n | append: '_code' -%}
+          {%- assign k_card_badge = 'promo_' | append: n | append: '_card_badge' -%}
+          {%- assign k_badge = 'promo_' | append: n | append: '_badge' -%}
+          {%- assign k_desc = 'promo_' | append: n | append: '_description' -%}
+          {%- assign card_code = settings[k_code] | strip -%}
+          {%- assign card_badge = settings[k_card_badge] | strip -%}
+          {%- if card_badge == blank -%}{%- assign card_badge = settings[k_badge] | strip -%}{%- endif -%}
+          {%- assign card_desc = settings[k_desc] | strip -%}
+          {%- if settings[k_enabled] and card_code != blank -%}
+            <div class="meeeku-cart-discount-card" id="MeeekuCard-{{ card_code | upcase | escape }}" data-promo-code="{{ card_code | escape }}">
+              {%- if card_badge != blank -%}<div class="meeeku-cart-discount-badge" style="background: #FFE082; color: #E65100;">{{ card_badge | escape }}</div>{%- endif -%}
+              <div class="meeeku-cart-discount-info">
+                <div class="meeeku-cart-discount-code">{{ card_code | escape }}</div>
+                {%- if card_desc != blank -%}<div class="meeeku-cart-discount-text">{{ card_desc | escape }}</div>{%- endif -%}
+              </div>
+              <button type="button" class="meeeku-cart-discount-btn" id="MeeekuBtn-{{ card_code | upcase | escape }}">Apply</button>
+            </div>
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endcapture -%}
+      {%- assign has_promo_cards = false -%}
+      {%- if drawer_promo_cards contains 'meeeku-cart-discount-card' -%}{%- assign has_promo_cards = true -%}{%- endif -%}
 
       <!-- Empty State -->
       <div id="MeeekuCartEmptyNotice" style="text-align: center; padding: 4rem 1.5rem; display: block;">
         <div style="font-size: 4.5rem; margin-bottom: 1.2rem;">🌸</div>
-        <p style="font-size: 1.8rem; color: #3D2355; font-weight: 800; margin-bottom: 0.8rem;">Your shopping bag is empty</p>
-        <p style="font-size: 1.4rem; color: #666; margin-bottom: 1.6rem; max-width: 280px; margin-left: auto; margin-right: auto; line-height: 1.5;">
-          Discover 100% skin-safe cotton tees, cozy co-ords, and festive twirling lehengas!
-        </p>
-        {% if cp1_enabled and cp1_code != blank %}
+        {%- if settings.empty_cart_heading != blank -%}
+          <p style="font-size: 1.8rem; color: #3D2355; font-weight: 800; margin-bottom: 0.8rem;">{{ settings.empty_cart_heading | escape }}</p>
+        {%- endif -%}
+        {%- if settings.empty_cart_text != blank -%}
+          <p style="font-size: 1.4rem; color: #666; margin-bottom: 1.6rem; max-width: 280px; margin-left: auto; margin-right: auto; line-height: 1.5;">
+            {{ settings.empty_cart_text | escape }}
+          </p>
+        {%- endif -%}
+        {%- if hint_code != blank and hint_desc != blank -%}
         <div style="background: #FFF3E0; border: 1.5px dashed #FFB74D; border-radius: 12px; padding: 0.9rem 1.2rem; margin-bottom: 2rem; max-width: 320px; margin-left: auto; margin-right: auto;">
-          <span style="font-size: 1.25rem; color: #E65100; font-weight: 700;">✨ Special Offer: <strong>{{ cp1_desc }}</strong> with code <strong style="text-decoration: underline;">{{ cp1_code }}</strong>!</span>
+          <span style="font-size: 1.25rem; color: #E65100; font-weight: 700;">✨ Special Offer: <strong>{{ hint_desc | escape }}</strong> with code <strong style="text-decoration: underline;">{{ hint_code | escape }}</strong>!</span>
         </div>
-        {% endif %}
-        <a href="/collections/all" class="meeeku-btn-primary" style="display: inline-block; text-decoration: none; padding: 1.1rem 2.5rem; font-size: 1.45rem; border-radius: 30px;" onclick="closeMeeekuCart()">
-          Explore Collections ✨
-        </a>
+        {%- endif -%}
+        {%- if settings.empty_cart_button_label != blank -%}
+          <a href="{{ drawer_empty_link }}" class="meeeku-btn-primary" style="display: inline-block; text-decoration: none; padding: 1.1rem 2.5rem; font-size: 1.45rem; border-radius: 30px;" onclick="closeMeeekuCart()">
+            {{ settings.empty_cart_button_label | escape }}
+          </a>
+        {%- endif -%}
       </div>
 
       <!-- Dynamic Items Container -->
       <div id="MeeekuCartItemsContainer" style="display: none; flex-direction: column; gap: 1rem; margin: 0;"></div>
 
-      <!-- Available Discounts Carousel & Reminder Box (Synced with Shopify Admin Promo Property) -->
+      <!-- Discount codes (cards come from Theme settings > Promotions) -->
       <div id="MeeekuDrawerDiscountsBox" class="meeeku-cart-discounts-box" style="display: none;">
-        <div class="meeeku-cart-discounts-header">
-          <div style="display: flex; align-items: center; gap: 0.6rem;">
-            <span style="font-size: 1.6rem;">🏷️</span>
-            <span class="meeeku-cart-discounts-title">Available Discounts</span>
-          </div>
-          <span class="meeeku-cart-discounts-sub">Tap to apply at checkout</span>
-        </div>
-
-        <div class="meeeku-cart-discounts-carousel" id="MeeekuDrawerDiscountsCarousel">
-          {% if cp1_enabled and cp1_code != blank %}
-          <div class="meeeku-cart-discount-card" id="MeeekuCard-{{ cp1_code | upcase }}" data-promo-code="{{ cp1_code | escape }}" onclick="meeekuApplyCartDiscount('{{ cp1_code | escape }}', this)">
-            <div class="meeeku-cart-discount-badge" style="background: #FFE082; color: #E65100;">{{ cp1_card_badge }}</div>
-            <div class="meeeku-cart-discount-info">
-              <div class="meeeku-cart-discount-code">{{ cp1_code }}</div>
-              <div class="meeeku-cart-discount-text">{{ cp1_desc }}</div>
+        {%- if has_promo_cards -%}
+          <div class="meeeku-cart-discounts-header">
+            <div style="display: flex; align-items: center; gap: 0.6rem;">
+              <span style="font-size: 1.6rem;">🏷️</span>
+              <span class="meeeku-cart-discounts-title">Available Discounts</span>
             </div>
-            <button type="button" class="meeeku-cart-discount-btn" id="MeeekuBtn-{{ cp1_code | upcase }}">Apply</button>
+            <span class="meeeku-cart-discounts-sub">Tap to apply at checkout</span>
           </div>
-          {% endif %}
 
-          {% if cp2_enabled and cp2_code != blank %}
-          <div class="meeeku-cart-discount-card" id="MeeekuCard-{{ cp2_code | upcase }}" data-promo-code="{{ cp2_code | escape }}" onclick="meeekuApplyCartDiscount('{{ cp2_code | escape }}', this)">
-            <div class="meeeku-cart-discount-badge" style="background: #FFE082; color: #E65100;">{{ cp2_card_badge }}</div>
-            <div class="meeeku-cart-discount-info">
-              <div class="meeeku-cart-discount-code">{{ cp2_code }}</div>
-              <div class="meeeku-cart-discount-text">{{ cp2_desc }}</div>
-            </div>
-            <button type="button" class="meeeku-cart-discount-btn" id="MeeekuBtn-{{ cp2_code | upcase }}">Apply</button>
+          <div class="meeeku-cart-discounts-carousel" id="MeeekuDrawerDiscountsCarousel">
+            {{ drawer_promo_cards }}
           </div>
-          {% endif %}
-
-          {% if cp3_enabled and cp3_code != blank %}
-          <div class="meeeku-cart-discount-card" id="MeeekuCard-{{ cp3_code | upcase }}" data-promo-code="{{ cp3_code | escape }}" onclick="meeekuApplyCartDiscount('{{ cp3_code | escape }}', this)">
-            <div class="meeeku-cart-discount-badge" style="background: #FFE082; color: #E65100;">{{ cp3_card_badge }}</div>
-            <div class="meeeku-cart-discount-info">
-              <div class="meeeku-cart-discount-code">{{ cp3_code }}</div>
-              <div class="meeeku-cart-discount-text">{{ cp3_desc }}</div>
-            </div>
-            <button type="button" class="meeeku-cart-discount-btn" id="MeeekuBtn-{{ cp3_code | upcase }}">Apply</button>
-          </div>
-          {% endif %}
-        </div>
+        {%- endif -%}
 
         <!-- Custom Shopify Discount Code Input -->
-        <div class="meeeku-custom-discount-row" style="display: flex; gap: 0.6rem; margin-top: 0.85rem;">
-          <input type="text" id="MeeekuDrawerCustomCodeInput" placeholder="Enter promo code (e.g. {{ cp1_code }})..." style="flex: 1; border: 1.5px solid #F8BBD0; border-radius: 10px; padding: 0.65rem 1rem; font-size: 1.25rem; color: #3D2355; background: #FFF; outline: none; font-family: inherit;" onkeydown="if(event.key==='Enter'){event.preventDefault();meeekuApplyCustomCodeInput('MeeekuDrawerCustomCodeInput');}">
+        <div class="meeeku-custom-discount-row" style="display: flex; gap: 0.6rem; margin-top: {% if has_promo_cards %}0.85rem{% else %}0{% endif %};">
+          <input type="text" id="MeeekuDrawerCustomCodeInput" placeholder="{% if hint_code != blank %}Enter promo code (e.g. {{ hint_code | escape }})...{% else %}Enter promo code...{% endif %}" style="flex: 1; border: 1.5px solid #F8BBD0; border-radius: 10px; padding: 0.65rem 1rem; font-size: 1.25rem; color: #3D2355; background: #FFF; outline: none; font-family: inherit;" onkeydown="if(event.key==='Enter'){event.preventDefault();meeekuApplyCustomCodeInput('MeeekuDrawerCustomCodeInput');}">
           <button type="button" onclick="meeekuApplyCustomCodeInput('MeeekuDrawerCustomCodeInput')" style="background: #6B3FA0; color: #FFF; border: none; border-radius: 10px; padding: 0.65rem 1.3rem; font-size: 1.2rem; font-weight: 700; cursor: pointer; white-space: nowrap;">Apply Code</button>
         </div>
 
         <div id="MeeekuDrawerDiscountAppliedAlert" class="meeeku-discount-applied-alert" style="display: none;">
-          <span id="MeeekuDrawerDiscountAppliedMsg">🎉 Code <strong>{{ cp1_code }}</strong> applied!</span>
+          <span id="MeeekuDrawerDiscountAppliedMsg"></span>
           <button type="button" class="meeeku-discount-remove-btn" onclick="meeekuRemoveCartDiscount(event)">Remove</button>
         </div>
       </div>
@@ -135,26 +134,26 @@
       <div id="MeeekuCartSummary" style="display: none; border-top: 1.5px dashed #F8BBD0; padding-top: 1.2rem; margin-top: 0.4rem;">
         <div style="display: flex; justify-content: space-between; align-items: center; font-size: 1.45rem; color: #666; margin-bottom: 0.5rem;">
           <span>Bag Subtotal:</span>
-          <span id="MeeekuCartSubtotal" style="color: #3D2355; font-weight: 700; font-size: 1.55rem;">₹0.00</span>
+          <span id="MeeekuCartSubtotal" style="color: #3D2355; font-weight: 700; font-size: 1.55rem;"></span>
         </div>
         <div id="MeeekuDrawerDiscountRow" style="display: none; justify-content: space-between; align-items: center; font-size: 1.4rem; margin-bottom: 0.5rem; background: #E8F5E9; padding: 0.4rem 0.8rem; border-radius: 10px; border: 1px dashed #81C784;">
-          <span id="MeeekuDrawerDiscountRowLabel" style="color: #1B5E20; font-weight: 700;">🏷️ Promo Discount ({{ cp1_code }}):</span>
-          <span id="MeeekuDrawerDiscountRowVal" style="font-weight: 800; font-size: 1.4rem; color: #2E7D32;">-₹0.00</span>
+          <span id="MeeekuDrawerDiscountRowLabel" style="color: #1B5E20; font-weight: 700;"></span>
+          <span id="MeeekuDrawerDiscountRowVal" style="font-weight: 800; font-size: 1.4rem; color: #2E7D32;"></span>
         </div>
         <div id="MeeekuDrawerGiftRow" style="display: none; justify-content: space-between; align-items: center; font-size: 1.45rem; margin-bottom: 0.5rem; background: #F3E5F5; padding: 0.4rem 0.8rem; border-radius: 10px; border: 1px dashed #CE93D8;">
-          <span style="color: #6A1B9A; font-weight: 700;">🎁 Surprise Gift (Little Ones):</span>
+          <span style="color: #6A1B9A; font-weight: 700;">{{ settings.gift_label | escape }}</span>
           <span style="font-weight: 800; font-size: 1.35rem; color: #2E7D32;">FREE ✨</span>
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; font-size: 1.45rem; margin-bottom: 0.8rem;">
           <span>Delivery Charge:</span>
-          <span id="MeeekuCartDeliveryFee" style="font-weight: 700; font-size: 1.45rem; color: #2E7D32;">FREE</span>
+          <span id="MeeekuCartDeliveryFee" style="font-weight: 700; font-size: 1.45rem; color: #2E7D32;"></span>
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; font-size: 1.85rem; font-weight: 800; color: #3D2355; margin-bottom: 1.2rem; border-top: 1px solid #FFE0EC; padding-top: 0.8rem;">
           <span>Estimated Total:</span>
-          <span id="MeeekuCartTotal" style="color: #6B3FA0; font-size: 2.1rem;">₹0.00</span>
+          <span id="MeeekuCartTotal" style="color: #6B3FA0; font-size: 2.1rem;"></span>
         </div>
         <div style="display: flex; flex-direction: column; gap: 0.9rem;">
-          <a href="/cart" class="button button--secondary" style="width: 100%; border-radius: 25px; padding: 1.1rem; font-size: 1.45rem; font-weight: 700; color: #6B3FA0; border: 2px solid #F8BBD0; background: #FFF; text-align: center; text-decoration: none;">
+          <a href="{{ routes.cart_url }}" class="button button--secondary" style="width: 100%; border-radius: 25px; padding: 1.1rem; font-size: 1.45rem; font-weight: 700; color: #6B3FA0; border: 2px solid #F8BBD0; background: #FFF; text-align: center; text-decoration: none;">
             View Full Cart & Edit Sizes 📝
           </a>
           <button type="button" id="MeeekuDrawerCheckoutBtn" class="meeeku-btn-primary meeeku-btn-checkout" onclick="meeekuProceedToCheckout(this)" style="display: block; text-align: center; width: 100%; font-size: 1.65rem; padding: 1.25rem; border-radius: 30px; box-shadow: 0 6px 20px rgba(255, 96, 151, 0.4); border: none; cursor: pointer; color: #FFF; background: linear-gradient(135deg, #FF6097, #E91E63);">
@@ -168,850 +167,692 @@
 </div>
 
 <!-- Global Toast Notification -->
-<div id="MeeekuCartToast" class="meeeku-cart-toast">
-  🎉 Added to your Meeeku Cart!
-</div>
+<div id="MeeekuCartToast" class="meeeku-cart-toast" role="status" aria-live="polite"></div>
 
 <script>
-function formatMeeekuPaise(paise) {
-  var rupees = Math.round(paise / 100);
-  return '₹' + rupees.toLocaleString('en-IN') + '.00';
-}
+(function () {
+  var root = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
+  var JSON_HEADERS = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+  var toastTimer = null;
 
-function parseMeeekuPrice(priceStr) {
-  if (typeof priceStr === 'number') return priceStr;
-  var num = parseFloat(String(priceStr || '0').replace(/[^0-9.]/g, ''));
-  return isNaN(num) ? 0 : num;
-}
-
-function getMeeekuLocalCart() {
-  try {
-    return JSON.parse(localStorage.getItem('meeeku_active_cart') || localStorage.getItem('meeeku_user_cart') || localStorage.getItem('meeeku_cart') || '[]');
-  } catch (e) {
-    return [];
+  function url(path) {
+    return root + String(path).replace(/^\//, '');
   }
-}
+  function el(id) {
+    return document.getElementById(id);
+  }
+  function esc(value) {
+    return typeof window.MeeekuEscape === 'function' ? window.MeeekuEscape(value) : String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function money(cents) {
+    return typeof window.MeeekuMoney === 'function' ? window.MeeekuMoney(cents) : (Math.round(cents) / 100).toFixed(2);
+  }
+  function cartSettings() {
+    return window.MEEEKU_CART_SETTINGS || {};
+  }
+  function promoConfig() {
+    return window.MEEEKU_PROMO_CONFIG || {
+      promos: [],
+      getPromoByCode: function () { return null; },
+      getActiveCode: function () { return ''; },
+      setActiveCode: function () {},
+      syncFromShopifyCartJson: function () {}
+    };
+  }
+  function toCents(value) {
+    var n = parseFloat(value);
+    return isNaN(n) ? 0 : Math.round(n * 100);
+  }
+  function readJson(res) {
+    return res.json().catch(function () { return null; });
+  }
+  function logError(context, err) {
+    if (window.MeeekuLogger) window.MeeekuLogger.error(context, err);
+  }
 
-function saveMeeekuLocalCart(cartArray) {
+  // Shopify's cart is the only source of truth. Old versions mirrored the cart into localStorage: remove those leftovers.
   try {
-    var data = JSON.stringify(cartArray || []);
-    localStorage.setItem('meeeku_active_cart', data);
-    localStorage.setItem('meeeku_user_cart', data);
-    localStorage.setItem('meeeku_cart', data);
+    ['meeeku_active_cart', 'meeeku_user_cart', 'meeeku_cart'].forEach(function (k) { localStorage.removeItem(k); });
   } catch (e) {}
-}
 
-function updateCartBadges(count) {
-  var c = parseInt(count) || 0;
-  var countBubbles = document.querySelectorAll('.cart-count-bubble span');
-  countBubbles.forEach(function(b) { b.textContent = c; });
-  var dot = document.getElementById('MeeekuCartDot');
-  if (dot) {
-    if (c > 0) dot.classList.add('has-items');
-    else dot.classList.remove('has-items');
-  }
-}
-
-function calculateMeeekuPromoSavings(subtotalRupees) {
-  var subtotal = parseFloat(subtotalRupees) || 0;
-  var rawCode = sessionStorage.getItem('meeeku_active_discount') || localStorage.getItem('meeeku_active_discount') || '';
-  var code = rawCode.trim();
-  if (!code) return { code: '', discountAmount: 0, qualifies: false, minOrder: 0, percent: 0 };
-
-  if (window.MEEEKU_PROMO_CONFIG && window.MEEEKU_PROMO_CONFIG.obsoleteCodes.indexOf(code.toUpperCase()) !== -1) {
-    sessionStorage.removeItem('meeeku_active_discount');
-    localStorage.removeItem('meeeku_active_discount');
-    return { code: '', discountAmount: 0, qualifies: false, minOrder: 0, percent: 0 };
+  /* ---------- Toast ---------- */
+  function showMeeekuToast(msg, duration) {
+    var toast = el('MeeekuCartToast') || el('MeeekuCartToastCatalog');
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, duration || 2800);
   }
 
-  var promo = (window.MEEEKU_PROMO_CONFIG && window.MEEEKU_PROMO_CONFIG.getPromoByCode(code)) || null;
-  var minOrder = promo ? (parseFloat(promo.minOrder) || 0) : 0;
-  var percent = promo ? (parseFloat(promo.percent) || 0) : 0;
+  function updateCartBadges(count) {
+    var c = parseInt(count, 10) || 0;
+    document.querySelectorAll('.cart-count-bubble span').forEach(function (b) { b.textContent = c; });
+    var dot = el('MeeekuCartDot');
+    if (dot) dot.classList.toggle('has-items', c > 0);
+  }
 
-  if (minOrder > 0 && subtotal < minOrder) {
-    return {
-      code: promo ? promo.code : code,
-      discountAmount: 0,
-      qualifies: false,
-      minOrder: minOrder,
-      percent: percent,
-      diff: minOrder - subtotal
+  /* ---------- Totals: ONE function used by the drawer and the cart page (all amounts in cents) ---------- */
+  window.meeekuCartTotals = function (cart) {
+    var S = cartSettings();
+    var cfg = promoConfig();
+    var c = cart || {};
+    var items = Array.isArray(c.items) ? c.items : [];
+
+    var subtotal = parseInt(c.original_total_price, 10);
+    if (isNaN(subtotal)) {
+      subtotal = 0;
+      items.forEach(function (it) {
+        subtotal += parseInt(it.original_line_price != null ? it.original_line_price : it.line_price, 10) || 0;
+      });
+    }
+
+    var t = {
+      hasItems: items.length > 0,
+      itemCount: c.item_count || 0,
+      subtotal: subtotal,
+      discount: 0,
+      discountCode: '',
+      discountPercent: 0,
+      discountSource: '',
+      savedCode: cfg.getActiveCode(),
+      pendingCode: '',
+      promo: null,
+      minOrder: 0,
+      needMore: 0
     };
-  }
 
-  var discountAmount = 0;
-  if (percent > 0 && subtotal > 0) {
-    discountAmount = Math.round(subtotal * (percent / 100));
-  } else if (window.meeekuLiveShopifyCart && window.meeekuLiveShopifyCart.total_discount > 0) {
-    discountAmount = Math.round(window.meeekuLiveShopifyCart.total_discount / 100);
-  }
-
-  return {
-    code: promo ? promo.code : code,
-    discountAmount: discountAmount,
-    qualifies: true,
-    minOrder: minOrder,
-    percent: percent,
-    diff: 0
-  };
-}
-
-window.calculateMeeekuPromoSavings = calculateMeeekuPromoSavings;
-
-function updateMeeekuShippingProgress(subtotalRupees, progressBoxId, msgId, fillId, deliveryElId, totalElId) {
-  var box = document.getElementById(progressBoxId || 'MeeekuDrawerShippingProgress');
-  var msg = document.getElementById(msgId || 'MeeekuDrawerShippingMsg');
-  var fill = document.getElementById(fillId || 'MeeekuDrawerShippingFill');
-  var deliveryEl = document.getElementById(deliveryElId || 'MeeekuCartDeliveryFee');
-  var totalEl = document.getElementById(totalElId || 'MeeekuCartTotal');
-
-  var subtotal = parseFloat(subtotalRupees) || 0;
-  window.meeekuLastDrawerSubtotal = subtotal;
-
-  if (!box || !msg || !fill) return;
-
-  if (subtotal <= 0) {
-    box.style.display = 'none';
-    var emptyDiscRow = document.getElementById('MeeekuDrawerDiscountRow');
-    if (emptyDiscRow) emptyDiscRow.style.display = 'none';
-    return;
-  }
-
-  box.style.display = 'block';
-  var threshold = 1000;
-  var deliveryFee = 0;
-
-  if (subtotal < threshold) {
-    deliveryFee = 100;
-    var diff = threshold - subtotal;
-    var pct = Math.min(100, Math.max(8, (subtotal / threshold) * 100));
-    msg.innerHTML = 'Add <strong style="color: #FF6097;">₹' + diff.toLocaleString('en-IN', {minimumFractionDigits: 2}) + '</strong> more for <span style="color: #2E7D32; font-weight: 800;">FREE Delivery + FREE Gift!</span> 🎁🚚';
-    fill.style.width = pct + '%';
-    fill.style.background = 'linear-gradient(90deg, #FF6097, #6B3FA0)';
-    if (deliveryEl) {
-      deliveryEl.innerText = '₹100.00';
-      deliveryEl.style.color = '#E65100';
+    if (Array.isArray(c.discount_codes)) {
+      c.discount_codes.forEach(function (d) {
+        if (d && d.code && d.applicable === false && !t.pendingCode) t.pendingCode = d.code;
+      });
     }
-    var giftRow = document.getElementById('MeeekuDrawerGiftRow');
-    if (giftRow) giftRow.style.display = 'none';
-  } else {
-    deliveryFee = 0;
-    msg.innerHTML = '🎉 <strong style="color: #2E7D32;">Unlocked FREE Express Delivery + FREE Surprise Gift Inside! 🎁</strong>';
-    fill.style.width = '100%';
-    fill.style.background = 'linear-gradient(90deg, #4CAF50, #2E7D32)';
-    if (deliveryEl) {
-      deliveryEl.innerText = 'FREE (₹0.00)';
-      deliveryEl.style.color = '#2E7D32';
-    }
-    var giftRow = document.getElementById('MeeekuDrawerGiftRow');
-    if (giftRow) giftRow.style.display = 'flex';
-  }
+    if (t.savedCode) t.promo = cfg.getPromoByCode(t.savedCode);
 
-  var savingsInfo = calculateMeeekuPromoSavings(subtotal);
-  var discRow = document.getElementById('MeeekuDrawerDiscountRow');
-  var discLabel = document.getElementById('MeeekuDrawerDiscountRowLabel');
-  var discVal = document.getElementById('MeeekuDrawerDiscountRowVal');
-
-  if (discRow && discLabel && discVal) {
-    if (savingsInfo.code && savingsInfo.qualifies && savingsInfo.discountAmount > 0) {
-      discRow.style.display = 'flex';
-      discLabel.innerText = '🏷️ Promo (' + savingsInfo.code + (savingsInfo.percent ? ' • ' + savingsInfo.percent + '% OFF' : '') + '):';
-      discVal.innerText = '-₹' + savingsInfo.discountAmount.toLocaleString('en-IN', {minimumFractionDigits: 2});
-    } else {
-      discRow.style.display = 'none';
-    }
-  }
-
-  if (totalEl) {
-    var finalTotal = Math.max(0, subtotal - (savingsInfo.discountAmount || 0)) + deliveryFee;
-    totalEl.innerText = '₹' + finalTotal.toLocaleString('en-IN', {minimumFractionDigits: 2});
-  }
-}
-
-function fetchMeeekuShopifyCart(callback) {
-  fetch('/cart.js', { cache: 'no-store' })
-    .then(function(res) {
-      if (!res.ok) throw new Error('Cart fetch status: ' + res.status);
-      return res.json();
-    })
-    .then(function(cart) {
-      window.meeekuLiveShopifyCart = cart;
-      if (window.MEEEKU_PROMO_CONFIG && typeof window.MEEEKU_PROMO_CONFIG.syncFromShopifyCartJson === 'function') {
-        window.MEEEKU_PROMO_CONFIG.syncFromShopifyCartJson(cart);
+    var shopifyDiscount = parseInt(c.total_discount, 10) || 0;
+    if (shopifyDiscount > 0) {
+      // A real discount calculated by Shopify (already out of total_price): just show it.
+      t.discount = Math.min(shopifyDiscount, subtotal);
+      t.discountSource = 'shopify';
+      var app = Array.isArray(c.cart_level_discount_applications) && c.cart_level_discount_applications[0] || null;
+      if (Array.isArray(c.discount_codes)) {
+        c.discount_codes.forEach(function (d) {
+          if (!t.discountCode && d && d.code && d.applicable !== false) t.discountCode = d.code;
+        });
       }
-      renderMeeekuCartDrawerWithData(cart);
-      if (typeof callback === 'function') callback(cart);
-    })
-    .catch(function(err) {
-      if (window.MeeekuLogger) window.MeeekuLogger.error('FetchShopifyCart', err);
-      renderMeeekuCartDrawerWithLocalFallback();
-      if (typeof callback === 'function') callback(null);
-    });
-}
-
-function renderMeeekuCartDrawerWithLocalFallback() {
-  var localCart = getMeeekuLocalCart();
-  var totalCount = localCart.reduce(function(sum, i) { return sum + (parseInt(i.quantity || i.qty) || 1); }, 0);
-  updateCartBadges(totalCount);
-
-  var emptyNotice = document.getElementById('MeeekuCartEmptyNotice');
-  var container = document.getElementById('MeeekuCartItemsContainer');
-  var summary = document.getElementById('MeeekuCartSummary');
-  var subtotalEl = document.getElementById('MeeekuCartSubtotal');
-  var cartDot = document.getElementById('MeeekuCartDot');
-  var progressBox = document.getElementById('MeeekuDrawerShippingProgress');
-  var discBox = document.getElementById('MeeekuDrawerDiscountsBox');
-
-  if (!container || !emptyNotice || !summary) return;
-
-  if (localCart.length === 0) {
-    emptyNotice.style.display = 'block';
-    container.style.display = 'none';
-    summary.style.display = 'none';
-    if (discBox) discBox.style.display = 'none';
-    if (progressBox) progressBox.style.display = 'none';
-    if (cartDot) cartDot.classList.remove('has-items');
-    return;
-  }
-
-  emptyNotice.style.display = 'none';
-  container.style.display = 'flex';
-  summary.style.display = 'block';
-  if (discBox) discBox.style.display = 'block';
-  if (cartDot) cartDot.classList.add('has-items');
-  if (typeof meeekuSyncDiscountUI === 'function') meeekuSyncDiscountUI();
-
-  var itemsHtml = '';
-  var subtotal = 0;
-
-  localCart.forEach(function(item, idx) {
-    var key = item.key || item.id || ('local_' + idx);
-    var qty = parseInt(item.quantity || item.qty) || 1;
-    var unitNum = parseMeeekuPrice(item.price);
-    var lineTotal = unitNum * qty;
-    subtotal += lineTotal;
-
-    var priceFmt = '₹' + unitNum.toLocaleString('en-IN', {minimumFractionDigits: 2});
-    var imgSrc = item.img || item.image || 'https://raw.githubusercontent.com/aaybwork-studio/meeeku/main/assets/meeeku_prod_yellow_lehenga.jpg';
-    var sizeLabel = item.size || 'Standard';
-
-    itemsHtml += [
-      '<div id="drawer-item-' + key + '" class="meeeku-cart-item" style="position: relative; display: flex; gap: 1.2rem; align-items: flex-start; background: #FFFDF7; border: 1.5px solid #F8BBD0; border-radius: 16px; padding: 1.1rem 1.2rem; box-shadow: 0 2px 8px rgba(107,63,160,0.04);">',
-        '<img src="' + imgSrc + '" alt="' + (item.title || 'Meeeku Garment') + '" width="68" height="88" style="border-radius: 12px; object-fit: cover; width: 68px; height: 88px; border: 1.5px solid #FFE0EC; flex-shrink: 0;">',
-        '<div style="flex-grow: 1; min-width: 0; padding-right: 2.2rem;">',
-          '<h4 style="margin: 0 0 0.35rem; font-size: 1.4rem; font-weight: 700; color: #3D2355; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="' + (item.title || 'Meeeku Garment') + '">',
-            (item.title || 'Meeeku Garment'),
-          '</h4>',
-          '<div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem;">',
-            '<span style="font-size: 1.15rem; color: #777; font-weight: 600;">Size:</span>',
-            '<span style="border: 1px solid #F8BBD0; background: #FFF; color: #6B3FA0; font-weight: 700; font-size: 1.15rem; padding: 0.15rem 0.6rem; border-radius: 8px;">',
-              sizeLabel,
-            '</span>',
-          '</div>',
-          '<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.3rem;">',
-            '<div style="font-size: 1.55rem; font-weight: 800; color: #6B3FA0; letter-spacing: -0.01em;">' + priceFmt + '</div>',
-            '<div style="display: flex; align-items: center; background: #FFF; border: 1.5px solid #F8BBD0; border-radius: 20px; padding: 0.15rem 0.5rem; box-shadow: 0 2px 6px rgba(107,63,160,0.05);">',
-              '<button type="button" onclick="meeekuDrawerUpdateQty(\'' + key + '\', ' + (qty - 1) + ')" style="background: none; border: none; font-size: 1.5rem; font-weight: 800; color: #FF6097; cursor: pointer; padding: 0 0.4rem; line-height: 1;" title="Decrease quantity">−</button>',
-              '<span style="font-size: 1.3rem; font-weight: 800; padding: 0 0.5rem; color: #3D2355; min-width: 18px; text-align: center;">' + qty + '</span>',
-              '<button type="button" onclick="meeekuDrawerUpdateQty(\'' + key + '\', ' + (qty + 1) + ')" style="background: none; border: none; font-size: 1.5rem; font-weight: 800; color: #FF6097; cursor: pointer; padding: 0 0.4rem; line-height: 1;" title="Increase quantity">+</button>',
-            '</div>',
-          '</div>',
-        '</div>',
-        '<button type="button" class="meeeku-item-remove-btn" style="position: absolute; top: 0.8rem; right: 0.8rem; width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.04); color: #888; font-size: 1.4rem; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; line-height: 1; transition: all 0.2s ease;" onclick="removeMeeekuCartItem(\'' + key + '\')" title="Remove item">✕</button>',
-      '</div>'
-    ].join('');
-  });
-
-  container.innerHTML = itemsHtml;
-  if (subtotalEl) {
-    subtotalEl.innerText = '₹' + subtotal.toLocaleString('en-IN', {minimumFractionDigits: 2});
-  }
-  updateMeeekuShippingProgress(subtotal, 'MeeekuDrawerShippingProgress', 'MeeekuDrawerShippingMsg', 'MeeekuDrawerShippingFill', 'MeeekuCartDeliveryFee', 'MeeekuCartTotal');
-}
-
-function renderMeeekuCartDrawerWithData(cart) {
-  var items = (cart && cart.items) ? cart.items : [];
-  
-  if (items.length === 0) {
-    var local = getMeeekuLocalCart();
-    if (local && local.length > 0) {
-      renderMeeekuCartDrawerWithLocalFallback();
-      return;
-    }
-  }
-
-  var emptyNotice = document.getElementById('MeeekuCartEmptyNotice');
-  var container = document.getElementById('MeeekuCartItemsContainer');
-  var summary = document.getElementById('MeeekuCartSummary');
-  var subtotalEl = document.getElementById('MeeekuCartSubtotal');
-  var cartDot = document.getElementById('MeeekuCartDot');
-  var progressBox = document.getElementById('MeeekuDrawerShippingProgress');
-  var discBox = document.getElementById('MeeekuDrawerDiscountsBox');
-
-  if (!container || !emptyNotice || !summary) return;
-
-  if (items.length === 0) {
-    emptyNotice.style.display = 'block';
-    container.style.display = 'none';
-    summary.style.display = 'none';
-    if (discBox) discBox.style.display = 'none';
-    if (progressBox) progressBox.style.display = 'none';
-    if (cartDot) cartDot.classList.remove('has-items');
-    updateCartBadges(0);
-    saveMeeekuLocalCart([]);
-    return;
-  }
-
-  emptyNotice.style.display = 'none';
-  container.style.display = 'flex';
-  summary.style.display = 'block';
-  if (discBox) discBox.style.display = 'block';
-  if (cartDot) cartDot.classList.add('has-items');
-  if (typeof meeekuSyncDiscountUI === 'function') meeekuSyncDiscountUI();
-
-  updateCartBadges(cart.item_count || 0);
-
-  // Sync server items to local storage
-  var mirroredLocal = items.map(function(item) {
-    return {
-      key: item.key || item.id,
-      id: item.variant_id || item.id,
-      handle: item.handle || '',
-      title: item.product_title || item.title,
-      price: formatMeeekuPaise(item.final_price || item.price || 0),
-      img: item.image || (item.featured_image ? item.featured_image.url : ''),
-      size: item.variant_title || 'Standard',
-      qty: item.quantity,
-      quantity: item.quantity
-    };
-  });
-  saveMeeekuLocalCart(mirroredLocal);
-
-  emptyNotice.style.display = 'none';
-  container.style.display = 'flex';
-  summary.style.display = 'block';
-  if (cartDot) cartDot.classList.add('has-items');
-
-  var itemsHtml = '';
-
-  items.forEach(function(item) {
-    var itemKey = item.key || item.id;
-    var unitPriceFormatted = formatMeeekuPaise(item.final_price || item.price || 0);
-    var imgSrc = item.image || (item.featured_image ? item.featured_image.url : 'https://raw.githubusercontent.com/aaybwork-studio/meeeku/main/assets/meeeku_prod_yellow_lehenga.jpg');
-    var variantTitle = item.variant_title ? item.variant_title : '';
-
-    itemsHtml += [
-      '<div id="drawer-item-' + item.id + '" class="meeeku-cart-item" style="position: relative; display: flex; gap: 1.2rem; align-items: flex-start; background: #FFFDF7; border: 1.5px solid #F8BBD0; border-radius: 16px; padding: 1.1rem 1.2rem; box-shadow: 0 2px 8px rgba(107,63,160,0.04);">',
-        '<img src="' + imgSrc + '" alt="' + (item.product_title || item.title) + '" width="68" height="88" style="border-radius: 12px; object-fit: cover; width: 68px; height: 88px; border: 1.5px solid #FFE0EC; flex-shrink: 0;">',
-        '<div style="flex-grow: 1; min-width: 0; padding-right: 2.2rem;">',
-          '<h4 style="margin: 0 0 0.35rem; font-size: 1.4rem; font-weight: 700; color: #3D2355; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="' + (item.product_title || item.title) + '">',
-            (item.product_title || item.title),
-          '</h4>',
-          (variantTitle ? [
-            '<div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem;">',
-              '<span style="font-size: 1.15rem; color: #777; font-weight: 600;">Size:</span>',
-              '<span style="border: 1px solid #F8BBD0; background: #FFF; color: #6B3FA0; font-weight: 700; font-size: 1.15rem; padding: 0.15rem 0.6rem; border-radius: 8px;">',
-                variantTitle,
-              '</span>',
-            '</div>'
-          ].join('') : ''),
-          '<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.3rem;">',
-            '<div style="font-size: 1.55rem; font-weight: 800; color: #6B3FA0; letter-spacing: -0.01em;">' + unitPriceFormatted + '</div>',
-            '<div style="display: flex; align-items: center; background: #FFF; border: 1.5px solid #F8BBD0; border-radius: 20px; padding: 0.15rem 0.5rem; box-shadow: 0 2px 6px rgba(107,63,160,0.05);">',
-              '<button type="button" onclick="meeekuDrawerUpdateQty(\'' + itemKey + '\', ' + (item.quantity - 1) + ')" style="background: none; border: none; font-size: 1.5rem; font-weight: 800; color: #FF6097; cursor: pointer; padding: 0 0.4rem; line-height: 1;" title="Decrease quantity">−</button>',
-              '<span style="font-size: 1.3rem; font-weight: 800; padding: 0 0.5rem; color: #3D2355; min-width: 18px; text-align: center;">' + item.quantity + '</span>',
-              '<button type="button" onclick="meeekuDrawerUpdateQty(\'' + itemKey + '\', ' + (item.quantity + 1) + ')" style="background: none; border: none; font-size: 1.5rem; font-weight: 800; color: #FF6097; cursor: pointer; padding: 0 0.4rem; line-height: 1;" title="Increase quantity">+</button>',
-            '</div>',
-          '</div>',
-        '</div>',
-        '<button type="button" class="meeeku-item-remove-btn" style="position: absolute; top: 0.8rem; right: 0.8rem; width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.04); color: #888; font-size: 1.4rem; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; line-height: 1; transition: all 0.2s ease;" onclick="removeMeeekuCartItem(\'' + itemKey + '\')" title="Remove item">✕</button>',
-      '</div>'
-    ].join('');
-  });
-
-  container.innerHTML = itemsHtml;
-  var subtotalInRupees = Math.round((cart.total_price || 0) / 100);
-  if (subtotalEl) {
-    subtotalEl.innerText = formatMeeekuPaise(cart.total_price || 0);
-  }
-  updateMeeekuShippingProgress(subtotalInRupees, 'MeeekuDrawerShippingProgress', 'MeeekuDrawerShippingMsg', 'MeeekuDrawerShippingFill', 'MeeekuCartDeliveryFee', 'MeeekuCartTotal');
-}
-
-function meeekuDrawerUpdateQty(itemKey, newQty) {
-  var q = parseInt(newQty) || 0;
-  
-  // 1. Update local storage first
-  var localCart = getMeeekuLocalCart();
-  var updatedLocal = [];
-  localCart.forEach(function(item) {
-    var key = item.key || item.id;
-    if (String(key) === String(itemKey) || String(item.id) === String(itemKey)) {
-      if (q > 0) {
-        item.qty = q;
-        item.quantity = q;
-        updatedLocal.push(item);
-      }
-    } else {
-      updatedLocal.push(item);
-    }
-  });
-  saveMeeekuLocalCart(updatedLocal);
-  renderMeeekuCartDrawerWithLocalFallback();
-
-  // 2. Resolve server item key if available
-  var serverId = itemKey;
-  if (window.meeekuLiveShopifyCart && window.meeekuLiveShopifyCart.items) {
-    var matchedItem = window.meeekuLiveShopifyCart.items.find(function(it) {
-      return String(it.key) === String(itemKey) || String(it.id) === String(itemKey) || String(it.variant_id) === String(itemKey);
-    });
-    if (matchedItem) {
-      serverId = matchedItem.key || matchedItem.id;
-    }
-  }
-
-  fetch('/cart/change.js', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-    body: JSON.stringify({ id: String(serverId), quantity: q })
-  })
-  .then(function(res) {
-    if (!res.ok) {
-      return fetch('/cart.js', { cache: 'no-store' }).then(function(r) { return r.json(); });
-    }
-    return res.json();
-  })
-  .then(function(cart) {
-    window.meeekuLiveShopifyCart = cart;
-    renderMeeekuCartDrawerWithData(cart);
-  })
-  .catch(function() {
-    renderMeeekuCartDrawerWithLocalFallback();
-  });
-}
-
-function removeMeeekuCartItem(itemKey) {
-  meeekuDrawerUpdateQty(itemKey, 0);
-}
-
-function openMeeekuCart() {
-  fetchMeeekuShopifyCart(function() {
-    var drawer = document.getElementById('MeeekuCartDrawerElement');
-    if (drawer) {
-      drawer.classList.add('active');
-      document.body.classList.add('overflow-hidden');
-      document.documentElement.classList.add('overflow-hidden');
-    }
-  });
-}
-
-function closeMeeekuCart() {
-  var drawer = document.getElementById('MeeekuCartDrawerElement');
-  if (drawer) {
-    drawer.classList.remove('active');
-    document.body.classList.remove('overflow-hidden');
-    document.documentElement.classList.remove('overflow-hidden');
-  }
-}
-
-window.openMeeekuCart = openMeeekuCart;
-window.closeMeeekuCart = closeMeeekuCart;
-window.fetchMeeekuShopifyCart = fetchMeeekuShopifyCart;
-window.meeekuAddToCartCatalog = meeekuAddToCartCatalog;
-window.showMeeekuToast = showMeeekuToast;
-window.meeekuDrawerUpdateQty = meeekuDrawerUpdateQty;
-window.removeMeeekuCartItem = removeMeeekuCartItem;
-window.renderMeeekuCartDrawerWithData = renderMeeekuCartDrawerWithData;
-
-async function meeekuAddToCartCatalog(title, price, imgUrl, variantId, size, handle) {
-  var cleanSize = size || 'Standard';
-  var numPrice = parseMeeekuPrice(price);
-  var cleanPrice = '₹' + numPrice.toLocaleString('en-IN', {minimumFractionDigits: 2});
-
-  // 1. Resolve numeric variant ID from product endpoint if needed
-  var numericVariantId = (variantId && !isNaN(parseInt(variantId))) ? parseInt(variantId) : null;
-  
-  if (!numericVariantId && handle) {
-    try {
-      var prodRes = await fetch('/products/' + handle + '.js');
-      if (prodRes.ok) {
-        var prodJson = await prodRes.json();
-        if (prodJson && prodJson.variants && prodJson.variants.length > 0) {
-          var matched = prodJson.variants.find(function(v) {
-            return (v.title || '').toLowerCase() === cleanSize.toLowerCase() || (v.option1 || '').toLowerCase() === cleanSize.toLowerCase();
+      if (!t.discountCode && app && app.title) t.discountCode = app.title;
+      if (!t.discountCode) {
+        items.forEach(function (it) {
+          (it.line_level_discount_allocations || []).forEach(function (al) {
+            if (!t.discountCode && al && al.discount_application && al.discount_application.title) t.discountCode = al.discount_application.title;
           });
-          numericVariantId = matched ? matched.id : prodJson.variants[0].id;
+        });
+      }
+      if (app && app.value_type === 'percentage') t.discountPercent = Math.round(parseFloat(app.value) || 0);
+      var matched = t.discountCode ? cfg.getPromoByCode(t.discountCode) : null;
+      if (!t.discountPercent && matched) t.discountPercent = parseFloat(matched.percent) || 0;
+    } else if (t.promo) {
+      // Code saved in the browser but not yet applied by Shopify: preview what the order will get at checkout.
+      var pct = parseFloat(t.promo.percent) || 0;
+      t.minOrder = toCents(t.promo.minOrder);
+      if (t.minOrder > 0 && subtotal < t.minOrder) {
+        t.needMore = t.minOrder - subtotal;
+      } else if (pct > 0 && subtotal > 0) {
+        t.discount = Math.round(subtotal * pct / 100);
+        t.discountCode = t.promo.code;
+        t.discountPercent = pct;
+        t.discountSource = 'preview';
+      }
+    }
+
+    t.afterDiscount = Math.max(0, subtotal - t.discount);
+
+    var threshold = toCents(S.free_shipping_threshold);
+    var fee = toCents(S.standard_shipping_fee);
+    t.shippingEnabled = S.free_shipping_enabled !== false;
+    t.threshold = threshold;
+    t.freeShipping = false;
+    t.remaining = 0;
+    t.progress = 0;
+    t.deliveryFee = 0;
+    if (t.shippingEnabled) {
+      t.freeShipping = t.afterDiscount >= threshold;
+      t.remaining = Math.max(0, threshold - t.afterDiscount);
+      t.progress = t.freeShipping ? 100 : Math.min(100, Math.max(8, threshold > 0 ? (t.afterDiscount / threshold) * 100 : 100));
+      t.deliveryFee = t.freeShipping ? 0 : fee;
+    }
+    t.giftUnlocked = S.gift_enabled !== false && t.shippingEnabled && t.freeShipping;
+    t.total = t.afterDiscount + t.deliveryFee;
+    return t;
+  };
+
+  function progressHtml(template, remainingCents) {
+    return esc(template).split('[amount]').join('<strong style="color: #FF6097;">' + esc(money(remainingCents)) + '</strong>');
+  }
+
+  var TARGETS = [
+    { box: 'MeeekuDrawerShippingProgress', msg: 'MeeekuDrawerShippingMsg', fill: 'MeeekuDrawerShippingFill', subtotal: 'MeeekuCartSubtotal', discRow: 'MeeekuDrawerDiscountRow', discLabel: 'MeeekuDrawerDiscountRowLabel', discVal: 'MeeekuDrawerDiscountRowVal', giftRow: 'MeeekuDrawerGiftRow', delivery: 'MeeekuCartDeliveryFee', total: 'MeeekuCartTotal' },
+    { box: 'MeeekuPageShippingProgress', msg: 'MeeekuPageShippingMsg', fill: 'MeeekuPageShippingFill', subtotal: 'MeeekuPageSubtotal', discRow: 'MeeekuPageDiscountRow', discLabel: 'MeeekuPageDiscountRowLabel', discVal: 'MeeekuPageDiscountRowVal', giftRow: 'MeeekuPageGiftRow', delivery: 'MeeekuPageDeliveryFee', total: 'MeeekuLocalCartTotal' }
+  ];
+
+  function renderTotals(t) {
+    var S = cartSettings();
+    TARGETS.forEach(function (g) {
+      var box = el(g.box), msg = el(g.msg), fill = el(g.fill);
+      var subtotalEl = el(g.subtotal), discRow = el(g.discRow), discLabel = el(g.discLabel), discVal = el(g.discVal);
+      var giftRow = el(g.giftRow), deliveryEl = el(g.delivery), totalEl = el(g.total);
+
+      if (!t.hasItems) {
+        if (box) box.style.display = 'none';
+        if (discRow) discRow.style.display = 'none';
+        if (giftRow) giftRow.style.display = 'none';
+        return;
+      }
+
+      if (subtotalEl) subtotalEl.textContent = money(t.subtotal);
+
+      if (box && msg && fill) {
+        if (!t.shippingEnabled) {
+          box.style.display = 'none';
+        } else {
+          box.style.display = 'block';
+          if (t.freeShipping) {
+            msg.innerHTML = '<strong style="color: #2E7D32;">' + esc(S.shipping_unlocked_text) + '</strong>';
+            fill.style.background = 'linear-gradient(90deg, #4CAF50, #2E7D32)';
+          } else {
+            msg.innerHTML = progressHtml(S.shipping_progress_text, t.remaining);
+            fill.style.background = 'linear-gradient(90deg, #FF6097, #6B3FA0)';
+          }
+          msg.style.display = (msg.textContent || '').trim() ? '' : 'none';
+          fill.style.width = t.progress + '%';
         }
       }
-    } catch(e) {}
+
+      if (discRow && discLabel && discVal) {
+        if (t.discount > 0) {
+          discRow.style.display = 'flex';
+          discLabel.textContent = '🏷️ ' + (t.discountCode ? 'Promo (' + t.discountCode + (t.discountPercent ? ' • ' + t.discountPercent + '% OFF' : '') + '):' : 'Discount:');
+          discVal.textContent = '-' + money(t.discount);
+        } else {
+          discRow.style.display = 'none';
+        }
+      }
+
+      if (giftRow) giftRow.style.display = t.giftUnlocked ? 'flex' : 'none';
+
+      if (deliveryEl) {
+        if (!t.shippingEnabled) {
+          deliveryEl.textContent = 'Calculated at checkout';
+          deliveryEl.style.color = '#666';
+        } else if (t.deliveryFee === 0) {
+          deliveryEl.textContent = 'FREE (' + money(0) + ')';
+          deliveryEl.style.color = '#2E7D32';
+        } else {
+          deliveryEl.textContent = money(t.deliveryFee);
+          deliveryEl.style.color = '#E65100';
+        }
+      }
+
+      if (totalEl) totalEl.textContent = money(t.total);
+    });
   }
 
-  var itemKey = (numericVariantId || handle || title) + '_' + cleanSize;
+  /* ---------- Cart state ---------- */
+  function applyCart(cart) {
+    if (!cart) return;
+    window.meeekuLiveShopifyCart = cart;
+    promoConfig().syncFromShopifyCartJson(cart);
+    renderMeeekuCartDrawerWithData(cart);
+    if (typeof window.renderMeeekuPageCartWithData === 'function') window.renderMeeekuPageCartWithData(cart);
+    window.meeekuSyncDiscountUI();
+  }
+  window.meeekuApplyCart = applyCart;
 
-  // 2. Post to Shopify server cart
-  if (numericVariantId) {
+  function fetchMeeekuShopifyCart(callback) {
+    return fetch(url('cart.js'), { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Cart fetch status: ' + res.status);
+        return res.json();
+      })
+      .then(function (cart) {
+        applyCart(cart);
+        if (typeof callback === 'function') callback(cart);
+        return cart;
+      })
+      .catch(function (err) {
+        logError('FetchShopifyCart', err);
+        // Keep whatever was rendered last and tell the shopper.
+        showMeeekuToast('⚠️ Could not refresh your bag. Please check your connection.');
+        if (typeof callback === 'function') callback(null);
+        return null;
+      });
+  }
+
+  function itemImage(item) {
+    return item.image || (item.featured_image && item.featured_image.url) || '';
+  }
+
+  function drawerItemHtml(item) {
+    var key = esc(item.key);
+    var title = esc(item.product_title || item.title);
+    var img = itemImage(item);
+    var imgHtml = img
+      ? '<img src="' + esc(img) + '" alt="' + title + '" width="68" height="88" style="border-radius: 12px; object-fit: cover; width: 68px; height: 88px; border: 1.5px solid #FFE0EC; flex-shrink: 0;">'
+      : '<div style="border-radius: 12px; width: 68px; height: 88px; border: 1.5px solid #FFE0EC; background: #FFF0F5; flex-shrink: 0;"></div>';
+    var variant = item.variant_title ? [
+      '<div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem;">',
+        '<span style="font-size: 1.15rem; color: #777; font-weight: 600;">Size:</span>',
+        '<span style="border: 1px solid #F8BBD0; background: #FFF; color: #6B3FA0; font-weight: 700; font-size: 1.15rem; padding: 0.15rem 0.6rem; border-radius: 8px;">' + esc(item.variant_title) + '</span>',
+      '</div>'
+    ].join('') : '';
+    return [
+      '<div id="drawer-item-' + esc(item.id) + '" class="meeeku-cart-item" style="position: relative; display: flex; gap: 1.2rem; align-items: flex-start; background: #FFFDF7; border: 1.5px solid #F8BBD0; border-radius: 16px; padding: 1.1rem 1.2rem; box-shadow: 0 2px 8px rgba(107,63,160,0.04);">',
+        imgHtml,
+        '<div style="flex-grow: 1; min-width: 0; padding-right: 2.2rem;">',
+          '<h4 style="margin: 0 0 0.35rem; font-size: 1.4rem; font-weight: 700; color: #3D2355; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="' + title + '">' + title + '</h4>',
+          variant,
+          '<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.3rem;">',
+            '<div style="font-size: 1.55rem; font-weight: 800; color: #6B3FA0; letter-spacing: -0.01em;">' + esc(money(item.original_price)) + '</div>',
+            '<div style="display: flex; align-items: center; background: #FFF; border: 1.5px solid #F8BBD0; border-radius: 20px; padding: 0.15rem 0.5rem; box-shadow: 0 2px 6px rgba(107,63,160,0.05);">',
+              '<button type="button" data-meeeku-qty-key="' + key + '" data-meeeku-qty="' + (item.quantity - 1) + '" style="background: none; border: none; font-size: 1.5rem; font-weight: 800; color: #FF6097; cursor: pointer; padding: 0 0.4rem; line-height: 1;" title="Decrease quantity">−</button>',
+              '<span style="font-size: 1.3rem; font-weight: 800; padding: 0 0.5rem; color: #3D2355; min-width: 18px; text-align: center;">' + item.quantity + '</span>',
+              '<button type="button" data-meeeku-qty-key="' + key + '" data-meeeku-qty="' + (item.quantity + 1) + '" style="background: none; border: none; font-size: 1.5rem; font-weight: 800; color: #FF6097; cursor: pointer; padding: 0 0.4rem; line-height: 1;" title="Increase quantity">+</button>',
+            '</div>',
+          '</div>',
+        '</div>',
+        '<button type="button" class="meeeku-item-remove-btn" style="position: absolute; top: 0.8rem; right: 0.8rem; width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.04); color: #888; font-size: 1.4rem; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; line-height: 1; transition: all 0.2s ease;" data-meeeku-qty-key="' + key + '" data-meeeku-qty="0" title="Remove item">✕</button>',
+      '</div>'
+    ].join('');
+  }
+
+  function renderMeeekuCartDrawerWithData(cart) {
+    var items = (cart && cart.items) ? cart.items : [];
+    var emptyNotice = el('MeeekuCartEmptyNotice');
+    var container = el('MeeekuCartItemsContainer');
+    var summary = el('MeeekuCartSummary');
+    var discBox = el('MeeekuDrawerDiscountsBox');
+    var progressBox = el('MeeekuDrawerShippingProgress');
+    if (!container || !emptyNotice || !summary) return;
+
+    updateCartBadges(cart ? cart.item_count : 0);
+
+    if (items.length === 0) {
+      emptyNotice.style.display = 'block';
+      container.style.display = 'none';
+      summary.style.display = 'none';
+      if (discBox) discBox.style.display = 'none';
+      if (progressBox) progressBox.style.display = 'none';
+      return;
+    }
+
+    emptyNotice.style.display = 'none';
+    container.style.display = 'flex';
+    summary.style.display = 'block';
+    if (discBox) discBox.style.display = 'block';
+    container.innerHTML = items.map(drawerItemHtml).join('');
+  }
+
+  /* ---------- Quantity changes ---------- */
+  function meeekuChangeQty(itemKey, newQty) {
+    var q = Math.max(0, parseInt(newQty, 10) || 0);
+    return fetch(url('cart/change.js'), {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ id: String(itemKey), quantity: q })
+    })
+      .then(function (res) {
+        return readJson(res).then(function (data) { return { ok: res.ok, data: data }; });
+      })
+      .then(function (r) {
+        if (!r.ok) {
+          showMeeekuToast('⚠️ ' + ((r.data && (r.data.description || r.data.message)) || 'Could not update your bag.'), 4000);
+          return fetchMeeekuShopifyCart();
+        }
+        applyCart(r.data);
+        if (q > 0 && r.data && Array.isArray(r.data.items)) {
+          var line = r.data.items.filter(function (it) { return String(it.key) === String(itemKey); })[0];
+          if (line && line.quantity < q) {
+            showMeeekuToast('⚠️ Only ' + line.quantity + ' of this item available.', 4000);
+          }
+        }
+        return r.data;
+      })
+      .catch(function (err) {
+        logError('ChangeQty', err);
+        showMeeekuToast('⚠️ Could not update your bag. Please try again.');
+        return fetchMeeekuShopifyCart();
+      });
+  }
+  function removeMeeekuCartItem(itemKey) {
+    return meeekuChangeQty(itemKey, 0);
+  }
+
+  /* ---------- Open / close ---------- */
+  function openMeeekuCart() {
+    fetchMeeekuShopifyCart(function () {
+      var drawer = el('MeeekuCartDrawerElement');
+      if (drawer) {
+        drawer.classList.add('active');
+        document.body.classList.add('overflow-hidden');
+        document.documentElement.classList.add('overflow-hidden');
+      }
+    });
+  }
+
+  function closeMeeekuCart() {
+    var drawer = el('MeeekuCartDrawerElement');
+    if (drawer) {
+      drawer.classList.remove('active');
+      document.body.classList.remove('overflow-hidden');
+      document.documentElement.classList.remove('overflow-hidden');
+    }
+  }
+
+  /* ---------- Add to cart ---------- */
+  async function meeekuAddToCartCatalog(title, price, imgUrl, variantId, size, handle) {
+    var cleanSize = String(size || '').trim();
+    var numericVariantId = (variantId && !isNaN(parseInt(variantId, 10))) ? parseInt(variantId, 10) : null;
+
+    if (!numericVariantId && handle) {
+      try {
+        var prodRes = await fetch(url('products/' + encodeURIComponent(handle) + '.js'));
+        if (prodRes.ok) {
+          var prodJson = await prodRes.json();
+          if (prodJson && prodJson.variants && prodJson.variants.length > 0) {
+            var wanted = cleanSize.toLowerCase();
+            var matched = prodJson.variants.find(function (v) {
+              return wanted && ((v.title || '').toLowerCase() === wanted || (v.option1 || '').toLowerCase() === wanted);
+            });
+            numericVariantId = matched ? matched.id : prodJson.variants[0].id;
+          }
+        }
+      } catch (e) {
+        logError('ProductLookup', e);
+      }
+    }
+
+    if (!numericVariantId) {
+      showMeeekuToast('⚠️ Sorry, we could not find that item. Please try again.', 4000);
+      return false;
+    }
+
     try {
-      var addRes = await fetch('/cart/add.js', {
+      var addRes = await fetch(url('cart/add.js'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        headers: JSON_HEADERS,
         body: JSON.stringify({ id: numericVariantId, quantity: 1 })
       });
-      if (addRes.ok) {
-        var addedItem = await addRes.json();
-        if (addedItem && addedItem.key) {
-          itemKey = addedItem.key;
-        }
+      if (!addRes.ok) {
+        var errData = await readJson(addRes);
+        showMeeekuToast('⚠️ ' + ((errData && (errData.description || errData.message)) || 'This item could not be added.'), 4500);
+        return false;
       }
-    } catch(e) {}
-  }
-
-  // 3. Add to local storage
-  var cart = getMeeekuLocalCart();
-  var existing = cart.find(function(i) { 
-    return (i.title === title && i.size === cleanSize) || (String(i.key) === String(itemKey)) || (numericVariantId && String(i.id) === String(numericVariantId)); 
-  });
-  if (existing) {
-    existing.qty = (existing.qty || existing.quantity || 1) + 1;
-    existing.quantity = existing.qty;
-    existing.price = cleanPrice;
-    if (numericVariantId) existing.id = numericVariantId;
-  } else {
-    cart.push({
-      key: itemKey,
-      id: numericVariantId || ('item_' + Date.now()),
-      handle: handle || '',
-      title: title,
-      price: cleanPrice,
-      img: imgUrl,
-      size: cleanSize,
-      qty: 1,
-      quantity: 1
-    });
-  }
-  saveMeeekuLocalCart(cart);
-
-  // 4. Update UI & open drawer with fresh cart
-  fetchMeeekuShopifyCart();
-  showMeeekuToast('🎉 Added ' + title + ' to Bag!');
-  openMeeekuCart();
-}
-
-/**
- * Returns dynamic Shopify checkout URL including applied discount codes
- */
-function getMeeekuCheckoutUrl() {
-  var discount = sessionStorage.getItem('meeeku_active_discount') || localStorage.getItem('meeeku_active_discount');
-  if (discount && discount.trim()) {
-    var cleanCode = discount.trim();
-    if (window.MEEEKU_PROMO_CONFIG && window.MEEEKU_PROMO_CONFIG.obsoleteCodes.indexOf(cleanCode.toUpperCase()) !== -1) {
-      sessionStorage.removeItem('meeeku_active_discount');
-      localStorage.removeItem('meeeku_active_discount');
-      return '/checkout';
-    }
-    return '/discount/' + encodeURIComponent(cleanCode) + '?redirect=/checkout';
-  }
-  return '/checkout';
-}
-
-window.getMeeekuCheckoutUrl = getMeeekuCheckoutUrl;
-
-window.meeekuApplyCartDiscount = function(code, cardEl) {
-  if (!code) return;
-  try {
-    var cleanCode = String(code).trim();
-    if (!cleanCode) return;
-
-    if (window.MEEEKU_PROMO_CONFIG && window.MEEEKU_PROMO_CONFIG.obsoleteCodes.indexOf(cleanCode.toUpperCase()) !== -1) {
-      var fallbackCode = (window.MEEEKU_PROMO_CONFIG.primaryPromo && window.MEEEKU_PROMO_CONFIG.primaryPromo.code) || 'Festive25';
-      showMeeekuToast('⚠️ Promotion ' + cleanCode + ' has ended. Use active code ' + fallbackCode + '!');
-      return;
+    } catch (e) {
+      logError('AddToCart', e);
+      showMeeekuToast('⚠️ Could not add to your bag. Please try again.', 4000);
+      return false;
     }
 
-    var matchedPromo = window.MEEEKU_PROMO_CONFIG ? window.MEEEKU_PROMO_CONFIG.getPromoByCode(cleanCode) : null;
-    var canonicalCode = matchedPromo ? matchedPromo.code : cleanCode;
+    openMeeekuCart();
+    showMeeekuToast('🎉 Added ' + (title || 'item') + ' to Bag!');
+    return true;
+  }
 
-    sessionStorage.setItem('meeeku_active_discount', canonicalCode);
-    localStorage.setItem('meeeku_active_discount', canonicalCode);
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(canonicalCode);
-    }
+  /* ---------- Discount codes ---------- */
+  function getMeeekuCheckoutUrl() {
+    var code = promoConfig().getActiveCode();
+    if (code) return url('discount/' + encodeURIComponent(code)) + '?redirect=' + encodeURIComponent(root + 'checkout');
+    return url('checkout');
+  }
 
-    // Prime the Shopify discount session cookie immediately and sync cart
-    fetch('/discount/' + encodeURIComponent(canonicalCode), {
-      credentials: 'same-origin'
-    })
-      .then(function() {
-        return fetch('/cart.js', { cache: 'no-store' });
+  function applyDiscountCode(code) {
+    var cfg = promoConfig();
+    var matched = cfg.getPromoByCode(code);
+    var canonical = matched ? matched.code : code;
+    cfg.setActiveCode(canonical);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(canonical).catch(function () {});
+    } catch (e) {}
+
+    return fetch(url('cart/update.js'), { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ discount: canonical }) })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .catch(function () { return null; })
+      .then(function (cart) {
+        if (cart && Array.isArray(cart.discount_codes)) return cart;
+        // Older response without discount_codes: prime the discount session, then read the cart.
+        return fetch(url('discount/' + encodeURIComponent(canonical)), { credentials: 'same-origin' })
+          .then(function () { return fetch(url('cart.js'), { cache: 'no-store' }); })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .catch(function (err) { logError('ApplyCartDiscountFetch', err); return null; });
       })
-      .then(function(res) {
-        return res && res.ok ? res.json() : null;
-      })
-      .then(function(cart) {
-        if (cart) {
-          window.meeekuLiveShopifyCart = cart;
-          if (window.MEEEKU_PROMO_CONFIG && typeof window.MEEEKU_PROMO_CONFIG.syncFromShopifyCartJson === 'function') {
-            window.MEEEKU_PROMO_CONFIG.syncFromShopifyCartJson(cart);
-          }
-          renderMeeekuCartDrawerWithData(cart);
-          if (typeof window.fetchMeeekuPageCart === 'function') {
-            window.fetchMeeekuPageCart();
-          }
-        }
-      })
-      .catch(function(err) {
-        if (window.MeeekuLogger) window.MeeekuLogger.error('ApplyCartDiscountFetch', err);
-      });
-
-    meeekuSyncDiscountUI();
-    showMeeekuToast('🎉 Code ' + canonicalCode + ' applied! Discount active for checkout.');
-  } catch (e) {
-    if (window.MeeekuLogger) window.MeeekuLogger.error('ApplyCartDiscount', e);
-  }
-};
-
-window.meeekuApplyCustomCodeInput = function(inputId) {
-  try {
-    var inputEl = document.getElementById(inputId);
-    if (!inputEl) return;
-    var val = (inputEl.value || '').trim();
-    if (!val) {
-      showMeeekuToast('⚠️ Please enter a promotional code first.');
-      return;
-    }
-    if (window.MEEEKU_PROMO_CONFIG && window.MEEEKU_PROMO_CONFIG.obsoleteCodes.indexOf(val.toUpperCase()) !== -1) {
-      var activeDefault = (window.MEEEKU_PROMO_CONFIG.primaryPromo && window.MEEEKU_PROMO_CONFIG.primaryPromo.code) || 'Festive25';
-      showMeeekuToast('⚠️ Code ' + val.toUpperCase() + ' has expired. Try ' + activeDefault + '!');
-      inputEl.value = '';
-      return;
-    }
-    if (window.MEEEKU_PROMO_CONFIG && typeof window.MEEEKU_PROMO_CONFIG.registerDynamicPromo === 'function') {
-      window.MEEEKU_PROMO_CONFIG.registerDynamicPromo({
-        code: val,
-        badge: 'SHOPIFY PROMO',
-        cardBadge: 'PROMO',
-        description: 'Applied Shopify discount code'
-      });
-    }
-    inputEl.value = '';
-    window.meeekuApplyCartDiscount(val);
-  } catch (e) {
-    if (window.MeeekuLogger) window.MeeekuLogger.error('ApplyCustomCodeInput', e);
-  }
-};
-
-window.meeekuRemoveCartDiscount = function(e) {
-  if (e) e.stopPropagation();
-  sessionStorage.removeItem('meeeku_active_discount');
-  localStorage.removeItem('meeeku_active_discount');
-  meeekuSyncDiscountUI();
-  showMeeekuToast('Discount code removed.');
-};
-
-window.meeekuSyncDiscountUI = function() {
-  try {
-    var rawCode = sessionStorage.getItem('meeeku_active_discount') || localStorage.getItem('meeeku_active_discount') || '';
-    var code = rawCode.trim();
-
-    if (code && window.MEEEKU_PROMO_CONFIG && window.MEEEKU_PROMO_CONFIG.obsoleteCodes.indexOf(code.toUpperCase()) !== -1) {
-      sessionStorage.removeItem('meeeku_active_discount');
-      localStorage.removeItem('meeeku_active_discount');
-      code = '';
-    }
-
-    var upperActive = code.toUpperCase();
-    var allCards = document.querySelectorAll('.meeeku-cart-discount-card[data-promo-code]');
-    allCards.forEach(function(cardEl) {
-      var cardCode = (cardEl.getAttribute('data-promo-code') || '').trim();
-      var cardUpper = cardCode.toUpperCase();
-      var btnEl = cardEl.querySelector('.meeeku-cart-discount-btn');
-      if (upperActive && cardUpper === upperActive) {
-        cardEl.classList.add('applied');
-        if (btnEl) btnEl.innerText = 'Applied ✓';
-      } else {
-        cardEl.classList.remove('applied');
-        if (btnEl) btnEl.innerText = 'Apply';
-      }
-    });
-
-    var promoMeta = (code && window.MEEEKU_PROMO_CONFIG) ? window.MEEEKU_PROMO_CONFIG.getPromoByCode(code) : null;
-    var displayCode = promoMeta ? promoMeta.code : code;
-    var statusText = '';
-    if (displayCode) {
-      if (promoMeta && promoMeta.minOrder > 0) {
-        var currentSub = window.meeekuLastDrawerSubtotal || window.meeekuLastPageSubtotal || 0;
-        if (currentSub > 0 && currentSub < promoMeta.minOrder) {
-          var needed = promoMeta.minOrder - currentSub;
-          statusText = '🎉 Code <strong>' + displayCode + '</strong> saved! Add ₹' + needed.toLocaleString('en-IN') + ' more to unlock ' + (promoMeta.cardBadge || 'discount') + ' (Min. ₹' + promoMeta.minOrder.toLocaleString('en-IN') + ').';
-        } else {
-          statusText = '🎉 Code <strong>' + displayCode + '</strong> (' + (promoMeta.cardBadge || '25% OFF') + ') applied! Active for checkout.';
-        }
-      } else {
-        statusText = '🎉 Code <strong>' + displayCode + '</strong> applied! Added at checkout.';
-      }
-    }
-
-    var drawerAlert = document.getElementById('MeeekuDrawerDiscountAppliedAlert');
-    var drawerMsg = document.getElementById('MeeekuDrawerDiscountAppliedMsg');
-    if (drawerAlert && drawerMsg) {
-      if (displayCode) {
-        drawerAlert.style.display = 'flex';
-        drawerMsg.innerHTML = statusText;
-      } else {
-        drawerAlert.style.display = 'none';
-      }
-    }
-
-    var pageAlert = document.getElementById('MeeekuPageDiscountAppliedAlert');
-    var pageMsg = document.getElementById('MeeekuPageDiscountAppliedMsg');
-    if (pageAlert && pageMsg) {
-      if (displayCode) {
-        pageAlert.style.display = 'flex';
-        pageMsg.innerHTML = statusText;
-      } else {
-        pageAlert.style.display = 'none';
-      }
-    }
-
-    if (typeof window.meeekuLastDrawerSubtotal === 'number' && window.meeekuLastDrawerSubtotal > 0) {
-      updateMeeekuShippingProgress(window.meeekuLastDrawerSubtotal, 'MeeekuDrawerShippingProgress', 'MeeekuDrawerShippingMsg', 'MeeekuDrawerShippingFill', 'MeeekuCartDeliveryFee', 'MeeekuCartTotal');
-    }
-    if (typeof window.updateMeeekuPageShippingProgress === 'function' && typeof window.meeekuLastPageSubtotal === 'number' && window.meeekuLastPageSubtotal > 0) {
-      window.updateMeeekuPageShippingProgress(window.meeekuLastPageSubtotal);
-    }
-  } catch (err) {
-    if (window.MeeekuLogger) window.MeeekuLogger.error('SyncDiscountUI', err);
-  }
-};
-
-/**
- * Robust Checkout Engine:
- * Validates that server cart is in sync with local cart, prevents empty checkout errors,
- * and seamlessly handles Shopify checkout transitions with auto-applied discount codes.
- */
-async function meeekuProceedToCheckout(btn) {
-  var triggerBtn = btn || document.querySelector('.meeeku-btn-checkout') || document.getElementById('MeeekuDrawerCheckoutBtn');
-  if (triggerBtn) {
-    triggerBtn.setAttribute('disabled', 'true');
-    triggerBtn.innerText = '⏳ Opening Checkout...';
-  }
-
-  try {
-    var discount = sessionStorage.getItem('meeeku_active_discount') || localStorage.getItem('meeeku_active_discount');
-    if (discount && discount.trim()) {
-      try {
-        await fetch('/discount/' + encodeURIComponent(discount.trim().toUpperCase()), { credentials: 'same-origin' });
-      } catch(e) {}
-    }
-
-    // 1. Fetch live Shopify server cart
-    var res = await fetch('/cart.js', { cache: 'no-store' });
-    var cart = res.ok ? await res.json() : null;
-    var localCart = getMeeekuLocalCart();
-
-    // 2. If server cart has items, proceed safely
-    if (cart && cart.items && cart.items.length > 0) {
-      window.location.href = getMeeekuCheckoutUrl();
-      return;
-    }
-
-    // 3. If server cart is empty BUT localCart has items, sync items to server cart first!
-    if (localCart && localCart.length > 0) {
-      var itemsToAdd = [];
-      for (var i = 0; i < localCart.length; i++) {
-        var item = localCart[i];
-        var vId = (item.id && !isNaN(parseInt(item.id))) ? parseInt(item.id) : null;
-        
-        // If no numeric variant ID, look up by handle or title
-        if (!vId && (item.handle || item.title)) {
-          var h = item.handle || (item.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-          try {
-            var prodRes = await fetch('/products/' + h + '.js');
-            if (prodRes.ok) {
-              var prodJson = await prodRes.json();
-              if (prodJson && prodJson.variants && prodJson.variants.length > 0) {
-                var sizeStr = (item.size || '').toLowerCase();
-                var matched = prodJson.variants.find(function(v) {
-                  return (v.title || '').toLowerCase() === sizeStr || (v.option1 || '').toLowerCase() === sizeStr;
-                });
-                vId = matched ? matched.id : prodJson.variants[0].id;
-              }
-            }
-          } catch(e) {}
-        }
-
-        if (vId) {
-          itemsToAdd.push({
-            id: vId,
-            quantity: parseInt(item.qty || item.quantity) || 1
+      .then(function (cart) {
+        if (cart) applyCart(cart); else window.meeekuSyncDiscountUI();
+        var pending = false;
+        if (cart && Array.isArray(cart.discount_codes)) {
+          cart.discount_codes.forEach(function (d) {
+            if (d && String(d.code).toUpperCase() === String(canonical).toUpperCase() && d.applicable === false) pending = true;
           });
         }
-      }
+        if (pending && !(cart.total_discount > 0)) {
+          showMeeekuToast('🎉 Code ' + canonical + ' saved! It will apply once your order qualifies.', 3800);
+        } else {
+          showMeeekuToast('🎉 Code ' + canonical + ' applied! Discount active for checkout.');
+        }
+        return canonical;
+      });
+  }
 
-      if (itemsToAdd.length > 0) {
-        var addRes = await fetch('/cart/add.js', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ items: itemsToAdd })
-        });
-        if (addRes.ok) {
-          window.location.href = getMeeekuCheckoutUrl();
-          return;
+  window.meeekuApplyCartDiscount = function (code) {
+    var clean = String(code || '').trim();
+    if (!clean) return;
+    try {
+      applyDiscountCode(clean);
+    } catch (e) {
+      logError('ApplyCartDiscount', e);
+    }
+  };
+
+  window.meeekuApplyCustomCodeInput = function (inputId) {
+    try {
+      var inputEl = el(inputId);
+      if (!inputEl) return;
+      var val = (inputEl.value || '').trim();
+      if (!val) {
+        showMeeekuToast('⚠️ Please enter a promotional code first.');
+        return;
+      }
+      inputEl.value = '';
+      window.meeekuApplyCartDiscount(val);
+    } catch (e) {
+      logError('ApplyCustomCodeInput', e);
+    }
+  };
+
+  window.meeekuRemoveCartDiscount = function (e) {
+    if (e) e.stopPropagation();
+    promoConfig().setActiveCode('');
+    window.meeekuSyncDiscountUI();
+    // Shopify keeps the code in the cart session, so clear it there too.
+    fetch(url('cart/update.js'), { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ discount: '' }) })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (cart) { return cart ? applyCart(cart) : fetchMeeekuShopifyCart(); })
+      .catch(function (err) { logError('RemoveDiscount', err); });
+    showMeeekuToast('Discount code removed.');
+  };
+
+  window.meeekuSyncDiscountUI = function () {
+    try {
+      var cfg = promoConfig();
+      var t = window.meeekuCartTotals(window.meeekuLiveShopifyCart || {});
+      window.meeekuLastTotals = t;
+
+      var code = cfg.getActiveCode() || (t.discountSource === 'shopify' ? t.discountCode : '');
+      var upperActive = code.toUpperCase();
+
+      document.querySelectorAll('.meeeku-cart-discount-card[data-promo-code]').forEach(function (cardEl) {
+        var cardUpper = (cardEl.getAttribute('data-promo-code') || '').trim().toUpperCase();
+        var btnEl = cardEl.querySelector('.meeeku-cart-discount-btn');
+        var on = !!upperActive && cardUpper === upperActive;
+        cardEl.classList.toggle('applied', on);
+        if (btnEl) btnEl.textContent = on ? 'Applied ✓' : 'Apply';
+      });
+
+      var promoMeta = code ? cfg.getPromoByCode(code) : null;
+      var displayCode = promoMeta ? promoMeta.code : code;
+      var badge = promoMeta ? (promoMeta.cardBadge || promoMeta.badge || '') : '';
+      var statusHtml = '';
+      if (displayCode) {
+        var codeHtml = '<strong>' + esc(displayCode) + '</strong>';
+        if (t.discount > 0) {
+          statusHtml = '🎉 Code ' + codeHtml + (badge ? ' (' + esc(badge) + ')' : '') + ' applied! Active for checkout.';
+        } else if (t.needMore > 0) {
+          statusHtml = '🎉 Code ' + codeHtml + ' saved! Add ' + esc(money(t.needMore)) + ' more to unlock ' + esc(badge || 'the discount') + ' (Min. ' + esc(money(t.minOrder)) + ').';
+        } else if (t.pendingCode) {
+          statusHtml = '🎉 Code ' + codeHtml + ' saved! It will apply once your order qualifies.';
+        } else {
+          statusHtml = '🎉 Code ' + codeHtml + ' applied! Added at checkout.';
         }
       }
-    }
 
-    // 4. If cart is completely empty, alert the user and stay on the page
+      [['MeeekuDrawerDiscountAppliedAlert', 'MeeekuDrawerDiscountAppliedMsg'], ['MeeekuPageDiscountAppliedAlert', 'MeeekuPageDiscountAppliedMsg']].forEach(function (pair) {
+        var alertEl = el(pair[0]);
+        var msgEl = el(pair[1]);
+        if (!alertEl || !msgEl) return;
+        if (displayCode) {
+          alertEl.style.display = 'flex';
+          msgEl.innerHTML = statusHtml;
+        } else {
+          alertEl.style.display = 'none';
+        }
+      });
+
+      renderTotals(t);
+    } catch (err) {
+      logError('SyncDiscountUI', err);
+    }
+  };
+
+  /* ---------- Checkout ---------- */
+  async function meeekuProceedToCheckout(btn) {
+    var triggerBtn = (btn && btn.nodeType === 1) ? btn : null;
+    if (!triggerBtn) {
+      var all = document.querySelectorAll('.meeeku-btn-checkout');
+      for (var i = 0; i < all.length; i++) {
+        if (all[i].offsetParent !== null) { triggerBtn = all[i]; break; }
+      }
+    }
+    function resetButton() {
+      if (triggerBtn) {
+        triggerBtn.removeAttribute('disabled');
+        if (triggerBtn.getAttribute('data-meeeku-label')) triggerBtn.innerHTML = triggerBtn.getAttribute('data-meeeku-label');
+      }
+    }
     if (triggerBtn) {
-      triggerBtn.removeAttribute('disabled');
-      triggerBtn.innerText = '⚡ Proceed to Checkout';
+      if (!triggerBtn.getAttribute('data-meeeku-label')) triggerBtn.setAttribute('data-meeeku-label', triggerBtn.innerHTML);
+      triggerBtn.setAttribute('disabled', 'true');
+      triggerBtn.textContent = '⏳ Opening Checkout...';
     }
-    showMeeekuToast('⚠️ Your bag is empty. Please add items to proceed!');
-  } catch(e) {
-    if (triggerBtn) {
-      triggerBtn.removeAttribute('disabled');
-      triggerBtn.innerText = '⚡ Proceed to Checkout';
+
+    try {
+      var code = promoConfig().getActiveCode();
+      if (code) {
+        try {
+          await fetch(url('discount/' + encodeURIComponent(code)), { credentials: 'same-origin' });
+        } catch (e) {}
+      }
+      var res = await fetch(url('cart.js'), { cache: 'no-store' });
+      var cart = res.ok ? await res.json() : null;
+      if (cart && cart.items && cart.items.length > 0) {
+        window.location.href = getMeeekuCheckoutUrl();
+        return;
+      }
+      resetButton();
+      showMeeekuToast('⚠️ Your bag is empty. Please add items to proceed!');
+    } catch (e) {
+      resetButton();
+      window.location.href = getMeeekuCheckoutUrl();
     }
-    window.location.href = getMeeekuCheckoutUrl();
   }
-}
 
-window.meeekuGlobalProceedToCheckout = meeekuProceedToCheckout;
+  /* ---------- Public API ---------- */
+  window.openMeeekuCart = openMeeekuCart;
+  window.closeMeeekuCart = closeMeeekuCart;
+  window.fetchMeeekuShopifyCart = fetchMeeekuShopifyCart;
+  window.fetchMeeekuPageCart = fetchMeeekuShopifyCart;
+  window.meeekuAddToCartCatalog = meeekuAddToCartCatalog;
+  window.showMeeekuToast = showMeeekuToast;
+  window.meeekuChangeQty = meeekuChangeQty;
+  window.meeekuDrawerUpdateQty = meeekuChangeQty;
+  window.meeekuUpdatePageQty = meeekuChangeQty;
+  window.removeMeeekuCartItem = removeMeeekuCartItem;
+  window.meeekuRemovePageItem = removeMeeekuCartItem;
+  window.renderMeeekuCartDrawerWithData = renderMeeekuCartDrawerWithData;
+  window.updateCartBadges = updateCartBadges;
+  window.getMeeekuCheckoutUrl = getMeeekuCheckoutUrl;
+  window.meeekuProceedToCheckout = meeekuProceedToCheckout;
+  window.meeekuGlobalProceedToCheckout = meeekuProceedToCheckout;
 
-function showMeeekuToast(msg) {
-  var toast = document.getElementById('MeeekuCartToast') || document.getElementById('MeeekuCartToastCatalog');
-  if (toast) {
-    toast.innerText = msg;
-    toast.classList.add('show');
-    setTimeout(function() {
-      toast.classList.remove('show');
-    }, 2800);
-  }
-}
+  /* ---------- Delegated clicks: quantity buttons, discount cards, quick-add buttons ---------- */
+  document.addEventListener('click', function (e) {
+    var target = e.target;
+    if (!target || !target.closest) return;
 
-// Global hooks & BFCache (pageshow) recovery when navigating back from checkout/payment
-document.addEventListener('DOMContentLoaded', function() {
-  fetchMeeekuShopifyCart();
-  
-  var cartIcon = document.getElementById('cart-icon-bubble');
-  if (cartIcon) {
-    cartIcon.addEventListener('click', function(e) {
+    var qtyBtn = target.closest('[data-meeeku-qty-key]');
+    if (qtyBtn) {
       e.preventDefault();
-      openMeeekuCart();
-    });
-  }
-});
+      meeekuChangeQty(qtyBtn.getAttribute('data-meeeku-qty-key'), qtyBtn.getAttribute('data-meeeku-qty'));
+      return;
+    }
 
-window.addEventListener('pageshow', function(event) {
-  document.body.style.overflow = '';
-  fetchMeeekuShopifyCart();
+    var card = target.closest('.meeeku-cart-discount-card[data-promo-code]');
+    if (card) {
+      window.meeekuApplyCartDiscount(card.getAttribute('data-promo-code'));
+      return;
+    }
 
-  // Reset any buttons that were set to loading
-  document.querySelectorAll('.meeeku-btn-checkout, #MeeekuDrawerCheckoutBtn, #MeeekuBuyNowBtn, #MeeekuAddToCartBtn').forEach(function(btn) {
-    btn.removeAttribute('disabled');
-    if (btn.classList.contains('meeeku-btn-checkout') || btn.id === 'MeeekuDrawerCheckoutBtn') {
-      btn.innerText = '⚡ Proceed to Checkout';
+    var addBtn = target.closest('[data-meeeku-add]');
+    if (addBtn) {
+      e.preventDefault();
+      if (addBtn.disabled) return;
+      addBtn.disabled = true;
+      meeekuAddToCartCatalog(
+        addBtn.getAttribute('data-title') || '',
+        addBtn.getAttribute('data-price') || '',
+        addBtn.getAttribute('data-image') || '',
+        addBtn.getAttribute('data-variant-id') || '',
+        addBtn.getAttribute('data-size') || '',
+        addBtn.getAttribute('data-handle') || ''
+      ).then(function () {
+        addBtn.disabled = false;
+      }, function () {
+        addBtn.disabled = false;
+      });
     }
   });
-});
+
+  document.addEventListener('DOMContentLoaded', function () {
+    fetchMeeekuShopifyCart();
+    var cartIcon = el('cart-icon-bubble');
+    if (cartIcon) {
+      cartIcon.addEventListener('click', function (e) {
+        e.preventDefault();
+        openMeeekuCart();
+      });
+    }
+  });
+
+  // Coming back from checkout (back-forward cache): refresh and un-stick buttons
+  window.addEventListener('pageshow', function () {
+    document.body.style.overflow = '';
+    fetchMeeekuShopifyCart();
+    document.querySelectorAll('.meeeku-btn-checkout, #MeeekuDrawerCheckoutBtn, #MeeekuBuyNowBtn, #MeeekuAddToCartBtn').forEach(function (btn) {
+      btn.removeAttribute('disabled');
+      if (btn.getAttribute('data-meeeku-label')) btn.innerHTML = btn.getAttribute('data-meeeku-label');
+    });
+  });
+})();
 </script>
 
 <style>
