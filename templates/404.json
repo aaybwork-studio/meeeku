@@ -1,7 +1,16 @@
 {
   "sections": {
     "main": {
-      "type": "main-404"
+      "type": "main-404",
+      "settings": {
+        "badge": "🌸 Page Not Found",
+        "heading": "Oops! We couldn't find that page",
+        "text": "The page you're looking for might have been moved, renamed, or is currently being updated.",
+        "button_1_label": "Explore Catalog ✨",
+        "button_1_link": "shopify://collections/all",
+        "button_2_label": "Back to Home 🏠",
+        "button_2_link": "/"
+      }
     }
   },
   "order": [

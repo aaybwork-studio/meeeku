@@ -1,181 +1,118 @@
 {% comment %}
-  Meeeku Curated Recommendations & "You May Also Like" Horizontal Scroll Row (Shopify OS 2.0 Connected)
+  Related products row. Uses the chosen collection, or otherwise products of the same type from all products.
 {% endcomment %}
 
-{% liquid
-  assign title = section.settings.heading | default: 'You May Also Like'
-  assign subtitle = section.settings.subtitle | default: 'Pair with matching organic cotton tees, festive lehengas, and everyday co-ord sets.'
-  assign badge = section.settings.badge | default: 'Curated Recommendations'
-  assign limit = section.settings.products_to_show | default: 6
-
-  assign related_products_count = 0
+{%- liquid
+  assign limit = section.settings.products_to_show
   assign current_prod_id = product.id
-%}
+  assign related_products_count = 0
+  assign picked_ids = '|'
+  assign related_list = ''
+  assign source_collection = section.settings.collection
 
+  if source_collection == blank
+    assign source_collection = collections['all']
+  endif
+-%}
+{%- if source_collection != blank -%}
+{%- paginate source_collection.products by 250 -%}
+{%- liquid
+    if section.settings.collection == blank and product.type != blank
+      for prod in source_collection.products
+        if related_products_count >= limit
+          break
+        endif
+        if prod.id != current_prod_id and prod.available and prod.type == product.type
+          assign related_products_count = related_products_count | plus: 1
+          assign picked_ids = picked_ids | append: prod.id | append: '|'
+        endif
+      endfor
+    endif
+    for prod in source_collection.products
+      if related_products_count >= limit
+        break
+      endif
+      assign id_key = '|' | append: prod.id | append: '|'
+      assign already_picked = false
+      if picked_ids contains id_key
+        assign already_picked = true
+      endif
+      if prod.id != current_prod_id and prod.available and already_picked == false
+        assign related_products_count = related_products_count | plus: 1
+        assign picked_ids = picked_ids | append: prod.id | append: '|'
+      endif
+    endfor
+-%}
+
+{%- if related_products_count == 0 -%}
+  {%- if request.design_mode -%}
+    <div class="page-width" style="padding: 2rem; text-align: center; color: #888;">Related products appear here once your store has more than one product.</div>
+  {%- endif -%}
+{%- else -%}
 <section class="meeeku-related-section page-width" id="MeeekuRelated-{{ section.id }}" style="padding-top: 4rem; padding-bottom: 5rem; border-top: 1px solid #FCE4EC;">
-  
+
   <!-- Section Heading -->
   <div style="text-align: center; margin-bottom: 2.5rem; width: 100%;">
-    {% if badge != blank %}
+    {% if section.settings.badge != blank %}
       <span class="meeeku-badge meeeku-badge--popular" style="margin-bottom: 0.8rem; display: inline-block; font-size: 1.2rem; padding: 0.4rem 1.4rem;">
-        {{ badge }}
+        {{ section.settings.badge | escape }}
       </span>
     {% endif %}
-    <h2 style="color: #3D2355; font-size: 3.2rem; font-weight: 800; margin: 0.6rem 0 0.8rem; letter-spacing: -0.5px; text-align: center;">
-      {{ title }}
-    </h2>
-    {% if subtitle != blank %}
+    {% if section.settings.heading != blank %}
+      <h2 style="color: #3D2355; font-size: 3.2rem; font-weight: 800; margin: 0.6rem 0 0.8rem; letter-spacing: -0.5px; text-align: center;">
+        {{ section.settings.heading | escape }}
+      </h2>
+    {% endif %}
+    {% if section.settings.subtitle != blank %}
       <p style="color: #666; font-size: 1.55rem; max-width: 580px; margin: 0 auto; line-height: 1.5; text-align: center;">
-        {{ subtitle }}
+        {{ section.settings.subtitle | escape }}
       </p>
     {% endif %}
   </div>
 
   <!-- Horizontal Scroll Container with Navigation Arrows -->
   <div class="meeeku-related-scroll-wrapper" style="position: relative; width: 100%;">
-    <button type="button" 
-            class="meeeku-scroll-arrow meeeku-scroll-arrow--left" 
+    <button type="button"
+            class="meeeku-scroll-arrow meeeku-scroll-arrow--left"
             onclick="document.getElementById('MeeekuRelatedTrack-{{ section.id }}').scrollBy({ left: -320, behavior: 'smooth' })"
             aria-label="Previous products">
       ‹
     </button>
 
     <div class="meeeku-related-track" id="MeeekuRelatedTrack-{{ section.id }}">
-      {% if collections['all'] != blank and collections['all'].products.size > 1 %}
-        {% for prod in collections['all'].products %}
-          {% if prod.id != current_prod_id and related_products_count < limit %}
-            {% assign related_products_count = related_products_count | plus: 1 %}
-            <div class="meeeku-related-item">
-              {% render 'meeeku-featured-card', product: prod %}
-            </div>
-          {% endif %}
-        {% endfor %}
-      {% endif %}
-
-      {% if related_products_count == 0 %}
-        <!-- Fallback Curated Recommendation Cards -->
-        <div class="meeeku-related-item">
-          <!-- 1. Periwinkle Daisy Frill Tee -->
-          <div class="card-wrapper meeeku-product-card" style="background: #FFFDF7; border: 1.5px solid #F8BBD0; border-radius: 22px; overflow: hidden; transition: all 0.3s ease; box-shadow: 0 4px 14px rgba(107,63,160,0.06); display: flex; flex-direction: column; text-align: center; height: 100%;">
-            <div class="meeeku-card-media-wrapper" style="position: relative; overflow: hidden; aspect-ratio: 3/4; background: transparent; border: none; border-radius: 20px 20px 0 0; box-shadow: none;">
-              <a href="/products/daisy-frill-blue-tee" style="display: block; width: 100%; height: 100%;">
-                <img src="{{ 'meeeku_prod_daisy_frill_tee.jpg' | asset_url }}" alt="Periwinkle Daisy Frill Cotton Tee" class="meeeku-card-img-primary" style="width: 100%; height: 100%; object-fit: cover;" width="600" height="800" loading="lazy">
-              </a>
-              <div style="position: absolute; top: 1rem; left: 1rem; z-index: 5;">
-                <span style="background: rgba(232, 245, 233, 0.95); color: #2E7D32; font-size: 1.1rem; font-weight: 700; padding: 0.35rem 0.85rem; border-radius: 20px; border: 1px solid #A5D6A7; display: inline-block;">
-                  Zero-Itch Fabric
-                </span>
+      {%- assign order_keys = 'same_type,others' | split: ',' -%}
+      {%- for pass in order_keys -%}
+        {%- for prod in source_collection.products -%}
+          {%- assign id_key = '|' | append: prod.id | append: '|' -%}
+          {%- if picked_ids contains id_key and prod.id != current_prod_id -%}
+            {%- assign is_same_type = false -%}
+            {%- if prod.type == product.type and section.settings.collection == blank and product.type != blank -%}
+              {%- assign is_same_type = true -%}
+            {%- endif -%}
+            {%- assign show_now = false -%}
+            {%- if pass == 'same_type' and is_same_type -%}{%- assign show_now = true -%}{%- endif -%}
+            {%- if pass == 'others' and is_same_type == false -%}{%- assign show_now = true -%}{%- endif -%}
+            {%- if show_now -%}
+              <div class="meeeku-related-item">
+                {% render 'meeeku-featured-card', product: prod %}
               </div>
-            </div>
-            <div style="padding: 1.5rem 1.2rem; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;">
-              <div>
-                <span style="font-size: 1.15rem; font-weight: 700; color: #FF6097; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 0.3rem;">100% Combed Cotton</span>
-                <h3 style="margin: 0 0 0.5rem; font-size: 1.65rem; font-weight: 700; color: #3D2355; line-height: 1.3;">
-                  <a href="/products/daisy-frill-blue-tee" style="color: inherit; text-decoration: none;">Daisy Frill Cotton Tee</a>
-                </h3>
-              </div>
-              <div style="display: flex; align-items: center; justify-content: center; gap: 0.8rem; width: 100%;">
-                <span style="font-size: 1.85rem; font-weight: 800; color: #6B3FA0;">₹599.00</span>
-                <span style="font-size: 1.35rem; color: #999; text-decoration: line-through;">₹899</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="meeeku-related-item">
-          <!-- 2. Sunshine Chanderi Lehenga -->
-          <div class="card-wrapper meeeku-product-card" style="background: #FFFDF7; border: 1.5px solid #F8BBD0; border-radius: 22px; overflow: hidden; transition: all 0.3s ease; box-shadow: 0 4px 14px rgba(107,63,160,0.06); display: flex; flex-direction: column; text-align: center; height: 100%;">
-            <div class="meeeku-card-media-wrapper" style="position: relative; overflow: hidden; aspect-ratio: 3/4; background: transparent; border: none; border-radius: 20px 20px 0 0; box-shadow: none;">
-              <a href="/products/sunshine-chanderi-lehenga" style="display: block; width: 100%; height: 100%;">
-                <img src="{{ 'meeeku_prod_yellow_lehenga.jpg' | asset_url }}" alt="Sunshine Chanderi Lehenga" class="meeeku-card-img-primary" style="width: 100%; height: 100%; object-fit: cover;" width="600" height="800" loading="lazy">
-              </a>
-              <div style="position: absolute; top: 1rem; left: 1rem; z-index: 5;">
-                <span style="background: rgba(255, 240, 245, 0.95); color: #6B3FA0; font-size: 1.1rem; font-weight: 700; padding: 0.35rem 0.85rem; border-radius: 20px; border: 1px solid #F8BBD0; display: inline-block;">
-                  Festive Collection
-                </span>
-              </div>
-            </div>
-            <div style="padding: 1.5rem 1.2rem; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;">
-              <div>
-                <span style="font-size: 1.15rem; font-weight: 700; color: #FF6097; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 0.3rem;">Royal Ethnic Lehenga</span>
-                <h3 style="margin: 0 0 0.5rem; font-size: 1.65rem; font-weight: 700; color: #3D2355; line-height: 1.3;">
-                  <a href="/products/sunshine-chanderi-lehenga" style="color: inherit; text-decoration: none;">Sunshine Chanderi Lehenga</a>
-                </h3>
-              </div>
-              <div style="display: flex; align-items: center; justify-content: center; gap: 0.8rem; width: 100%;">
-                <span style="font-size: 1.85rem; font-weight: 800; color: #6B3FA0;">₹3,199.00</span>
-                <span style="font-size: 1.35rem; color: #999; text-decoration: line-through;">₹3,899</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="meeeku-related-item">
-          <!-- 3. Vanilla Cream Co-ord Set -->
-          <div class="card-wrapper meeeku-product-card" style="background: #FFFDF7; border: 1.5px solid #F8BBD0; border-radius: 22px; overflow: hidden; transition: all 0.3s ease; box-shadow: 0 4px 14px rgba(107,63,160,0.06); display: flex; flex-direction: column; text-align: center; height: 100%;">
-            <div class="meeeku-card-media-wrapper" style="position: relative; overflow: hidden; aspect-ratio: 3/4; background: transparent; border: none; border-radius: 20px 20px 0 0; box-shadow: none;">
-              <a href="/products/vanilla-cream-eyelet-coord" style="display: block; width: 100%; height: 100%;">
-                <img src="{{ 'meeeku_prod_vanilla_cream_coord.jpg' | asset_url }}" alt="Vanilla Cream Ruffled Eyelet Co-ord Set" class="meeeku-card-img-primary" style="width: 100%; height: 100%; object-fit: cover;" width="600" height="800" loading="lazy">
-              </a>
-              <div style="position: absolute; top: 1rem; left: 1rem; z-index: 5;">
-                <span style="background: rgba(224, 242, 241, 0.95); color: #00695C; font-size: 1.1rem; font-weight: 700; padding: 0.35rem 0.85rem; border-radius: 20px; border: 1px solid #80CBC4; display: inline-block;">
-                  Pure Cotton Lounge
-                </span>
-              </div>
-            </div>
-            <div style="padding: 1.5rem 1.2rem; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;">
-              <div>
-                <span style="font-size: 1.15rem; font-weight: 700; color: #FF6097; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 0.3rem;">2-Piece Co-ord Set</span>
-                <h3 style="margin: 0 0 0.5rem; font-size: 1.65rem; font-weight: 700; color: #3D2355; line-height: 1.3;">
-                  <a href="/products/vanilla-cream-eyelet-coord" style="color: inherit; text-decoration: none;">Vanilla Cream Eyelet Set</a>
-                </h3>
-              </div>
-              <div style="display: flex; align-items: center; justify-content: center; gap: 0.8rem; width: 100%;">
-                <span style="font-size: 1.85rem; font-weight: 800; color: #6B3FA0;">₹1,299.00</span>
-                <span style="font-size: 1.35rem; color: #999; text-decoration: line-through;">₹1,699</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="meeeku-related-item">
-          <!-- 4. Forest Vrindavan Lehenga -->
-          <div class="card-wrapper meeeku-product-card" style="background: #FFFDF7; border: 1.5px solid #F8BBD0; border-radius: 22px; overflow: hidden; transition: all 0.3s ease; box-shadow: 0 4px 14px rgba(107,63,160,0.06); display: flex; flex-direction: column; text-align: center; height: 100%;">
-            <div class="meeeku-card-media-wrapper" style="position: relative; overflow: hidden; aspect-ratio: 3/4; background: transparent; border: none; border-radius: 20px 20px 0 0; box-shadow: none;">
-              <a href="/products/forest-vrindavan-green-lehenga" style="display: block; width: 100%; height: 100%;">
-                <img src="{{ 'meeeku_prod_green_lehenga.jpg' | asset_url }}" alt="Forest Vrindavan Lehenga" class="meeeku-card-img-primary" style="width: 100%; height: 100%; object-fit: cover;" width="600" height="800" loading="lazy">
-              </a>
-              <div style="position: absolute; top: 1rem; left: 1rem; z-index: 5;">
-                <span style="background: rgba(255, 240, 245, 0.95); color: #6B3FA0; font-size: 1.1rem; font-weight: 700; padding: 0.35rem 0.85rem; border-radius: 20px; border: 1px solid #F8BBD0; display: inline-block;">
-                  Festive Collection
-                </span>
-              </div>
-            </div>
-            <div style="padding: 1.5rem 1.2rem; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;">
-              <div>
-                <span style="font-size: 1.15rem; font-weight: 700; color: #FF6097; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 0.3rem;">Royal Ethnic Lehenga</span>
-                <h3 style="margin: 0 0 0.5rem; font-size: 1.65rem; font-weight: 700; color: #3D2355; line-height: 1.3;">
-                  <a href="/products/forest-vrindavan-green-lehenga" style="color: inherit; text-decoration: none;">Forest Vrindavan Lehenga</a>
-                </h3>
-              </div>
-              <div style="display: flex; align-items: center; justify-content: center; gap: 0.8rem; width: 100%;">
-                <span style="font-size: 1.85rem; font-weight: 800; color: #6B3FA0;">₹3,199.00</span>
-                <span style="font-size: 1.35rem; color: #999; text-decoration: line-through;">₹3,899</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      {% endif %}
+            {%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endfor -%}
     </div>
 
-    <button type="button" 
-            class="meeeku-scroll-arrow meeeku-scroll-arrow--right" 
+    <button type="button"
+            class="meeeku-scroll-arrow meeeku-scroll-arrow--right"
             onclick="document.getElementById('MeeekuRelatedTrack-{{ section.id }}').scrollBy({ left: 320, behavior: 'smooth' })"
             aria-label="Next products">
       ›
     </button>
   </div>
 </section>
+{%- endif -%}
+{%- endpaginate -%}
+{%- endif -%}
 
 <style>
 .meeeku-related-track {
@@ -260,16 +197,17 @@
 }
 </style>
 
+
 {% schema %}
 {
-  "name": "Related Products",
+  "name": "Related products",
   "tag": "section",
   "class": "section-related-products",
   "settings": [
     {
       "type": "text",
       "id": "badge",
-      "label": "Badge Text",
+      "label": "Small label above the heading",
       "default": "Curated Recommendations"
     },
     {
@@ -285,6 +223,12 @@
       "default": "Pair with matching organic cotton tees, festive lehengas, and everyday co-ord sets."
     },
     {
+      "type": "collection",
+      "id": "collection",
+      "label": "Collection",
+      "info": "Optional. Leave empty to show products of the same type as the current product, then other products."
+    },
+    {
       "type": "range",
       "id": "products_to_show",
       "min": 2,
@@ -296,7 +240,7 @@
   ],
   "presets": [
     {
-      "name": "Related Products"
+      "name": "Related products"
     }
   ]
 }

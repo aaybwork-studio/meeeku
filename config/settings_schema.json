@@ -953,19 +953,22 @@
       {
         "type": "text",
         "id": "category_12_name",
-        "label": "Filter button name"
+        "label": "Filter button name",
+        "default": "👖 Jeans"
       },
       {
         "type": "text",
         "id": "category_12_key",
         "label": "Link name",
-        "info": "One short word. Link to this filter with /collections/all?category=your-word"
+        "info": "One short word. Link to this filter with /collections/all?category=your-word",
+        "default": "jeans"
       },
       {
         "type": "text",
         "id": "category_12_words",
         "label": "Match words",
-        "info": "Separate with commas."
+        "info": "Separate with commas.",
+        "default": "jeans, denim"
       },
       {
         "type": "text",
@@ -987,19 +990,19 @@
         "type": "color",
         "id": "category_12_bg",
         "label": "Background colour",
-        "default": "#FFF0F5"
+        "default": "#E3F2FD"
       },
       {
         "type": "color",
         "id": "category_12_color",
         "label": "Text colour",
-        "default": "#6B3FA0"
+        "default": "#1565C0"
       },
       {
         "type": "color",
         "id": "category_12_border",
         "label": "Border colour",
-        "default": "#F8BBD0"
+        "default": "#90CAF9"
       },
       {
         "type": "header",
