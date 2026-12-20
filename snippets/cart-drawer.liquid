@@ -299,7 +299,8 @@
       t.minOrder = toCents(t.promo.minOrder);
       if (t.minOrder > 0 && subtotal < t.minOrder) {
         t.needMore = t.minOrder - subtotal;
-      } else if (pct > 0 && subtotal > 0) {
+      } else if (pct > 0 && subtotal > 0 && t.pendingCode.toUpperCase() !== t.promo.code.toUpperCase()) {
+        // Never preview a discount Shopify has already said does not apply to this bag.
         t.discount = Math.round(subtotal * pct / 100);
         t.discountCode = t.promo.code;
         t.discountPercent = pct;
@@ -636,7 +637,7 @@
           });
         }
         if (pending && !(cart.total_discount > 0)) {
-          showMeeekuToast('🎉 Code ' + canonical + ' saved! It will apply once your order qualifies.', 3800);
+          showMeeekuToast('Code ' + canonical + ' saved, but nothing in your bag qualifies for it yet.', 3800);
         } else {
           showMeeekuToast('🎉 Code ' + canonical + ' applied! Discount active for checkout.');
         }
@@ -696,7 +697,7 @@
         var btnEl = cardEl.querySelector('.meeeku-cart-discount-btn');
         var on = !!upperActive && cardUpper === upperActive;
         cardEl.classList.toggle('applied', on);
-        if (btnEl) btnEl.textContent = on ? 'Applied ✓' : 'Apply';
+        if (btnEl) btnEl.textContent = on ? (t.discount > 0 || !t.pendingCode ? 'Applied ✓' : 'Saved') : 'Apply';
       });
 
       var promoMeta = code ? cfg.getPromoByCode(code) : null;
@@ -710,7 +711,7 @@
         } else if (t.needMore > 0) {
           statusHtml = '🎉 Code ' + codeHtml + ' saved! Add ' + esc(money(t.needMore)) + ' more to unlock ' + esc(badge || 'the discount') + ' (Min. ' + esc(money(t.minOrder)) + ').';
         } else if (t.pendingCode) {
-          statusHtml = '🎉 Code ' + codeHtml + ' saved! It will apply once your order qualifies.';
+          statusHtml = 'Code ' + codeHtml + ' saved, but nothing in your bag qualifies for it yet.';
         } else {
           statusHtml = '🎉 Code ' + codeHtml + ' applied! Added at checkout.';
         }

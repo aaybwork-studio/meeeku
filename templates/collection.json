@@ -72,7 +72,7 @@
         "sort_price_low_label": "Price: Low to High",
         "sort_price_high_label": "Price: High to Low",
         "sort_newest_label": "Newest Arrivals",
-        "show_promo_reminder": true
+        "show_promo_reminder": false
       }
     }
   },
