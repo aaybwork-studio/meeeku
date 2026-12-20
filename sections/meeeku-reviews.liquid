@@ -1,20 +1,39 @@
 {% comment %}
   Customer reviews, typed in the theme editor (one block per review). Shown as slowly drifting rows.
-  Add only real reviews. Fewer than six are repeated so the rows stay full.
+  Add only real reviews. Six or more scroll gently; twelve or more use two rows on desktop. Reviews are never shown twice in view.
 {% endcomment %}
 {%- assign st = section.settings -%}
 {%- if section.blocks.size > 0 or request.design_mode -%}
-{%- capture cards -%}
-  {%- for block in section.blocks -%}
-    {%- liquid
-      assign bs = block.settings
+{%- liquid
+  assign count = section.blocks.size
+  assign two_rows = false
+  if count >= 12
+    assign two_rows = true
+  endif
+  assign moving = false
+  if st.auto_scroll and count >= 6
+    assign moving = true
+  endif
+-%}
+{%- capture cards_a -%}{%- endcapture -%}
+{%- capture cards_b -%}{%- endcapture -%}
+{%- for block in section.blocks -%}
+  {%- liquid
+    assign bs = block.settings
+    assign tenths = 0
+    if bs.rating != blank and bs.rating != 'text'
+      assign tenths = bs.rating | times: 10 | round
+    else
       assign no_stars = bs.stars | remove: '⭐' | remove: '★'
-      assign star_count = bs.stars.size | minus: no_stars.size
-      if star_count > 5
-        assign star_count = 5
-      endif
-      assign initial = bs.author_name | strip | slice: 0 | upcase
-    -%}
+      assign tenths = bs.stars.size | minus: no_stars.size | times: 10
+    endif
+    if tenths > 50
+      assign tenths = 50
+    endif
+    assign stars_label = tenths | divided_by: 10.0
+    assign initial = bs.author_name | strip | slice: 0 | upcase
+  -%}
+  {%- capture card -%}
     <li class="mk-rv__card" {{ block.shopify_attributes }}>
       <div class="mk-rv__top">
         {%- if initial != blank -%}<span class="mk-rv__avatar mk-round" aria-hidden="true">{{ initial }}</span>{%- endif -%}
@@ -23,39 +42,48 @@
           {%- if bs.author_location != blank -%}<span>{{ bs.author_location | escape }}</span>{%- endif -%}
         </div>
       </div>
-      {%- if star_count > 0 -%}
-        <p class="mk-rv__stars" role="img" aria-label="{{ star_count }} out of 5 stars">
-          {%- for i in (1..5) -%}{%- assign c = '' -%}{%- if i > star_count -%}{%- assign c = 'is-empty' -%}{%- endif -%}{%- render 'mk-icon', name: 'star', size: 16, class: c -%}{%- endfor -%}
+      {%- if tenths > 0 -%}
+        <p class="mk-rv__stars" role="img" aria-label="{{ stars_label | remove: '.0' }} out of 5 stars">
+          {%- for i in (1..5) -%}
+            {%- assign full_at = i | times: 10 -%}
+            {%- assign half_at = full_at | minus: 5 -%}
+            {%- if tenths >= full_at -%}
+              {%- render 'mk-icon', name: 'star', size: 16 -%}
+            {%- elsif tenths >= half_at -%}
+              <span class="mk-rv__half">{%- render 'mk-icon', name: 'star', size: 16, class: 'is-empty' -%}{%- render 'mk-icon', name: 'star', size: 16, class: 'mk-rv__half-fill' -%}</span>
+            {%- else -%}
+              {%- render 'mk-icon', name: 'star', size: 16, class: 'is-empty' -%}
+            {%- endif -%}
+          {%- endfor -%}
         </p>
-      {%- elsif bs.stars != blank -%}<p class="mk-rv__stars">{{ bs.stars | escape }}</p>{%- endif -%}
+      {%- endif -%}
       {%- if bs.review_text != blank -%}<blockquote class="mk-rv__quote">&ldquo;{{ bs.review_text | escape }}&rdquo;</blockquote>{%- endif -%}
       {%- if bs.product != blank -%}<p class="mk-rv__product">{% render 'mk-icon', name: 'bag', size: 16 %}{{ bs.product | escape }}</p>{%- endif -%}
     </li>
-  {%- endfor -%}
-{%- endcapture -%}
-{%- liquid
-  assign reps = 1
-  if section.blocks.size > 0
-    assign reps = 6 | divided_by: section.blocks.size
-    if reps < 1
-      assign reps = 1
-    endif
-  endif
-  assign hidden_cards = cards | replace: '<li class="mk-rv__card"', '<li aria-hidden="true" class="mk-rv__card"' | replace: 'data-shopify-editor-block', 'data-x'
--%}
-<div class="mk-section mk-section--wash mk-scallop-top mk-rv{% if st.auto_scroll %} is-auto{% endif %}" id="MeeekuReviews-{{ section.id }}">
+  {%- endcapture -%}
+  {%- assign is_b = forloop.index0 | modulo: 2 -%}
+  {%- if two_rows and is_b == 1 -%}
+    {%- assign cards_b = cards_b | append: card -%}
+  {%- else -%}
+    {%- assign cards_a = cards_a | append: card -%}
+  {%- endif -%}
+{%- endfor -%}
+<div class="mk-section mk-section--wash mk-scallop-top mk-rv{% if moving %} is-auto{% endif %}{% if two_rows %} has-two{% endif %}" id="MeeekuReviews-{{ section.id }}">
   <div class="page-width">
     <div class="mk-head">{%- render 'mk-section-head', label: st.badge, title: st.title, text: st.subtitle -%}</div>
-    {%- if section.blocks.size == 0 -%}<p class="mk-note">Add a review to get started.</p>{%- endif -%}
+    {%- if count == 0 -%}<p class="mk-note">Add a review to get started.</p>{%- endif -%}
   </div>
-  {%- if section.blocks.size > 0 -%}
+  {%- if count > 0 -%}
   <div class="mk-rv__rows">
     {%- for row in (1..2) -%}
+      {%- if row == 2 and two_rows == false -%}{%- break -%}{%- endif -%}
+      {%- if row == 1 -%}{%- assign row_cards = cards_a -%}{%- else -%}{%- assign row_cards = cards_b -%}{%- endif -%}
       <div class="mk-rv__row mk-rv__row--{{ row }}">
         <ul class="mk-rv__track" role="list">
-          {%- if row == 1 -%}{{ cards }}{%- else -%}{{ hidden_cards }}{%- endif -%}
-          {%- for i in (2..reps) -%}{{ hidden_cards }}{%- endfor -%}
-          {%- for i in (1..reps) -%}<span class="mk-rv__copy" aria-hidden="true">{{ hidden_cards }}</span>{%- endfor -%}
+          {{ row_cards }}
+          {%- if moving -%}
+            <span class="mk-rv__copy" aria-hidden="true">{{ row_cards | replace: '<li class="mk-rv__card"', '<li inert class="mk-rv__card"' | replace: 'data-shopify-editor-block', 'data-x' }}</span>
+          {%- endif -%}
         </ul>
       </div>
     {%- endfor -%}
@@ -67,7 +95,11 @@
 .mk-rv { margin-top: calc(var(--mk-gap-section) / 2); padding-block: calc(var(--mk-gap-section) * .8 + 12px) calc(var(--mk-gap-section) * .8); overflow: hidden; }
 .mk-rv__row { overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; padding: 0 1.5rem; }
 .mk-rv__row::-webkit-scrollbar { display: none; }
-.mk-rv__row--2 { display: none; }
+.mk-rv:not(.is-auto) .mk-rv__row { padding-inline: max(1.5rem, calc((100vw - var(--page-width, 120rem)) / 2 + 5rem)); scroll-padding-inline: max(1.5rem, calc((100vw - var(--page-width, 120rem)) / 2 + 5rem)); }
+@media screen and (max-width: 749px) { .mk-rv:not(.is-auto) .mk-rv__row { padding-inline: 1.5rem; } }
+.mk-rv__row--2 { margin-top: 1.6rem; }
+.mk-rv__half { position: relative; display: inline-flex; }
+.mk-rv__half .mk-rv__half-fill { position: absolute; inset: 0; clip-path: inset(0 50% 0 0); }
 .mk-rv__track { display: flex; width: max-content; gap: 1.6rem; margin: 0; padding: 0.4rem 0; list-style: none; }
 .mk-rv__copy { display: none; }
 .mk-rv__card { display: flex; flex-direction: column; gap: 1rem; width: 30rem; padding: 2rem; border: 1.5px solid var(--mk-line); border-radius: var(--mk-radius); background: #fff; scroll-snap-align: start; }
@@ -88,7 +120,6 @@
   .mk-rv.is-auto .mk-rv__row--2 .mk-rv__track { animation-direction: reverse; animation-duration: 85s; }
   .mk-rv.is-auto .mk-rv__rows:hover .mk-rv__track, .mk-rv.is-auto .mk-rv__rows:active .mk-rv__track, .mk-rv.is-auto .mk-rv__rows:focus-within .mk-rv__track { animation-play-state: paused; }
   @keyframes mk-rv-drift { to { transform: translateX(-50%); } }
-  @media screen and (min-width: 990px) { .mk-rv.is-auto .mk-rv__row--2 { display: block; margin-top: 1.6rem; } }
 }
 </style>
 
@@ -130,11 +161,25 @@
       "name": "Customer Review",
       "settings": [
         {
+          "type": "select",
+          "id": "rating",
+          "label": "Rating",
+          "options": [
+            { "value": "text", "label": "Use star text below" },
+            { "value": "5", "label": "5 stars" },
+            { "value": "4.5", "label": "4.5 stars" },
+            { "value": "4", "label": "4 stars" },
+            { "value": "3.5", "label": "3.5 stars" },
+            { "value": "3", "label": "3 stars" }
+          ],
+          "default": "text"
+        },
+        {
           "type": "text",
           "id": "stars",
           "label": "Star Rating",
           "default": "⭐⭐⭐⭐⭐",
-          "info": "Type one ⭐ for each star, up to five."
+          "info": "Used only when Rating is set to \"Use star text below\". Type one ⭐ for each star."
         },
         {
           "type": "textarea",
