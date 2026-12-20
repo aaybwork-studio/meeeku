@@ -1,0 +1,176 @@
+{% comment %}
+  Product card for the catalog grid (sections/main-collection-product-grid.liquid).
+  Styles: assets/mk-catalog.css. Behaviour: assets/mk-catalog.js.
+  Title, price, photos, sizes and stock always come from Shopify.
+
+  Accepts:
+  - product: {Object} Required.
+  - keys: {String} Category link names this product belongs to, separated by single spaces.
+  - rank: {Number} Position in the collection.
+  - eager: {Boolean} Load the photo straight away (first row).
+  - first: {Boolean} First card on the page.
+  - quick_view_label, add_label, sold_out_label, from_label, sale_text, close_label: {String}
+  - show_promo: {Boolean} Show the discount code reminder.
+{% endcomment %}
+
+{%- liquid
+  assign first_img = product.featured_media.preview_image | default: product.featured_image
+  assign second_img = product.images[1] | default: first_img
+
+  assign size_index = 0
+  for option_name in product.options
+    assign option_down = option_name | downcase
+    if option_down contains 'size' or option_down contains 'age'
+      assign size_index = forloop.index0
+      break
+    endif
+  endfor
+
+  assign default_only = false
+  if product.variants.size == 1 and product.variants.first.title == 'Default Title'
+    assign default_only = true
+  endif
+
+  assign sizes = ''
+  assign open_sizes = '|'
+  assign seen = '|'
+  assign on_sale = false
+  assign was_price = 0
+  for variant in product.variants
+    assign size_name = variant.options[size_index] | strip
+    assign needle = '|' | append: size_name | append: '|'
+    unless seen contains needle
+      assign seen = seen | append: size_name | append: '|'
+    endunless
+    if variant.available
+      assign open_sizes = open_sizes | append: size_name | append: '|'
+    endif
+    if variant.compare_at_price > variant.price
+      assign on_sale = true
+      if variant.price == product.price and was_price == 0
+        assign was_price = variant.compare_at_price
+      endif
+    endif
+  endfor
+  assign size_list = seen | split: '|'
+-%}
+
+{%- capture variant_json -%}
+  [{%- for variant in product.variants -%}[{{ variant.id }},{{ variant.title | json }},{% if variant.available %}1{% else %}0{% endif %}]{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%}]
+{%- endcapture -%}
+
+<li
+  class="mk-cat-item"
+  data-mk-item
+  data-handle="{{ product.handle }}"
+  data-title="{{ product.title | escape }}"
+  data-url="{{ product.url }}"
+  data-keys="{{ keys }}"
+  data-price="{{ product.price }}"
+  data-date="{{ product.published_at | date: '%s' }}"
+  data-rank="{{ rank }}"
+  data-sale="{% if on_sale %}1{% else %}0{% endif %}"
+  data-options="{{ product.options.size }}"
+  data-variants="{{ variant_json | strip | escape }}"
+>
+  <div class="mk-cat-card{% unless product.available %} is-sold-out{% endunless %}">
+    <div class="mk-cat-card__media">
+      <a href="{{ product.url }}" class="mk-cat-card__photo" tabindex="-1" aria-hidden="true">
+        {%- if first_img -%}
+          <img
+            src="{{ first_img | image_url: width: 600 }}"
+            srcset="{{ first_img | image_url: width: 240 }} 240w, {{ first_img | image_url: width: 360 }} 360w, {{ first_img | image_url: width: 480 }} 480w, {{ first_img | image_url: width: 600 }} 600w, {{ first_img | image_url: width: 900 }} 900w"
+            sizes="(min-width: 1200px) 290px, (min-width: 990px) 24vw, (min-width: 750px) 31vw, 46vw"
+            alt=""
+            width="600"
+            height="750"
+            class="mk-cat-card__img"
+            {% if eager %}loading="eager"{% else %}loading="lazy"{% endif %}
+            {% if first %}fetchpriority="high"{% endif %}
+          >
+        {%- endif -%}
+        {%- if second_img and second_img != first_img -%}
+          <img
+            src="{{ second_img | image_url: width: 600 }}"
+            alt=""
+            width="600"
+            height="750"
+            class="mk-cat-card__img mk-cat-card__img--second"
+            loading="lazy"
+          >
+        {%- endif -%}
+      </a>
+      {%- if product.available == false and sold_out_label != blank -%}
+        <span class="mk-cat-flag mk-cat-flag--out">{{ sold_out_label | escape }}</span>
+      {%- elsif was_price > 0 and sale_text != blank -%}
+        {%- assign percent = was_price | minus: product.price | times: 100 | divided_by: was_price -%}
+        {%- if percent > 0 -%}
+          <span class="mk-cat-flag">{{ sale_text | replace: '[percent]', percent | escape }}</span>
+        {%- endif -%}
+      {%- endif -%}
+    </div>
+
+    <div class="mk-cat-card__body">
+      <div class="mk-cat-card__badge">
+        {%- render 'meeeku-product-categories', product: product, mode: 'badge' -%}
+      </div>
+      <h3 class="mk-cat-card__title">
+        <a href="{{ product.url }}">{{ product.title | escape }}</a>
+      </h3>
+      <p class="mk-cat-price" data-mk-card-price>
+        {%- if product.price_varies and from_label != blank %}<span class="mk-cat-price__from">{{ from_label | escape }}</span>{% endif %}
+        <span class="mk-cat-price__now">{{ product.price | money }}</span>
+        {%- if was_price > 0 %}
+          <s class="mk-cat-price__was"><span class="visually-hidden">{{ 'products.product.price.regular_price' | t }} </span>{{ was_price | money }}</s>
+        {%- endif -%}
+      </p>
+
+      {%- unless default_only or size_list.size == 0 -%}
+        {%- assign shown = 0 -%}
+        {%- assign extra = 0 -%}
+        <ul class="mk-cat-sizes" role="list" aria-label="{{ product.options[size_index] | strip | escape }}">
+          {%- for size_name in size_list -%}
+            {%- if size_name == blank -%}{%- continue -%}{%- endif -%}
+            {%- if shown >= 4 -%}
+              {%- assign extra = extra | plus: 1 -%}
+              {%- continue -%}
+            {%- endif -%}
+            {%- assign shown = shown | plus: 1 -%}
+            {%- assign needle = '|' | append: size_name | append: '|' -%}
+            {%- assign short = size_name | replace: ' months', 'M' | replace: ' month', 'M' | replace: 'months', 'M' | replace: ' years', 'Y' | replace: ' year', 'Y' | replace: 'years', 'Y' -%}
+            {%- if short.size < 7 -%}{%- assign short = short | upcase -%}{%- endif -%}
+            {%- if open_sizes contains needle -%}
+              <li>{{ short | escape }}</li>
+            {%- else -%}
+              <li class="is-out"><s>{{ short | escape }}</s><span class="visually-hidden"> {{ 'products.product.sold_out' | t }}</span></li>
+            {%- endif -%}
+          {%- endfor -%}
+          {%- if extra > 0 -%}<li class="is-more">+{{ extra }}</li>{%- endif -%}
+        </ul>
+      {%- endunless -%}
+
+      {%- if show_promo and settings.promo_1_enabled and settings.promo_1_code != blank -%}
+        <p class="mk-cat-card__promo">
+          {%- if settings.promo_1_card_badge != blank %}{{ settings.promo_1_card_badge | strip | escape }} with {% endif %}{{ settings.promo_1_code | strip | escape -}}
+        </p>
+      {%- endif -%}
+
+      <div class="mk-cat-card__actions">
+        {%- if quick_view_label != blank -%}
+          <button type="button" class="mk-cat-btn mk-cat-btn--ghost mk-cat-card__view" data-mk-view aria-haspopup="dialog" aria-label="{{ quick_view_label | escape }}: {{ product.title | escape }}">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="mk-cat-card__view-text">{{ quick_view_label | escape }}</span>
+          </button>
+        {%- endif -%}
+        {%- if product.available -%}
+          <button type="button" class="mk-cat-btn mk-cat-btn--solid mk-cat-card__add" data-mk-add{% if product.variants.size > 1 %} aria-haspopup="true"{% endif %} aria-label="{{ add_label | strip_html | escape }}: {{ product.title | escape }}">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span data-mk-add-text>{{ add_label | escape }}</span>
+          </button>
+        {%- elsif sold_out_label != blank -%}
+          <button type="button" class="mk-cat-btn mk-cat-card__add" disabled>{{ sold_out_label | escape }}</button>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</li>

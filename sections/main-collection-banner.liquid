@@ -1,40 +1,36 @@
-{% comment %} Simple Clean Catalog Heading Banner {% endcomment %}
+{% comment %} Compact catalog heading: title, live product count, optional description. {% endcomment %}
 
-<div class="page-width meeeku-catalog-banner">
-  <h1 class="meeeku-catalog-heading">
-    {%- if collection.handle == 'all' or collection.title == 'Products' -%}
-      Catalog
-    {%- else -%}
-      {{ collection.title | escape }}
+{{ 'mk-catalog.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign heading = collection.title
+  if collection.handle == 'all' or collection.title == 'Products'
+    assign heading = section.settings.all_products_heading
+    if heading == blank
+      assign heading = collection.title
+    endif
+  endif
+-%}
+
+<div class="mk-cat-head">
+  <div class="page-width mk-cat-head__inner">
+    <div class="mk-cat-head__row">
+      <h1 class="mk-cat-head__title">{{ heading | escape }}</h1>
+      {%- if section.settings.show_count and section.settings.count_text != blank -%}
+        {%- assign count_template = section.settings.count_text -%}
+        {%- if collection.products_count == 1 and section.settings.count_text_one != blank -%}
+          {%- assign count_template = section.settings.count_text_one -%}
+        {%- endif -%}
+        <p class="mk-cat-head__count" data-mk-live-count data-many="{{ section.settings.count_text | escape }}" data-one="{{ section.settings.count_text_one | default: section.settings.count_text | escape }}">
+          {{- count_template | replace: '[count]', collection.products_count | escape -}}
+        </p>
+      {%- endif -%}
+    </div>
+    {%- if section.settings.show_collection_description and collection.description != blank -%}
+      <div class="mk-cat-head__text rte">{{ collection.description }}</div>
     {%- endif -%}
-  </h1>
-  {%- if section.settings.show_collection_description and collection.description != blank -%}
-    <div class="meeeku-catalog-subtext">{{ collection.description }}</div>
-  {%- endif -%}
+  </div>
 </div>
-
-<style>
-.meeeku-catalog-banner {
-  text-align: center;
-  padding-top: 3.5rem;
-  padding-bottom: 1rem;
-}
-
-.meeeku-catalog-heading {
-  font-size: clamp(2.8rem, 4vw, 3.8rem);
-  font-weight: 800;
-  color: #3D2355;
-  margin: 0;
-  line-height: 1.2;
-  letter-spacing: -0.5px;
-}
-
-.meeeku-catalog-subtext {
-  font-size: 1.5rem;
-  color: #6B3FA0;
-  margin-top: 0.8rem;
-}
-</style>
 
 {% schema %}
 {
@@ -46,6 +42,32 @@
       "id": "show_collection_description",
       "default": true,
       "label": "t:sections.main-collection-banner.settings.show_collection_description.label"
+    },
+    {
+      "type": "text",
+      "id": "all_products_heading",
+      "label": "Title on the all products page",
+      "info": "Other collections show their own name.",
+      "default": "Catalog"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_count",
+      "label": "Show number of products",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "count_text",
+      "label": "Number of products text",
+      "info": "[count] is replaced by the number.",
+      "default": "[count] items"
+    },
+    {
+      "type": "text",
+      "id": "count_text_one",
+      "label": "Text when there is one product",
+      "default": "[count] item"
     }
   ]
 }

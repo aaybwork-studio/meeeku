@@ -1,307 +1,767 @@
 {% comment %}
-  Meeeku customer support and contact hub. All wording is editable in the theme editor:
-  section settings (header, card, form), "Contact detail" blocks and "Accordion" blocks (wash care, size guide, FAQ...).
+  Meeeku contact page: a postcard form, swing tags for the contact details, a garment care label and a tailor's tape size guide.
+  All wording is editable in the theme editor: section settings (header, postcard, form),
+  "Contact detail" blocks and "Accordion" blocks (wash care, size guide, FAQ...).
 {% endcomment %}
 
 {%- capture newline %}
 {% endcapture -%}
 {%- assign contact_logo = section.settings.logo | default: settings.logo -%}
+{%- assign uid = section.id -%}
+{%- assign tag_count = section.blocks | where: 'type', 'contact_item' | size -%}
+{%- assign note_count = section.blocks | where: 'type', 'accordion' | size -%}
 
-<div class="page-width meeeku-contact-hub" style="padding-top: 2rem; padding-bottom: 5rem;">
-  
-  <!-- Header Banner (100% Centered with Page!) -->
-  {%- if section.settings.badge != blank or section.settings.heading != blank or section.settings.subtitle != blank -%}
-    <div style="text-align: center !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; width: 100% !important; margin: 0 auto 3.5rem !important;">
-      {%- if section.settings.badge != blank -%}
-        <span class="meeeku-badge meeeku-badge--ethnic" style="margin-bottom: 1rem; display: inline-block;">{{ section.settings.badge | escape }}</span>
-      {%- endif -%}
-      {%- if section.settings.heading != blank -%}
-        <h1 style="color: #3D2355; font-size: 3.4rem; font-weight: 800; margin: 0 0 1rem 0; text-align: center !important;">{{ section.settings.heading | escape }}</h1>
-      {%- endif -%}
-      {%- if section.settings.subtitle != blank -%}
-        <p style="color: #6B3FA0; font-size: 1.6rem; max-width: 650px; margin: 0 auto; text-align: center !important; line-height: 1.5;">{{ section.settings.subtitle | escape }}</p>
-      {%- endif -%}
-    </div>
-  {%- endif -%}
+<div class="mk-contact" id="MkContact-{{ uid }}" data-mk-contact>
+  <script>document.currentScript.parentElement.classList.add('mk-contact--js');</script>
 
-  <div class="meeeku-contact-grid">
-    
-    <!-- Left Column: Customer Care Info Card & accordions -->
-    <div class="meeeku-contact-left-col">
-      <div class="meeeku-contact-info-card">
-        <div class="text-center" style="margin-bottom: 2rem; text-align: center !important;">
-          {%- if contact_logo != blank -%}
-            <img src="{{ contact_logo | image_url: width: 300 }}" alt="{{ contact_logo.alt | default: shop.name | escape }}" width="120" height="45" style="max-height: 50px; width: auto; margin: 0 auto 1rem auto; display: block;">
-          {%- else -%}
-            <img src="{{ 'logo.png' | asset_url }}" alt="{{ shop.name | escape }}" width="120" height="45" style="max-height: 50px; width: auto; margin: 0 auto 1rem auto; display: block;">
+  <div class="mk-contact-desk">
+    <div class="page-width">
+      <header class="mk-contact-head">
+        <div class="mk-contact-head__text">
+          {%- if section.settings.badge != blank -%}
+            <p class="mk-contact-badge">{{ section.settings.badge | escape }}</p>
           {%- endif -%}
-          {%- if section.settings.card_title != blank -%}
-            <h3 style="color: #3D2355; font-size: 2.2rem; font-weight: 700; margin: 0; text-align: center !important;">{{ section.settings.card_title | escape }}</h3>
+          {%- if section.settings.heading != blank -%}
+            <h1 class="mk-contact-title">{{ section.settings.heading | escape }}</h1>
+          {%- elsif page.title != blank -%}
+            <h1 class="visually-hidden">{{ page.title | escape }}</h1>
           {%- endif -%}
-          {%- if section.settings.card_subtitle != blank -%}
-            <p style="text-align: center; color: #8E24AA; font-size: 1.3rem; margin: 0.4rem 0 0; font-weight: 600;">{{ section.settings.card_subtitle | escape }}</p>
+          {%- if section.settings.subtitle != blank -%}
+            <p class="mk-contact-sub">{{ section.settings.subtitle | escape }}</p>
+          {%- endif -%}
+          {%- if section.settings.show_page_content and page.content != blank -%}
+            <div class="mk-contact-page rte">{{ page.content }}</div>
           {%- endif -%}
         </div>
+        <svg class="mk-contact-flight" viewBox="0 0 420 190" fill="none" aria-hidden="true" focusable="false">
+          <path d="M4 150C70 176 138 170 168 128c24-34-2-70-32-58-32 13-18 66 32 72 62 8 112-30 158-76" stroke="#6B3FA0" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 10"/>
+          <path d="M412 14 334 46l26 14 12 30z" fill="#FFFDF7"/>
+          <path d="M412 14 360 60l-2 28 14 2z" fill="#F8BBD0"/>
+          <path d="M412 14 334 46l26 14 12 30zM412 14l-52 46-2 28 9-13" stroke="#3D2355" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+      </header>
 
-        <div class="meeeku-contact-details">
-          {%- for block in section.blocks -%}
-            {%- if block.type == 'contact_item' -%}
-              <div class="meeeku-contact-item" {{ block.shopify_attributes }}>
-                {%- if block.settings.icon != blank -%}<span class="meeeku-contact-icon">{{ block.settings.icon | escape }}</span>{%- endif -%}
+      <div class="mk-contact-card">
+        <div class="mk-contact-card__paper">
+          {% form 'contact', id: 'ContactForm', class: 'mk-contact-form' %}
+            {%- if form.posted_successfully? and section.settings.success_text != blank -%}
+              <div class="mk-contact-status mk-contact-status--ok" role="status" tabindex="-1" data-mk-status="ok">
+                <span class="mk-contact-status__seal" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <p>{{ section.settings.success_text | escape }}</p>
+              </div>
+            {%- endif -%}
+            {%- if form.errors -%}
+              <div class="mk-contact-status mk-contact-status--error" role="alert" tabindex="-1" data-mk-status="error">
+                <span class="mk-contact-status__seal" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" focusable="false"><path d="M12 5v8M12 18.5v.01" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
+                </span>
                 <div>
-                  {%- if block.settings.title != blank -%}<strong>{{ block.settings.title | escape }}</strong>{%- endif -%}
-                  {%- if block.settings.text != blank -%}
-                    {%- if block.settings.link != blank -%}
-                      <p><a href="{{ block.settings.link }}" style="color: #6B3FA0; text-decoration: none; font-weight: 600;">{{ block.settings.text | escape }}</a></p>
-                    {%- else -%}
-                      <p style="color: #555; line-height: 1.5;">{{ block.settings.text | escape }}</p>
-                    {%- endif -%}
-                  {%- endif -%}
+                  {%- if section.settings.error_heading != blank -%}<p>{{ section.settings.error_heading | escape }}</p>{%- endif -%}
+                  {{ form.errors | default_errors }}
                 </div>
               </div>
             {%- endif -%}
-          {%- endfor -%}
-        </div>
-      </div>
 
-      <!-- Accordions (wash care, size guide, FAQ...) -->
-      {%- for block in section.blocks -%}
-        {%- if block.type == 'accordion' -%}
-          {%- assign has_table = false -%}
-          {%- assign table_head = block.settings.table_columns | strip -%}
-          {%- if table_head != blank -%}{%- assign has_table = true -%}{%- endif -%}
-          <div class="meeeku-accordion-container" style="margin-top: 1.5rem; border: 2px solid #F8BBD0; border-radius: 24px; background: #FFFDF7; overflow: hidden;" {{ block.shopify_attributes }}>
-            <button type="button" class="meeeku-accordion-trigger" onclick="toggleMeeekuAccordion(this)" aria-expanded="false" style="width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 1.4rem 2rem; background: transparent; border: none; font-size: 1.6rem; font-weight: 700; color: #3D2355; cursor: pointer; text-align: left;">
-              <span>{{ block.settings.heading | escape }}</span>
-              <span class="meeeku-accordion-arrow" style="transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1); color: #FF6097; font-size: 1.2rem;">▼</span>
-            </button>
-
-            <div class="meeeku-accordion-panel" style="max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.45s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease, padding 0.35s ease; padding: 0 2rem; border-top: 1px solid transparent;">
-              <div class="meeeku-accordion-body{% if has_table %} meeeku-accordion-body--table{% endif %}" style="font-size: {% if has_table %}1.35rem{% else %}1.45rem{% endif %}; color: #555; line-height: 1.6; padding-bottom: 1.5rem;">
-                {%- if block.settings.intro != blank -%}
-                  {{ block.settings.intro }}
-                {%- endif -%}
-
-                {%- if has_table -%}
-                  {%- assign columns = table_head | split: '|' -%}
-                  {%- assign rows = block.settings.table_rows | split: newline -%}
-                  <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 1.3rem;">
-                    <thead>
-                      <tr style="background: #FFF0F5; color: #3D2355; font-weight: 700;">
-                        {%- for column in columns -%}
-                          {%- if forloop.first -%}
-                            {%- assign th_radius = 'border-radius: 10px 0 0 10px;' -%}
-                          {%- elsif forloop.last -%}
-                            {%- assign th_radius = 'border-radius: 0 10px 10px 0;' -%}
-                          {%- else -%}
-                            {%- assign th_radius = '' -%}
-                          {%- endif -%}
-                          <th style="padding: 0.8rem; {{ th_radius }}">{{ column | strip | escape }}</th>
-                        {%- endfor -%}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {%- for row in rows -%}
-                        {%- assign row_clean = row | strip -%}
-                        {%- if row_clean != blank -%}
-                          {%- assign cells = row_clean | split: '|' -%}
-                          <tr style="{% unless forloop.last %}border-bottom: 1px solid #F8BBD0;{% endunless %}">
-                            {%- for cell in cells -%}
-                              {%- if forloop.first -%}
-                                <td style="padding: 0.8rem; font-weight: 700; color: #6B3FA0;">{{ cell | strip | escape }}</td>
-                              {%- else -%}
-                                <td style="padding: 0.8rem;">{{ cell | strip | escape }}</td>
-                              {%- endif -%}
-                            {%- endfor -%}
-                          </tr>
-                        {%- endif -%}
-                      {%- endfor -%}
-                    </tbody>
-                  </table>
+            <div class="mk-contact-grid">
+              <div class="mk-contact-write">
+                {%- if section.settings.form_heading != blank -%}
+                  <h2 class="mk-contact-h2">{{ section.settings.form_heading | escape }}</h2>
                 {%- endif -%}
               </div>
+
+              <div class="mk-contact-to">
+                <div class="mk-contact-to__lines">
+                  {%- if section.settings.to_label != blank -%}<span class="mk-contact-hand">{{ section.settings.to_label | escape }}</span>{%- endif -%}
+                  {%- if section.settings.card_title != blank -%}<p class="mk-contact-to__name">{{ section.settings.card_title | escape }}</p>{%- endif -%}
+                  {%- if section.settings.card_subtitle != blank -%}<p class="mk-contact-to__sub">{{ section.settings.card_subtitle | escape }}</p>{%- endif -%}
+                </div>
+                <div class="mk-contact-post">
+                  <div class="mk-contact-stamp">
+                    <div class="mk-contact-stamp__paper">
+                      <div class="mk-contact-stamp__art">
+                        {%- if contact_logo != blank -%}
+                          <img src="{{ contact_logo | image_url: width: 300 }}" alt="{{ contact_logo.alt | default: shop.name | escape }}" width="100" height="{{ 100 | divided_by: contact_logo.aspect_ratio | round }}">
+                        {%- else -%}
+                          <img src="{{ 'logo.png' | asset_url }}" alt="{{ shop.name | escape }}" width="100" height="96">
+                        {%- endif -%}
+                      </div>
+                    </div>
+                  </div>
+                  <svg class="mk-contact-postmark" viewBox="0 0 210 110" fill="none" aria-hidden="true" focusable="false">
+                    <g stroke="#6B3FA0" stroke-width="2.2" stroke-linecap="round">
+                      <circle cx="55" cy="55" r="50"/>
+                      <circle cx="55" cy="55" r="31" stroke-width="1.6"/>
+                      <path d="M108 32c9-7 17-7 26 0s17 7 26 0 17-7 26 0 13 6 20 2M110 48c9-7 17-7 26 0s17 7 26 0 17-7 26 0 11 5 18 2M110 64c9-7 17-7 26 0s17 7 26 0 17-7 26 0 11 5 18 2M108 80c9-7 17-7 26 0s17 7 26 0 17-7 26 0 13 6 20 2"/>
+                    </g>
+                    <path d="M55 70c-12-8-17-14-17-20 0-5 4-8 8-8 4 0 7 2 9 6 2-4 5-6 9-6 4 0 8 3 8 8 0 6-5 12-17 20z" fill="#6B3FA0"/>
+                    {%- if section.settings.postmark_text != blank -%}
+                      <path id="MkPostmark-{{ uid }}" d="M55 92.5a37.5 37.5 0 1 1 .1 0"/>
+                      <text fill="#6B3FA0" font-size="11.5" font-weight="700" letter-spacing="1.2"><textPath href="#MkPostmark-{{ uid }}" startOffset="50%" text-anchor="middle">{{ section.settings.postmark_text | upcase | escape }}</textPath></text>
+                    {%- endif -%}
+                  </svg>
+                </div>
+              </div>
+
+              <div class="mk-contact-field mk-contact-field--message">
+                <label for="ContactForm-body">{{ section.settings.message_label | escape }}</label>
+                <textarea
+                  rows="6"
+                  id="ContactForm-body"
+                  name="contact[Comment]"
+                  placeholder="{{ section.settings.message_placeholder | escape }}"
+                  required
+                >
+{{ form.body | escape }}</textarea>
+              </div>
+
+              <div class="mk-contact-from">
+                {%- if section.settings.from_label != blank -%}<span class="mk-contact-hand">{{ section.settings.from_label | escape }}</span>{%- endif -%}
+
+                <div class="mk-contact-field">
+                  <label for="ContactForm-name">{{ section.settings.name_label | escape }}</label>
+                  <input
+                    autocomplete="name"
+                    type="text"
+                    id="ContactForm-name"
+                    name="contact[Name]"
+                    value="{% if form.name %}{{ form.name | escape }}{% elsif customer %}{{ customer.name | escape }}{% endif %}"
+                    placeholder="{{ section.settings.name_placeholder | escape }}"
+                    required
+                  >
+                </div>
+
+                <div class="mk-contact-field">
+                  <label for="ContactForm-email">{{ section.settings.email_label | escape }}</label>
+                  <input
+                    autocomplete="email"
+                    type="email"
+                    id="ContactForm-email"
+                    name="contact[email]"
+                    value="{% if form.email %}{{ form.email | escape }}{% elsif customer %}{{ customer.email | escape }}{% endif %}"
+                    placeholder="{{ section.settings.email_placeholder | escape }}"
+                    required
+                    {% if form.errors contains 'email' %}
+                      aria-invalid="true"
+                      aria-describedby="ContactForm-email-error"
+                    {% endif %}
+                  >
+                  {%- if form.errors contains 'email' -%}
+                    <p class="mk-contact-field__error" id="ContactForm-email-error">
+                      {{ form.errors.translated_fields['email'] | capitalize }} {{ form.errors.messages['email'] }}
+                    </p>
+                  {%- endif -%}
+                </div>
+
+                <div class="mk-contact-field">
+                  <label for="ContactForm-phone">{{ section.settings.phone_label | escape }}</label>
+                  <input
+                    type="tel"
+                    inputmode="tel"
+                    id="ContactForm-phone"
+                    autocomplete="tel"
+                    name="contact[Phone]"
+                    pattern="[0-9+\(\)\-\.\s]*"
+                    {% if section.settings.phone_help != blank %}title="{{ section.settings.phone_help | escape }}"{% endif %}
+                    value="{% if form.phone %}{{ form.phone | escape }}{% elsif customer %}{{ customer.phone | escape }}{% endif %}"
+                    placeholder="{{ section.settings.phone_placeholder | escape }}"
+                  >
+                </div>
+
+                <button type="submit" class="mk-contact-send">
+                  {{ section.settings.button_label | default: 'Send' | escape }}
+                </button>
+              </div>
             </div>
-          </div>
-        {%- endif -%}
-      {%- endfor -%}
+          {% endform %}
+        </div>
+      </div>
     </div>
-
-    <!-- Right Column: Styled Contact Form -->
-    <div class="meeeku-contact-form-card">
-      {%- if section.settings.form_heading != blank -%}
-        <h3 style="color: #3D2355; font-size: 2.2rem; font-weight: 700; margin-bottom: 1.5rem; margin-top: 0;">{{ section.settings.form_heading | escape }}</h3>
-      {%- endif -%}
-
-      {% form 'contact', id: 'ContactForm', class: 'meeeku-form-inner' %}
-        {%- if form.posted_successfully? and section.settings.success_text != blank -%}
-          <div class="form-status form-status-list form__message" tabindex="-1" autofocus style="color: #2E7D32; background: #E8F5E9; padding: 1.2rem; border-radius: 16px; margin-bottom: 1.5rem; font-weight: 600;">
-            {{ section.settings.success_text | escape }}
-          </div>
-        {%- endif -%}
-        {%- if form.errors -%}
-          <div class="form-status form-status-list form__message" role="alert" tabindex="-1" style="color: #C62828; background: #FFEBEE; padding: 1.2rem; border-radius: 16px; margin-bottom: 1.5rem; font-weight: 600;">
-            {{ form.errors | default_errors }}
-          </div>
-        {%- endif -%}
-
-        <div class="meeeku-field-group">
-          <label for="ContactForm-name" style="display: block; font-weight: 700; color: #3D2355; margin-bottom: 0.5rem;">Your Full Name *</label>
-          <input
-            class="field__input"
-            autocomplete="name"
-            type="text"
-            id="ContactForm-name"
-            name="contact[Name]"
-            value="{% if form.name %}{{ form.name }}{% elsif customer %}{{ customer.name }}{% endif %}"
-            placeholder="{{ section.settings.name_placeholder | escape }}"
-            required
-            style="border: 2px solid #F8BBD0 !important; background: #FFFFFF !important; border-radius: 20px !important; width: 100%; padding: 1rem 1.4rem;"
-          >
-        </div>
-
-        <div class="meeeku-field-group" style="margin-top: 1.5rem;">
-          <label for="ContactForm-email" style="display: block; font-weight: 700; color: #3D2355; margin-bottom: 0.5rem;">Your Email Address *</label>
-          <input
-            class="field__input"
-            autocomplete="email"
-            type="email"
-            id="ContactForm-email"
-            name="contact[email]"
-            value="{% if form.email %}{{ form.email }}{% elsif customer %}{{ customer.email }}{% endif %}"
-            placeholder="{{ section.settings.email_placeholder | escape }}"
-            required
-            style="border: 2px solid #F8BBD0 !important; background: #FFFFFF !important; border-radius: 20px !important; width: 100%; padding: 1rem 1.4rem;"
-          >
-        </div>
-
-        <div class="meeeku-field-group" style="margin-top: 1.5rem;">
-          <label for="ContactForm-phone" style="display: block; font-weight: 700; color: #3D2355; margin-bottom: 0.5rem;">Phone Number (Optional)</label>
-          <input
-            type="tel"
-            id="ContactForm-phone"
-            class="field__input"
-            autocomplete="tel"
-            name="contact[Phone]"
-            pattern="[0-9\-]*"
-            value="{% if form.phone %}{{ form.phone }}{% elsif customer %}{{ customer.phone }}{% endif %}"
-            placeholder="{{ section.settings.phone_placeholder | escape }}"
-            style="border: 2px solid #F8BBD0 !important; background: #FFFFFF !important; border-radius: 20px !important; width: 100%; padding: 1rem 1.4rem;"
-          >
-        </div>
-
-        <div class="meeeku-field-group" style="margin-top: 1.5rem;">
-          <label for="ContactForm-body" style="display: block; font-weight: 700; color: #3D2355; margin-bottom: 0.5rem;">How Can We Help You? *</label>
-          <textarea
-            rows="5"
-            id="ContactForm-body"
-            class="text-area field__input"
-            name="contact[Comment]"
-            placeholder="{{ section.settings.message_placeholder | escape }}"
-            required
-            style="border: 2px solid #F8BBD0 !important; background: #FFFFFF !important; border-radius: 20px !important; width: 100%; padding: 1rem 1.4rem;"
-          >{% if form.body %}{{ form.body }}{% endif %}</textarea>
-        </div>
-
-        <button type="submit" class="meeeku-btn-primary" style="width: 100%; margin-top: 2rem; text-align: center;">
-          {{ section.settings.button_label | default: 'Send' | escape }}
-        </button>
-      {% endform %}
-    </div>
-
   </div>
+
+  {%- if tag_count > 0 -%}
+    <div class="page-width mk-contact-tags-wrap">
+      <ul class="mk-contact-tags" role="list">
+        {%- for block in section.blocks -%}
+          {%- if block.type == 'contact_item' -%}
+            {%- assign link_attrs = '' -%}
+            {%- assign link_start = block.settings.link | slice: 0, 4 -%}
+            {%- if link_start == 'http' -%}{%- assign link_attrs = ' target="_blank" rel="noopener"' -%}{%- endif -%}
+            {%- assign link_2_attrs = '' -%}
+            {%- assign link_2_start = block.settings.link_2 | slice: 0, 4 -%}
+            {%- if link_2_start == 'http' -%}{%- assign link_2_attrs = ' target="_blank" rel="noopener"' -%}{%- endif -%}
+            <li class="mk-contact-tag{% if block.settings.link != blank %} mk-contact-tag--link{% endif %}" {{ block.shopify_attributes }}>
+              <span class="mk-contact-tag__string" aria-hidden="true"></span>
+              <div class="mk-contact-tag__body">
+                {%- if block.settings.line_icon != blank and block.settings.line_icon != 'none' -%}
+                  <span class="mk-contact-tag__icon" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                      {%- case block.settings.line_icon -%}
+                        {%- when 'mail' -%}
+                          <rect x="4" y="7.5" width="24" height="18" rx="3.5"/><path d="m5.5 10 8.6 7a3 3 0 0 0 3.8 0l8.6-7"/>
+                        {%- when 'chat' -%}
+                          <path d="M16 5C9.4 5 4 9.6 4 15.4c0 3 1.5 5.7 3.8 7.6L6.6 28l5.2-2.6c1.300.3 2.700.5 4.200.5 6.6 0 12-4.6 12-10.5S22.6 5 16 5z"/><path d="M11 15.5h.01M16 15.5h.01M21 15.5h.01" stroke-width="3.2"/>
+                        {%- when 'pin' -%}
+                          <path d="M16 28.5s9.5-7.7 9.5-15.2a9.5 9.5 0 0 0-19 0c0 7.5 9.5 15.2 9.5 15.2z"/><circle cx="16" cy="13.2" r="3.4"/>
+                        {%- when 'clock' -%}
+                          <circle cx="16" cy="16" r="11.5"/><path d="M16 9.5V16l4.3 2.8"/>
+                      {%- endcase -%}
+                    </svg>
+                  </span>
+                {%- elsif block.settings.icon != blank -%}
+                  <span class="mk-contact-tag__icon" aria-hidden="true">{{ block.settings.icon | escape }}</span>
+                {%- endif -%}
+                <div class="mk-contact-tag__text">
+                  {%- if block.settings.title != blank -%}<strong>{{ block.settings.title | escape }}</strong>{%- endif -%}
+                  {%- if block.settings.text != blank -%}
+                    {%- if block.settings.link != blank -%}
+                      <a class="mk-contact-tag__main" href="{{ block.settings.link | escape }}"{{ link_attrs }}>{{ block.settings.text | escape }}</a>
+                    {%- else -%}
+                      <p>{{ block.settings.text | escape }}</p>
+                    {%- endif -%}
+                  {%- endif -%}
+                  {%- if block.settings.link_2 != blank and block.settings.link_2_label != blank -%}
+                    <a class="mk-contact-tag__second" href="{{ block.settings.link_2 | escape }}"{{ link_2_attrs }}>{{ block.settings.link_2_label | escape }}</a>
+                  {%- endif -%}
+                </div>
+              </div>
+            </li>
+          {%- endif -%}
+        {%- endfor -%}
+      </ul>
+    </div>
+  {%- endif -%}
+
+  {%- if note_count > 0 -%}
+    <div class="mk-contact-notes-band">
+      <div class="page-width mk-contact-notes">
+        {%- for block in section.blocks -%}
+          {%- if block.type == 'accordion' -%}
+            {%- assign has_table = false -%}
+            {%- assign table_head = block.settings.table_columns | strip -%}
+            {%- if table_head != blank -%}{%- assign has_table = true -%}{%- endif -%}
+            <div class="mk-contact-note {% if has_table %}mk-contact-note--tape{% else %}mk-contact-note--label{% endif %}" data-mk-note {{ block.shopify_attributes }}>
+              {%- if has_table -%}
+                <span class="mk-contact-tape" aria-hidden="true">
+                  {%- for i in (1..24) -%}<i>{{ i }}</i>{%- endfor -%}
+                </span>
+              {%- endif -%}
+              <div class="mk-contact-note__inner">
+                <div class="mk-contact-note__head">
+                  <h2 class="mk-contact-h2" id="MkNoteTitle-{{ block.id }}">{{ block.settings.heading | escape }}</h2>
+                  <button type="button" class="mk-contact-note__toggle" aria-expanded="false" aria-controls="MkNote-{{ block.id }}">
+                    {%- if section.settings.open_label != blank -%}<span class="mk-contact-note__open">{{ section.settings.open_label | escape }}</span>{%- endif -%}
+                    {%- if section.settings.close_label != blank -%}<span class="mk-contact-note__close">{{ section.settings.close_label | escape }}</span>{%- endif -%}
+                    <span class="visually-hidden">{{ block.settings.heading | escape }}</span>
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m3 5.5 5 5 5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </div>
+                {%- if block.settings.show_care_symbols -%}
+                  <svg class="mk-contact-symbols" viewBox="0 0 236 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M3 10l4 24h26l4-24M3.5 13c3-2.5 5.5-2.5 8.5 0M28 13c3-2.5 5.5-2.5 8.5 0"/><path d="M13 5l6 8.5M19 13.5c-3 0-4.5 1-3.5 2.8l5 8.2h7.5l1-6.5-6.5-8"/>
+                    <path d="M69 6 53 34h32zM55 8l28 26M83 8 55 34"/>
+                    <rect x="102" y="6" width="28" height="28" rx="1.5"/><circle cx="116" cy="20" r="10"/><path d="m98 4 36 32M134 4 98 36"/>
+                    <rect x="151" y="6" width="28" height="28" rx="1.5"/><path d="M157 22h16M151 14l8-8M151 20 165 6"/>
+                    <path d="M198 32h34l-4-15c-.6-2.6-2.6-4-5-4h-15c-5.5 0-9 5-10 19zM208 13V8h15l3 6"/><path d="M215 24.5h.01" stroke-width="4.5"/>
+                  </svg>
+                {%- endif -%}
+
+                <div class="mk-contact-note__panel" id="MkNote-{{ block.id }}">
+                  {%- if block.settings.intro != blank -%}
+                    <div class="mk-contact-note__intro">{{ block.settings.intro }}</div>
+                  {%- endif -%}
+
+                  {%- if has_table -%}
+                    {%- assign columns = table_head | split: '|' -%}
+                    {%- assign rows = block.settings.table_rows | split: newline -%}
+                    <div class="mk-contact-scroll">
+                      <table class="mk-contact-table" aria-labelledby="MkNoteTitle-{{ block.id }}">
+                        <thead>
+                          <tr>
+                            {%- for column in columns -%}
+                              <th scope="col">{{ column | strip | escape }}</th>
+                            {%- endfor -%}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {%- for row in rows -%}
+                            {%- assign row_clean = row | strip -%}
+                            {%- if row_clean != blank -%}
+                              {%- assign cells = row_clean | split: '|' -%}
+                              <tr>
+                                {%- for cell in cells -%}
+                                  {%- if forloop.first -%}
+                                    <th scope="row">{{ cell | strip | escape }}</th>
+                                  {%- else -%}
+                                    <td>{{ cell | strip | escape }}</td>
+                                  {%- endif -%}
+                                {%- endfor -%}
+                              </tr>
+                            {%- endif -%}
+                          {%- endfor -%}
+                        </tbody>
+                      </table>
+                    </div>
+                  {%- endif -%}
+                </div>
+              </div>
+            </div>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  {%- endif -%}
 </div>
 
 <style>
-/* Hide default Shopify h1 title on contact page */
-.template-page-contact .main-page-title,
-.page-title {
-  display: none !important;
+/* The page title is printed by this section, so hide the one from the Page section */
+.main-page-title { display: none !important; }
+
+.mk-contact {
+  --mk-ink: #3D2355;
+  --mk-violet: #6B3FA0;
+  --mk-pink: #FF6097;
+  --mk-deep: #C2185B;
+  --mk-blush: #F8BBD0;
+  --mk-wash: #FFF0F5;
+  --mk-cream: #FFFDF7;
+  --mk-butter: #FFE082;
+  --mk-mint: #C8E6C9;
+  --mk-lilac: #E1BEE7;
+  color: var(--mk-ink);
+  background: var(--mk-cream);
+  letter-spacing: normal;
+  overflow: hidden;
+  overflow: clip;
+}
+.mk-contact *, .mk-contact *::before, .mk-contact *::after { box-sizing: border-box; }
+.mk-contact p { margin: 0; }
+.mk-contact a:focus-visible,
+.mk-contact button:focus-visible { outline: 3px solid var(--mk-ink); outline-offset: 3px; box-shadow: none; }
+
+/* ---------- Heading ---------- */
+.mk-contact-desk {
+  position: relative;
+  padding: 3.2rem 0 0;
+  background: linear-gradient(var(--mk-lilac), var(--mk-lilac)) top / 100% calc(100% - 12rem) no-repeat;
+}
+.mk-contact-head { position: relative; padding-bottom: 2.8rem; }
+.mk-contact-badge {
+  display: inline-block;
+  padding: .7rem 1.4rem;
+  border-radius: 99px;
+  background: var(--mk-cream);
+  color: var(--mk-violet);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.mk-contact .mk-contact-title {
+  margin: 1.4rem 0 0;
+  max-width: 14em;
+  color: var(--mk-ink);
+  font-size: clamp(3.6rem, 2.2rem + 3.6vw, 6rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.mk-contact .mk-contact-sub {
+  margin-top: 1.4rem;
+  max-width: 40em;
+  text-wrap: pretty;
+  color: var(--mk-ink);
+  font-size: 1.7rem;
+  line-height: 1.5;
+}
+.mk-contact-page { margin-top: 1.6rem; max-width: 60rem; color: var(--mk-ink); font-size: 1.6rem; }
+.mk-contact-flight { display: none; }
+
+/* ---------- Postcard ---------- */
+.mk-contact-card {
+  position: relative;
+  padding: 1rem;
+  border-radius: 2.2rem;
+  background: repeating-linear-gradient(-45deg,
+    var(--mk-pink) 0 1.4rem, var(--mk-cream) 1.4rem 2.4rem,
+    var(--mk-violet) 2.4rem 3.8rem, var(--mk-cream) 3.8rem 4.8rem);
+  box-shadow: 0 2px 4px rgba(61, 35, 85, .12), 0 22px 44px -16px rgba(61, 35, 85, .38);
+}
+.mk-contact-card__paper { border-radius: 1.4rem; background: var(--mk-cream); padding: 2rem 1.6rem 2.4rem; }
+.mk-contact .mk-contact-h2 {
+  margin: 0;
+  color: var(--mk-ink);
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.015em;
+}
+.mk-contact-form { margin: 0; scroll-margin-top: 18rem; }
+.mk-contact-grid { display: grid; gap: 2rem; }
+.mk-contact-hand { display: block; color: var(--mk-deep); font-size: 1.5rem; font-weight: 700; font-style: italic; line-height: 1.2; }
+
+.mk-contact-to { display: flex; justify-content: space-between; align-items: flex-end; gap: 2.4rem; }
+.mk-contact-to__lines { flex: 1; min-width: 0; }
+.mk-contact-to__lines p { padding: .8rem 0 .6rem; border-bottom: 1.5px solid var(--mk-lilac); line-height: 1.25; }
+.mk-contact-to__name { font-size: 1.8rem; font-weight: 800; overflow-wrap: anywhere; }
+.mk-contact-to__sub { color: var(--mk-violet); font-size: 1.4rem; font-weight: 600; }
+
+.mk-contact-post { position: relative; flex: none; width: 9.2rem; }
+.mk-contact-stamp { filter: drop-shadow(0 2px 3px rgba(61, 35, 85, .3)); transform: rotate(3deg); }
+.mk-contact-stamp__paper {
+  --r: 1rem;
+  padding: 1rem;
+  background: #fff;
+  -webkit-mask:
+    radial-gradient(farthest-side, #000 96%, transparent) 0 0 / var(--r) var(--r) round,
+    linear-gradient(#000 0 0) center / calc(100% - var(--r)) calc(100% - var(--r)) no-repeat;
+  mask:
+    radial-gradient(farthest-side, #000 96%, transparent) 0 0 / var(--r) var(--r) round,
+    linear-gradient(#000 0 0) center / calc(100% - var(--r)) calc(100% - var(--r)) no-repeat;
+}
+.mk-contact-stamp__art { display: grid; place-items: center; aspect-ratio: 4 / 5; padding: .5rem; background: var(--mk-butter); }
+.mk-contact-stamp__art img { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; }
+.mk-contact-postmark { position: absolute; width: 12rem; left: -2.4rem; bottom: -1.6rem; opacity: .8; transform: rotate(-10deg); pointer-events: none; }
+
+/* ---------- Fields ---------- */
+.mk-contact-field label { display: block; margin-bottom: .6rem; color: var(--mk-ink); font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
+.mk-contact-field input,
+.mk-contact-field textarea {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 1.5px solid #8F6BB8;
+  border-radius: 1.2rem;
+  background-color: #fff;
+  color: var(--mk-ink);
+  font: inherit;
+  font-size: 1.6rem;
+  letter-spacing: normal;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color .15s ease;
+}
+.mk-contact-field input { height: 4.8rem; padding: 0 1.4rem; }
+.mk-contact-field textarea {
+  min-height: 20.4rem;
+  padding: .2rem 1.4rem;
+  line-height: 3.4rem;
+  resize: vertical;
+  background-image: linear-gradient(transparent calc(100% - 1px), var(--mk-lilac) 0);
+  background-size: 100% 3.4rem;
+  background-attachment: local;
+}
+.mk-contact-field ::placeholder { color: #75638A; opacity: 1; }
+.mk-contact-field input:hover,
+.mk-contact-field textarea:hover { border-color: var(--mk-ink); }
+.mk-contact-field input:focus,
+.mk-contact-field textarea:focus { border-color: var(--mk-deep); outline: 3px solid var(--mk-deep); outline-offset: 1px; box-shadow: none; }
+.mk-contact-field input:user-invalid,
+.mk-contact-field textarea:user-invalid,
+.mk-contact-field [aria-invalid="true"] { border-color: var(--mk-deep); border-width: 2.5px; background-color: var(--mk-wash); }
+.mk-contact .mk-contact-field__error { margin-top: .6rem; color: var(--mk-deep); font-size: 1.4rem; font-weight: 700; line-height: 1.4; }
+.mk-contact-from { display: grid; gap: 1.6rem; align-content: start; }
+
+.mk-contact-send {
+  width: 100%;
+  min-height: 5.2rem;
+  margin-top: .6rem;
+  padding: 1.2rem 1.4rem;
+  border: 0;
+  border-radius: 99px;
+  background: var(--mk-deep);
+  color: #fff;
+  font: inherit;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: normal;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #8A0F40;
+  transition: transform .15s ease;
+}
+.mk-contact-send:active { transform: translateY(3px); }
+
+/* ---------- Sent and error notes ---------- */
+.mk-contact-status {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  margin-bottom: 2.4rem;
+  padding: 1.6rem;
+  border-radius: 1.4rem;
+  font-size: 1.6rem;
+  line-height: 1.45;
+  scroll-margin-top: 12rem;
+}
+.mk-contact-status:focus { outline: 3px solid var(--mk-ink); outline-offset: 2px; box-shadow: none; }
+.mk-contact-status p { font-size: 1.7rem; font-weight: 700; line-height: 1.4; }
+.mk-contact-status ul { margin: .3rem 0 0; padding: 0; list-style: none; }
+.mk-contact-status--ok { background: var(--mk-mint); }
+.mk-contact-status--error { background: var(--mk-wash); border: 2px solid var(--mk-deep); }
+.mk-contact-status__seal { display: grid; place-items: center; flex: none; width: 4.8rem; height: 4.8rem; border-radius: 50%; color: #fff; background: #2E6B36; }
+.mk-contact-status--error .mk-contact-status__seal { background: var(--mk-deep); }
+.mk-contact-status__seal svg { width: 2.8rem; height: 2.8rem; }
+
+/* ---------- Swing tags (phone: lying on their side) ---------- */
+.mk-contact-tags-wrap { padding-top: 3.6rem; }
+.mk-contact-tags { display: grid; gap: 1.2rem; margin: 0; padding: 0; list-style: none; }
+.mk-contact-tag { position: relative; display: flex; --tint: var(--mk-blush); filter: drop-shadow(0 3px 5px rgba(61, 35, 85, .16)); }
+.mk-contact-tag:nth-child(4n+2) { --tint: var(--mk-mint); }
+.mk-contact-tag:nth-child(4n+3) { --tint: var(--mk-butter); }
+.mk-contact-tag:nth-child(4n+4) { --tint: var(--mk-lilac); }
+.mk-contact-tag::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 1.6rem;
+  background: radial-gradient(circle at 2.6rem 50%, transparent .7rem, #fff .75rem 1.15rem, var(--tint) 1.2rem);
+  clip-path: polygon(0 2.8rem, 2.8rem 0, 100% 0, 100% 100%, 2.8rem 100%, 0 calc(100% - 2.8rem));
+}
+.mk-contact-tag__string { display: none; }
+.mk-contact-tag__body { display: flex; align-items: center; gap: 1.4rem; width: 100%; min-height: 8.8rem; padding: 1.6rem 1.6rem 1.6rem 5rem; }
+.mk-contact-tag__icon { display: grid; place-items: center; flex: none; width: 3.6rem; font-size: 2.8rem; line-height: 1; color: var(--mk-ink); }
+.mk-contact-tag__icon svg { width: 3.6rem; height: 3.6rem; }
+.mk-contact-tag__text { min-width: 0; font-size: 1.6rem; line-height: 1.4; overflow-wrap: anywhere; }
+.mk-contact-tag__text strong { display: block; margin-bottom: .2rem; font-size: 1.4rem; font-weight: 700; }
+.mk-contact-tag__text p { font-size: 1.6rem; line-height: 1.4; }
+.mk-contact-tag__main { color: var(--mk-ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .3em; }
+.mk-contact-tag__main::after { content: ""; position: absolute; inset: 0; border-radius: 1.6rem; }
+.mk-contact-tag__main:focus-visible { outline: none !important; }
+.mk-contact-tag__main:focus-visible::after { outline: 3px solid var(--mk-ink); outline-offset: 3px; }
+.mk-contact-tag__second {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 4.4rem;
+  margin-top: 1rem;
+  padding: .6rem 1.8rem;
+  border-radius: 99px;
+  background: var(--mk-ink);
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-decoration: none;
 }
 
-.meeeku-contact-grid {
+/* ---------- Care label and measuring tape ---------- */
+.mk-contact-notes-band { margin-top: 4rem; background: var(--mk-wash); }
+.mk-contact-notes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 3rem;
-  align-items: flex-start;
+  gap: 2rem;
+  padding-top: 3.2rem;
+  padding-bottom: 5.6rem;
 }
-.meeeku-contact-info-card {
-  background: #FFFDF7;
-  border-radius: 28px;
-  padding: 3rem 2.5rem;
-  border: 2px solid #F8BBD0;
-}
-.meeeku-contact-details {
+.mk-contact-note { position: relative; min-width: 0; border-radius: 1.2rem; background: #fff; box-shadow: 0 1px 2px rgba(61, 35, 85, .14), 0 12px 28px -14px rgba(61, 35, 85, .32); }
+.mk-contact-note__inner { padding: 2.4rem 1.8rem; }
+.mk-contact-note__head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; }
+.mk-contact .mk-contact-note__head .mk-contact-h2 { font-size: 2rem; text-wrap: balance; }
+.mk-contact-note__toggle { display: none; }
+
+.mk-contact-note--label { border-radius: .6rem; border-top: 1.4rem solid var(--mk-pink); }
+.mk-contact-note--label::before { content: ""; position: absolute; left: 1rem; right: 1rem; top: -.8rem; border-top: 2px dashed #fff; }
+.mk-contact-symbols { display: block; width: 100%; max-width: 28rem; height: auto; margin-top: 1.8rem; color: var(--mk-ink); }
+.mk-contact-note__panel { margin-top: 1.8rem; font-size: 1.5rem; line-height: 1.55; }
+.mk-contact-note__intro p + p { margin-top: 1rem; }
+.mk-contact-note__intro a { color: var(--mk-violet); }
+.mk-contact-note--label .mk-contact-note__intro ul { margin: 0; padding: 0; list-style: none; }
+.mk-contact-note--label .mk-contact-note__intro li { padding: 1.2rem 0; border-top: 1px solid var(--mk-lilac); }
+.mk-contact-note--label .mk-contact-note__intro li:last-child { padding-bottom: 0; }
+
+.mk-contact-note--tape { overflow: hidden; }
+.mk-contact-tape {
   display: flex;
-  flex-direction: column;
-  gap: 1.8rem;
+  height: 5rem;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, var(--mk-ink) 0 1.5px, transparent 1.5px .7rem) 0 0 / 100% 1rem no-repeat,
+    var(--mk-butter);
+  border-bottom: 1.5px solid rgba(61, 35, 85, .25);
 }
-.meeeku-contact-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 1.2rem;
-  font-size: 1.5rem;
+.mk-contact-tape i { flex: 0 0 5.6rem; padding: 1.9rem .6rem 0 0; background: linear-gradient(var(--mk-ink), var(--mk-ink)) 100% 0 / 2px 2.2rem no-repeat; color: var(--mk-ink); font-size: 1.6rem; font-weight: 800; font-style: normal; line-height: 1.4; text-align: right; }
+.mk-contact-scroll { margin-top: 1.6rem; overflow-x: auto; }
+.mk-contact-table { width: 100%; border-collapse: collapse; color: var(--mk-ink); font-size: 1.4rem; line-height: 1.35; text-align: left; font-variant-numeric: tabular-nums; }
+.mk-contact-table th, .mk-contact-table td { padding: 1.1rem .6rem; vertical-align: middle; }
+.mk-contact-table thead th { font-weight: 700; color: var(--mk-violet); border-bottom: 2px solid var(--mk-ink); vertical-align: bottom; }
+.mk-contact-table tbody tr:nth-child(even) { background: #FFF8E1; }
+.mk-contact-table tbody th { font-weight: 700; }
+.mk-contact-table td { white-space: nowrap; }
+
+@media screen and (max-width: 749px) {
+  .mk-contact--js .mk-contact-note__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .7rem;
+    flex: none;
+    min-height: 4.4rem;
+    padding: .6rem 1.4rem;
+    border: 0;
+    border-radius: 99px;
+    background: var(--mk-ink);
+    color: #fff;
+    font: inherit;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    cursor: pointer;
+  }
+  .mk-contact-note__toggle::after { content: ""; position: absolute; inset: -1rem; }
+  .mk-contact-note__toggle svg { width: 1.4rem; height: 1.4rem; transition: transform .2s ease; }
+  .mk-contact-note__close,
+  .mk-contact-note.is-open .mk-contact-note__open { display: none; }
+  .mk-contact-note.is-open .mk-contact-note__close { display: inline; }
+  .mk-contact-note.is-open .mk-contact-note__toggle svg { transform: rotate(180deg); }
+  .mk-contact--js .mk-contact-note:not(.is-open) .mk-contact-note__panel { display: none; }
 }
-.meeeku-contact-icon {
-  font-size: 2.2rem;
+
+@media screen and (min-width: 750px) {
+  .mk-contact-desk { padding-top: 4.8rem; background-size: 100% calc(100% - 18rem); }
+  .mk-contact-head { padding-bottom: 4rem; }
+  .mk-contact-card { padding: 1.4rem; }
+  .mk-contact-card__paper { padding: 3.2rem 3rem 3.6rem; }
+  .mk-contact-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 2rem 6rem; position: relative; }
+  .mk-contact-write { grid-area: 1 / 1; }
+  .mk-contact-to { grid-area: 1 / 2 / span 2; }
+  .mk-contact-field--message { grid-area: 2 / 1 / span 2; }
+  .mk-contact-from { grid-area: 3 / 2; }
+  .mk-contact-grid::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 2px; height: 100%; margin-left: -1px; background: var(--mk-lilac); }
+  .mk-contact-write .mk-contact-h2 { font-size: 3rem; }
+  .mk-contact-field--message { display: flex; flex-direction: column; }
+  .mk-contact-field--message textarea { flex: 1; }
+
+  .mk-contact-tags-wrap { padding-top: 5.6rem; }
+  .mk-contact-tags { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4rem 2.4rem; }
+  .mk-contact-tag { transform-origin: 50% -2.6rem; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+  .mk-contact-tag::before {
+    background: radial-gradient(circle at 50% 2.6rem, transparent .7rem, #fff .75rem 1.15rem, var(--tint) 1.2rem);
+    clip-path: polygon(3.6rem 0, calc(100% - 3.6rem) 0, 100% 3.6rem, 100% 100%, 0 100%, 0 3.6rem);
+  }
+  .mk-contact-tag__string { display: block; position: absolute; left: 50%; top: -2.6rem; width: 1.8rem; height: 5.2rem; margin-left: -.9rem; border: 2px solid var(--mk-violet); border-bottom-width: 2px; border-radius: 1rem / 2.6rem; }
+  .mk-contact-tag__body { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1.2rem; padding: 5rem 2rem 2.2rem; }
 }
-.meeeku-contact-form-card {
-  background: #FFFDF7;
-  border-radius: 28px;
-  padding: 3rem 2.5rem;
-  border: 2px solid #F8BBD0;
+
+@media screen and (min-width: 990px) {
+  .mk-contact-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 4rem; }
+  .mk-contact-flight { display: block; flex: 0 1 36rem; min-width: 0; margin: 0 4rem -1rem 0; overflow: visible; }
+  .mk-contact-card__paper { padding: 4rem 4.4rem 4.4rem; }
+  .mk-contact-grid { gap: 2.4rem 8rem; }
+  .mk-contact-post { width: 12.8rem; }
+  .mk-contact-stamp__paper { --r: 1.2rem; padding: 1.2rem; }
+  .mk-contact-postmark { width: 18rem; left: -6.2rem; }
+  .mk-contact-to { gap: 6.2rem; }
+  .mk-contact-to__name { font-size: 2rem; }
+  .mk-contact-tags { grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); }
+  .mk-contact-notes { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 3.2rem; padding-top: 5.6rem; padding-bottom: 8rem; }
+  .mk-contact-note { flex: 1 1 38rem; }
+  .mk-contact-note--tape { flex-grow: 1.6; flex-basis: 52rem; }
+  .mk-contact-note__inner { padding: 3rem; }
+  .mk-contact .mk-contact-note__head .mk-contact-h2 { font-size: 2.4rem; }
+  .mk-contact-table { font-size: 1.6rem; }
+  .mk-contact-table th, .mk-contact-table td { padding: 1.1rem 1.2rem; }
 }
-.meeeku-accordion-body ul {
-  padding-left: 1.2rem;
-  margin: 0;
+
+@media screen and (min-width: 990px) {
+  .mk-contact-notes-band { margin-top: 6.4rem; }
 }
-.meeeku-accordion-body li {
-  margin-bottom: 0.6rem;
+
+@media (hover: hover) {
+  .mk-contact-send:hover { transform: translateY(-2px); }
+  .mk-contact-send:active { transform: translateY(3px); }
+  .mk-contact-tag__second:hover { background: var(--mk-violet); }
 }
-.meeeku-accordion-body li:last-child {
-  margin-bottom: 0;
+@media (hover: hover) and (min-width: 750px) {
+  .mk-contact-tag--link:hover { transform: rotate(-2.5deg); }
 }
-.meeeku-accordion-body p {
-  margin: 0 0 1rem;
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-contact-card { animation: mk-contact-land .7s cubic-bezier(.22, 1, .36, 1) backwards; }
+  .mk-contact-stamp { animation: mk-contact-stamp .4s cubic-bezier(.34, 1.4, .64, 1) .45s backwards; }
+  .mk-contact-postmark { animation: mk-contact-mark .25s ease-out .85s backwards; }
+  .mk-contact-note.is-open .mk-contact-note__panel { animation: mk-contact-fade .25s ease-out; }
 }
-.meeeku-accordion-body--table > p {
-  margin-top: 0;
-  color: #6B3FA0;
-  font-weight: 600;
+@media (prefers-reduced-motion: reduce) {
+  .mk-contact *, .mk-contact *::before, .mk-contact *::after { transition: none !important; }
+  .mk-contact-tag--link:hover { transform: none; }
 }
+@keyframes mk-contact-land { from { transform: translateY(40px) rotate(1deg); } }
+@keyframes mk-contact-stamp { from { opacity: 0; transform: rotate(12deg) scale(1.5); } }
+@keyframes mk-contact-mark { from { opacity: 0; transform: rotate(-10deg) scale(1.25); } }
+@keyframes mk-contact-fade { from { opacity: 0; transform: translateY(-6px); } }
 </style>
 
 <script>
-  if (typeof window.toggleMeeekuAccordion !== 'function') {
-    window.toggleMeeekuAccordion = function (trigger) {
-      var panel = trigger.nextElementSibling;
-      var arrow = trigger.querySelector('.meeeku-accordion-arrow');
-      if (!panel) return;
-      var isOpen = panel.classList.contains('open');
+(function () {
+  if (window.MeeekuContact) return;
+  window.MeeekuContact = true;
+  var KEY = 'mk-contact-draft';
+  var FIELDS = ['ContactForm-name', 'ContactForm-email', 'ContactForm-phone', 'ContactForm-body'];
 
-      if (isOpen) {
-        panel.classList.remove('open');
-        panel.style.maxHeight = '0px';
-        panel.style.opacity = '0';
-        panel.style.paddingTop = '0px';
-        panel.style.paddingBottom = '0px';
-        if (arrow) arrow.style.transform = 'rotate(0deg)';
-        trigger.setAttribute('aria-expanded', 'false');
-      } else {
-        panel.classList.add('open');
-        panel.style.maxHeight = panel.scrollHeight + 30 + 'px';
-        panel.style.opacity = '1';
-        panel.style.paddingTop = '0px';
-        panel.style.paddingBottom = '1.5rem';
-        if (arrow) arrow.style.transform = 'rotate(180deg)';
-        trigger.setAttribute('aria-expanded', 'true');
-      }
-    };
+  function setNote(note, open) {
+    var toggle = note.querySelector('.mk-contact-note__toggle');
+    note.classList.toggle('is-open', open);
+    if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
-  // Theme editor: open the accordion that is being edited
+
+  function init(scope) {
+    scope.querySelectorAll('[data-mk-contact]').forEach(function (root) {
+      if (root.dataset.mkReady) return;
+      root.dataset.mkReady = '1';
+      root.classList.add('mk-contact--js');
+
+      root.querySelectorAll('[data-mk-note]').forEach(function (note) {
+        note.querySelector('.mk-contact-note__toggle').addEventListener('click', function () {
+          setNote(note, !note.classList.contains('is-open'));
+        });
+      });
+
+      var form = root.querySelector('#ContactForm');
+      var status = root.querySelector('[data-mk-status]');
+      var state = status ? status.dataset.mkStatus : '';
+
+      // Shopify only sends some fields back after an error, so refill the rest from this tab.
+      try {
+        var draft = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+        if (state === 'error' && draft) {
+          FIELDS.forEach(function (id) {
+            var field = document.getElementById(id);
+            if (field && draft[id] && !field.value.trim()) field.value = draft[id];
+          });
+        }
+        sessionStorage.removeItem(KEY);
+      } catch (e) {}
+
+      if (form) {
+        form.addEventListener('submit', function () {
+          var values = {};
+          FIELDS.forEach(function (id) {
+            var field = document.getElementById(id);
+            if (field) values[id] = field.value;
+          });
+          try { sessionStorage.setItem(KEY, JSON.stringify(values)); } catch (e) {}
+        });
+      }
+
+      if (status) {
+        status.focus({ preventScroll: true });
+        status.scrollIntoView({ block: 'center' });
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { init(document); });
+  else init(document);
+  document.addEventListener('shopify:section:load', function (event) { init(event.target); });
+  // Theme editor: open the note that is being edited
   document.addEventListener('shopify:block:select', function (event) {
-    var trigger = event.target.querySelector && event.target.querySelector('.meeeku-accordion-trigger');
-    if (trigger && !trigger.nextElementSibling.classList.contains('open')) window.toggleMeeekuAccordion(trigger);
+    if (event.target.matches && event.target.matches('[data-mk-note]')) setNote(event.target, true);
   });
+})();
 </script>
 
 {% schema %}
@@ -334,14 +794,21 @@
       "default": "Questions about sizing, fabric or shipping? Reach out to us below!"
     },
     {
+      "type": "checkbox",
+      "id": "show_page_content",
+      "label": "Show the page text",
+      "default": false,
+      "info": "Shows the text written in Online Store > Pages under the subtitle. Leave off if a Page section on this template already shows it."
+    },
+    {
       "type": "header",
-      "content": "Contact card"
+      "content": "Postcard address and stamp"
     },
     {
       "type": "image_picker",
       "id": "logo",
       "label": "Logo",
-      "info": "If empty, the logo from Theme settings is used."
+      "info": "Shown on the stamp. If empty, the logo from Theme settings is used."
     },
     {
       "type": "text",
@@ -354,6 +821,25 @@
       "id": "card_subtitle",
       "label": "Card subtitle",
       "default": "Customer Care & Support"
+    },
+    {
+      "type": "text",
+      "id": "to_label",
+      "label": "Word above the address",
+      "default": "To"
+    },
+    {
+      "type": "text",
+      "id": "from_label",
+      "label": "Word above the sender's details",
+      "default": "From"
+    },
+    {
+      "type": "text",
+      "id": "postmark_text",
+      "label": "Postmark text",
+      "default": "Meeeku",
+      "info": "Printed around the round postmark. Up to about 20 letters."
     },
     {
       "type": "header",
@@ -379,9 +865,27 @@
     },
     {
       "type": "text",
+      "id": "error_heading",
+      "label": "Heading when something is wrong",
+      "default": "Please check your message"
+    },
+    {
+      "type": "text",
+      "id": "name_label",
+      "label": "Name field label",
+      "default": "Your Full Name *"
+    },
+    {
+      "type": "text",
       "id": "name_placeholder",
       "label": "Name field hint",
       "default": "e.g. Ananya Sharma"
+    },
+    {
+      "type": "text",
+      "id": "email_label",
+      "label": "Email field label",
+      "default": "Your Email Address *"
     },
     {
       "type": "text",
@@ -391,15 +895,50 @@
     },
     {
       "type": "text",
+      "id": "phone_label",
+      "label": "Phone field label",
+      "default": "Phone Number (Optional)"
+    },
+    {
+      "type": "text",
       "id": "phone_placeholder",
       "label": "Phone field hint",
       "default": "+91 98765 43210"
     },
     {
       "type": "text",
+      "id": "phone_help",
+      "label": "Phone field help",
+      "default": "Use numbers, spaces, + and brackets only",
+      "info": "Shown if someone types letters in the phone field."
+    },
+    {
+      "type": "text",
+      "id": "message_label",
+      "label": "Message field label",
+      "default": "How Can We Help You? *"
+    },
+    {
+      "type": "text",
       "id": "message_placeholder",
       "label": "Message field hint",
       "default": "Tell us how we can help..."
+    },
+    {
+      "type": "header",
+      "content": "Accordions on phones"
+    },
+    {
+      "type": "text",
+      "id": "open_label",
+      "label": "Open button",
+      "default": "Open"
+    },
+    {
+      "type": "text",
+      "id": "close_label",
+      "label": "Close button",
+      "default": "Close"
     }
   ],
   "blocks": [
@@ -412,6 +951,35 @@
           "id": "icon",
           "label": "Icon (emoji)",
           "default": "💌"
+        },
+        {
+          "type": "select",
+          "id": "line_icon",
+          "label": "Line icon",
+          "info": "Replaces the emoji.",
+          "default": "none",
+          "options": [
+            {
+              "value": "none",
+              "label": "None, use the emoji"
+            },
+            {
+              "value": "mail",
+              "label": "Envelope"
+            },
+            {
+              "value": "chat",
+              "label": "Chat bubble"
+            },
+            {
+              "value": "pin",
+              "label": "Map pin"
+            },
+            {
+              "value": "clock",
+              "label": "Clock"
+            }
+          ]
         },
         {
           "type": "text",
@@ -429,7 +997,19 @@
           "type": "url",
           "id": "link",
           "label": "Link (optional)",
-          "info": "Use mailto:you@example.com for email or tel:+911234567890 for phone. Leave empty for plain text."
+          "info": "Use mailto:you@example.com for email or tel:+911234567890 for phone. A Google Maps link works for an address. Leave empty for plain text."
+        },
+        {
+          "type": "url",
+          "id": "link_2",
+          "label": "Second link (optional)",
+          "info": "For example a WhatsApp link: https://wa.me/911234567890"
+        },
+        {
+          "type": "text",
+          "id": "link_2_label",
+          "label": "Second link text",
+          "info": "The second link shows only when it has text."
         }
       ]
     },
@@ -449,6 +1029,13 @@
           "label": "Text",
           "info": "Shown first. Bullet lists work too.",
           "default": "<p>Add your guide text here.</p>"
+        },
+        {
+          "type": "checkbox",
+          "id": "show_care_symbols",
+          "label": "Show laundry symbols",
+          "default": false,
+          "info": "Draws hand wash, no bleach, no tumble dry, dry flat in shade and low iron. Turn on only if they match your text."
         },
         {
           "type": "text",

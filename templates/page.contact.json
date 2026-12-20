@@ -1,12 +1,5 @@
 {
   "sections": {
-    "main": {
-      "type": "main-page",
-      "settings": {
-        "padding_top": 36,
-        "padding_bottom": 12
-      }
-    },
     "form": {
       "type": "contact-form",
       "blocks": {
@@ -16,7 +9,8 @@
             "icon": "💌",
             "title": "Email Support",
             "text": "Support@meeeku.com",
-            "link": "mailto:Support@meeeku.com"
+            "link": "mailto:Support@meeeku.com",
+            "line_icon": "mail"
           }
         },
         "phone": {
@@ -25,7 +19,10 @@
             "icon": "💬",
             "title": "WhatsApp & Phone",
             "text": "+91 8860204205",
-            "link": "tel:+918860204205"
+            "link": "tel:+918860204205",
+            "line_icon": "chat",
+            "link_2": "https://wa.me/918860204205",
+            "link_2_label": "Chat on WhatsApp"
           }
         },
         "address": {
@@ -33,7 +30,9 @@
           "settings": {
             "icon": "📍",
             "title": "Address",
-            "text": "Hansraj Complex, Sector-31, Noida, Uttar Pradesh, 201301"
+            "text": "Hansraj Complex, Sector-31, Noida, Uttar Pradesh, 201301",
+            "line_icon": "pin",
+            "link": "https://www.google.com/maps/search/?api=1&query=Hansraj%20Complex%2C%20Sector-31%2C%20Noida%2C%20Uttar%20Pradesh%2C%20201301"
           }
         },
         "hours": {
@@ -41,14 +40,16 @@
           "settings": {
             "icon": "⏰",
             "title": "Support Hours",
-            "text": "Monday to Sunday (10:00 AM – 7:00 PM IST)"
+            "text": "Monday to Sunday (10:00 AM – 7:00 PM IST)",
+            "line_icon": "clock"
           }
         },
         "wash_care": {
           "type": "accordion",
           "settings": {
             "heading": "🧺 Wash & Fabric Care Instructions",
-            "intro": "<ul><li>🌿 <strong>Fabric Lining:</strong> 100% Organic Cotton lining — guaranteed zero itch for soft sensitive skin.</li><li>🧼 <strong>Washing:</strong> Gentle hand wash or machine cold wash (delicate cycle) inside out.</li><li>✨ <strong>Drying:</strong> Air dry flat in shade. Do not tumble dry or bleach.</li><li>🔥 <strong>Ironing:</strong> Low heat iron on reverse side for embroidery &amp; metallic zari work.</li></ul>"
+            "intro": "<ul><li>🌿 <strong>Fabric Lining:</strong> 100% Organic Cotton lining — guaranteed zero itch for soft sensitive skin.</li><li>🧼 <strong>Washing:</strong> Gentle hand wash or machine cold wash (delicate cycle) inside out.</li><li>✨ <strong>Drying:</strong> Air dry flat in shade. Do not tumble dry or bleach.</li><li>🔥 <strong>Ironing:</strong> Low heat iron on reverse side for embroidery &amp; metallic zari work.</li></ul>",
+            "show_care_symbols": true
           }
         },
         "size_guide": {
@@ -81,12 +82,23 @@
         "name_placeholder": "e.g. Ananya Sharma",
         "email_placeholder": "e.g. ananya@example.com",
         "phone_placeholder": "+91 88602 04205",
-        "message_placeholder": "Tell us about sizing questions, order updates, or custom requests..."
+        "message_placeholder": "Tell us about sizing questions, order updates, or custom requests...",
+        "show_page_content": true,
+        "to_label": "To",
+        "from_label": "From",
+        "postmark_text": "Meeeku Noida",
+        "error_heading": "Please check your message",
+        "name_label": "Your Full Name *",
+        "email_label": "Your Email Address *",
+        "phone_label": "Phone Number (Optional)",
+        "message_label": "How Can We Help You? *",
+        "phone_help": "Use numbers, spaces, + and brackets only",
+        "open_label": "Open",
+        "close_label": "Close"
       }
     }
   },
   "order": [
-    "main",
     "form"
   ]
 }

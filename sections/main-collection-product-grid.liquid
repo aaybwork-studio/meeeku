@@ -3,176 +3,373 @@
   Everything comes from Shopify: products, prices, photos and variants from the collection,
   categories from Theme settings > Product categories, discount line from Theme settings > Promotions.
   Filtering and sorting run in the browser on the products of the current page (up to 250 per page).
+  Card: snippets/mk-catalog-card.liquid. Quick view: snippets/mk-quick-view.liquid.
+  Styles and behaviour: assets/mk-catalog.css, assets/mk-catalog.js.
+  Without JavaScript the page is a plain product grid with working links.
 {% endcomment %}
 
-{%- assign columns = section.settings.columns_desktop | default: '3' -%}
+{{ 'mk-catalog.css' | asset_url | stylesheet_tag }}
 
-<div class="page-width meeeku-catalog-section" data-meeeku-catalog style="padding-top: 2rem; padding-bottom: 5rem;">
+{%- liquid
+  assign st = section.settings
+  assign columns = st.columns_desktop | default: '3'
+  assign age_blocks = section.blocks | where: 'type', 'age_range'
+  assign photo_style = true
+  if st.category_style == 'pills'
+    assign photo_style = false
+  endif
+-%}
+
+<div class="mk-cat" data-mk-catalog data-root="{{ routes.root_url }}" style="--mk-cols: {{ columns }};">
   {%- paginate collection.products by 250 -%}
-    {%- comment -%} Work out each product's category keys once, so we only show category buttons that have products. {%- endcomment -%}
-    {%- capture keys_blob -%}
+    {%- comment -%}
+      Category keys of every product, once. A rendered snippet can output line breaks, so they are
+      removed and every key list gets its own spaces: " ethnic girls ~ boys ~".
+    {%- endcomment -%}
+    {%- capture keys_raw -%}
       {%- for product in collection.products -%}
         {%- render 'meeeku-product-categories', product: product, mode: 'keys' -%}~
       {%- endfor -%}
     {%- endcapture -%}
+    {%- assign keys_blob = keys_raw | newline_to_br | replace: '<br />', ' ' | strip_newlines | replace: '~', ' ~ ' -%}
     {%- assign product_keys = keys_blob | split: '~' -%}
-    {%- assign keys_padded = ' ' | append: keys_blob | replace: '~', ' ' | append: ' ' -%}
 
-    {%- capture pills_html -%}
-      {%- for i in (1..16) -%}
-        {%- assign prefix = 'category_' | append: i | append: '_' -%}
-        {%- assign k_name = prefix | append: 'name' -%}
-        {%- assign k_key = prefix | append: 'key' -%}
-        {%- if settings[k_name] == blank or settings[k_key] == blank -%}
-          {%- continue -%}
-        {%- endif -%}
-        {%- assign pill_key = settings[k_key] | handleize -%}
-        {%- assign needle = ' ' | append: pill_key | append: ' ' -%}
-        {%- unless keys_padded contains needle -%}
-          {%- continue -%}
-        {%- endunless -%}
-        {%- assign k_bg = prefix | append: 'bg' -%}
-        {%- assign k_color = prefix | append: 'color' -%}
-        {%- assign k_border = prefix | append: 'border' -%}
-        <button type="button" class="meeeku-pill-filter" data-filter="{{ pill_key }}" style="{% if settings[k_bg] != blank %}background-color: {{ settings[k_bg] }}; {% endif %}{% if settings[k_color] != blank %}color: {{ settings[k_color] }}; {% endif %}{% if settings[k_border] != blank %}border-color: {{ settings[k_border] }}; {% endif %}font-weight: 700;">
-          {{ settings[k_name] | escape }}
-        </button>
-      {%- endfor -%}
-    {%- endcapture -%}
+    {%- assign strip_html = '' -%}
+    {%- assign panel_html = '' -%}
+    {%- assign used_photos = '|' -%}
+    {%- for i in (1..16) -%}
+      {%- liquid
+        assign prefix = 'category_' | append: i | append: '_'
+        assign k_name = prefix | append: 'name'
+        assign k_key = prefix | append: 'key'
+        if settings[k_name] == blank or settings[k_key] == blank
+          continue
+        endif
+        assign cat_key = settings[k_key] | handleize
+        assign needle = ' ' | append: cat_key | append: ' '
+        assign padded = ' ' | append: keys_blob | append: ' '
+        unless padded contains needle
+          continue
+        endunless
 
-    {%- if section.settings.show_categories and pills_html contains '<button' -%}
-      <!-- Category Filter Pills Bar -->
-      <div class="meeeku-catalog-pills">
-        {%- if section.settings.all_label != blank -%}
-          <button type="button" class="meeeku-pill-filter active" data-filter="all">
-            {{ section.settings.all_label | escape }}
+        assign cat_name = settings[k_name] | strip
+        assign first_word = cat_name | split: ' ' | first
+        assign first_plain = first_word | handleize
+        assign plain_name = cat_name
+        if first_plain == blank
+          assign plain_name = cat_name | remove_first: first_word | strip
+        endif
+
+        assign photo = nil
+        assign spare = nil
+        if photo_style
+          for key_list in product_keys
+            assign padded = ' ' | append: key_list | append: ' '
+            if padded contains needle
+              assign match = collection.products[forloop.index0]
+              if match.available and match.featured_image
+                assign photo_needle = '|' | append: match.id | append: '|'
+                if spare == nil
+                  assign spare = match.featured_image
+                endif
+                unless used_photos contains photo_needle
+                  assign photo = match.featured_image
+                  assign used_photos = used_photos | append: match.id | append: '|'
+                  break
+                endunless
+              endif
+            endif
+          endfor
+          if photo == nil
+            assign photo = spare
+          endif
+        endif
+        assign k_bg = prefix | append: 'bg'
+        assign k_color = prefix | append: 'color'
+        assign k_border = prefix | append: 'border'
+      -%}
+      {%- capture strip_html -%}
+        {{ strip_html }}
+        <li>
+          <button type="button" class="mk-cat-strip__item" data-mk-strip="{{ cat_key }}" aria-pressed="false"{% unless photo_style %} style="{% if settings[k_bg] != blank %}--pill-bg: {{ settings[k_bg] }};{% endif %}{% if settings[k_color] != blank %}--pill-ink: {{ settings[k_color] }};{% endif %}{% if settings[k_border] != blank %}--pill-line: {{ settings[k_border] }};{% endif %}"{% endunless %}>
+            {%- if photo_style -%}
+              <span class="mk-cat-thumb"><span class="mk-cat-thumb__in">
+                {%- if photo -%}
+                  <img src="{{ photo | image_url: width: 240 }}" alt="" width="160" height="160" loading="lazy">
+                {%- endif -%}
+              </span></span>
+              <span class="mk-cat-strip__name">{{ plain_name | escape }}</span>
+            {%- else -%}
+              <span class="mk-cat-strip__name">{{ cat_name | escape }}</span>
+            {%- endif -%}
+            <span class="mk-cat-strip__count" data-mk-count="cat:{{ cat_key }}"></span>
           </button>
-        {%- endif -%}
-        {{ pills_html }}
-      </div>
-    {%- endif -%}
+        </li>
+      {%- endcapture -%}
+      {%- capture panel_html -%}
+        {{ panel_html }}
+        <label class="mk-cat-check">
+          <input type="checkbox" data-mk-filter="cat" value="{{ cat_key }}">
+          <span class="mk-cat-check__box" aria-hidden="true"></span>
+          <span class="mk-cat-check__name">{{ plain_name | escape }}</span>
+          <span class="mk-cat-check__count" data-mk-count="cat:{{ cat_key }}"></span>
+        </label>
+      {%- endcapture -%}
+    {%- endfor -%}
 
-    <!-- Sort By Price & Age Filter Bar -->
-    {%- assign age_blocks = section.blocks | where: 'type', 'age_range' -%}
-    {%- assign show_age = false -%}
-    {%- if section.settings.show_age_filter and age_blocks.size > 0 -%}
-      {%- assign show_age = true -%}
-    {%- endif -%}
-    {%- if collection.products_count > 0 -%}
-    <div class="meeeku-filter-toolbar">
-      {%- if show_age -%}
-        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-          {%- if section.settings.age_label != blank -%}
-            <span style="font-weight: 700; color: #3D2355; font-size: 1.4rem;">{{ section.settings.age_label | escape }}</span>
-          {%- endif -%}
-          <div class="meeeku-select-wrapper">
-            <select id="MeeekuAgeFilter" class="meeeku-filter-select" aria-label="{{ section.settings.age_label | strip_html | escape }}">
-              <option value="all">{{ section.settings.age_all_label | escape }}</option>
-              {%- for block in age_blocks -%}
-                <option value="{{ block.id }}" data-from="{{ block.settings.from_months | default: 0 }}" data-to="{{ block.settings.to_months | default: 0 }}" {{ block.shopify_attributes }}>{{ block.settings.label | escape }}</option>
-              {%- endfor -%}
-            </select>
-            <span class="meeeku-select-arrow">▾</span>
-          </div>
+    {%- assign show_categories = false -%}
+    {%- if st.show_categories and panel_html contains '<label' -%}{%- assign show_categories = true -%}{%- endif -%}
+
+    <script>
+      (function (s) {
+        var root = s.closest('[data-mk-catalog]');
+        if (!root) { return; }
+        root.classList.add('mk-js');
+        if (/[?&](category|age|price|stock|sale|sort)=/.test(location.search)) { root.classList.add('is-settling'); }
+        try { if (sessionStorage.getItem('mk_cat_panel') === '0') { root.classList.add('is-panel-hidden'); } } catch (e) {}
+        try { if (sessionStorage.getItem('mk_cat_cols') === '1') { root.classList.add('is-one-col'); } } catch (e) {}
+      })(document.currentScript);
+    </script>
+
+    <div class="mk-cat-strip-zone{% unless show_categories %} is-empty{% endunless %}">
+      {%- if show_categories -%}
+        <div class="page-width mk-cat-strip-wrap" data-mk-strip-wrap>
+          <button type="button" class="mk-cat-icon-btn mk-cat-strip__arrow mk-cat-strip__arrow--prev" data-mk-strip-move="-1" tabindex="-1" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <ul class="mk-cat-strip{% unless photo_style %} mk-cat-strip--pills{% endunless %}" role="list" data-mk-strip-list aria-label="{{ st.category_title | default: 'Categories' | escape }}">
+            {%- if st.all_label != blank -%}
+              <li>
+                <button type="button" class="mk-cat-strip__item is-on" data-mk-strip="" aria-pressed="true">
+                  {%- if photo_style -%}
+                    <span class="mk-cat-thumb"><span class="mk-cat-thumb__in mk-cat-thumb__in--all">
+                      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5 3 6.5l2 4 2-.8V20h10V9.700l2 .8 2-4-5.500-3a3.600 3.600 0 0 1-7 0Z"/></svg>
+                    </span></span>
+                  {%- endif -%}
+                  <span class="mk-cat-strip__name">{{ st.all_label | escape }}</span>
+                  <span class="mk-cat-strip__count" data-mk-count="all"></span>
+                </button>
+              </li>
+            {%- endif -%}
+            {{ strip_html }}
+          </ul>
+          <button type="button" class="mk-cat-icon-btn mk-cat-strip__arrow mk-cat-strip__arrow--next" data-mk-strip-move="1" tabindex="-1" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
         </div>
       {%- endif -%}
+    </div>
 
-      <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
-        {%- if section.settings.sort_label != blank -%}
-          <span style="font-weight: 700; color: #3D2355; font-size: 1.4rem;">{{ section.settings.sort_label | escape }}</span>
+    <div class="page-width mk-cat-layout">
+      {%- if collection.products.size > 0 -%}
+        <div class="mk-cat-scrim mk-cat-sheet-scrim" data-mk-sheet-close></div>
+        <aside class="mk-cat-panel" id="MkCatalogFilters" data-mk-panel tabindex="-1" aria-labelledby="MkCatalogFiltersTitle">
+          <div class="mk-cat-panel__head">
+            <h2 class="mk-cat-panel__title" id="MkCatalogFiltersTitle">{{ st.filters_title | default: 'Filters' | escape }}</h2>
+            {%- if st.clear_all_label != blank -%}
+              <button type="button" class="mk-cat-link mk-cat-panel__clear" data-mk-clear hidden>{{ st.clear_all_label | escape }}</button>
+            {%- endif -%}
+            <button type="button" class="mk-cat-icon-btn mk-cat-panel__close" data-mk-sheet-close aria-label="Close filters">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+
+          <div class="mk-cat-panel__body" data-mk-panel-body>
+            {%- if st.show_age_filter and age_blocks.size > 0 -%}
+              <details class="mk-cat-group" open>
+                <summary>{{ st.age_label | default: 'Age' | escape }}</summary>
+                <div class="mk-cat-ages" role="group" aria-label="{{ st.age_label | default: 'Age' | escape }}">
+                  {%- if st.age_all_label != blank -%}
+                    <label class="mk-cat-age mk-cat-age--all">
+                      <input type="checkbox" data-mk-age-all checked>
+                      <span class="mk-cat-age__in"><span class="mk-cat-age__name">{{ st.age_all_label | escape }}</span></span>
+                    </label>
+                  {%- endif -%}
+                  {%- for block in age_blocks -%}
+                    {%- assign label_parts = block.settings.label | split: '(' -%}
+                    {%- assign age_from = block.settings.from_months | default: 0 -%}
+                    {%- assign age_to = block.settings.to_months | default: 0 -%}
+                    <label class="mk-cat-age" {{ block.shopify_attributes }}>
+                      <input type="checkbox" data-mk-filter="age" value="{{ age_from }}-{{ age_to }}" data-from="{{ age_from }}" data-to="{{ age_to }}" data-label="{{ label_parts[0] | strip | escape }}">
+                      <span class="mk-cat-age__in">
+                        <span class="mk-cat-age__name">{{ label_parts[0] | strip | escape }}</span>
+                        {%- if label_parts.size > 1 -%}
+                          <span class="mk-cat-age__note">{{ label_parts[1] | remove: ')' | strip | escape }}</span>
+                        {%- endif -%}
+                        <span class="mk-cat-age__count" data-mk-count="age:{{ age_from }}-{{ age_to }}"></span>
+                      </span>
+                    </label>
+                  {%- endfor -%}
+                </div>
+              </details>
+            {%- endif -%}
+
+            {%- if show_categories -%}
+              <details class="mk-cat-group" open>
+                <summary>{{ st.category_title | default: 'Category' | escape }}</summary>
+                <div role="group" aria-label="{{ st.category_title | default: 'Category' | escape }}">{{ panel_html }}</div>
+              </details>
+            {%- endif -%}
+
+            {%- if st.show_price_filter -%}
+              <details class="mk-cat-group" open data-mk-price-group hidden>
+                <summary>{{ st.price_title | default: 'Price' | escape }}</summary>
+                <div role="group" aria-label="{{ st.price_title | default: 'Price' | escape }}" data-mk-price-list></div>
+              </details>
+            {%- endif -%}
+
+            {%- if st.show_stock_filter -%}
+              <details class="mk-cat-group" open>
+                <summary>{{ st.stock_title | default: 'Availability' | escape }}</summary>
+                <div role="group" aria-label="{{ st.stock_title | default: 'Availability' | escape }}">
+                  <label class="mk-cat-check">
+                    <input type="checkbox" data-mk-filter="stock" value="1">
+                    <span class="mk-cat-check__box" aria-hidden="true"></span>
+                    <span class="mk-cat-check__name">{{ st.stock_label | default: 'In stock only' | escape }}</span>
+                    <span class="mk-cat-check__count" data-mk-count="stock:1"></span>
+                  </label>
+                </div>
+              </details>
+            {%- endif -%}
+
+            {%- if st.show_sale_filter -%}
+              <details class="mk-cat-group" open data-mk-sale-group hidden>
+                <summary>{{ st.sale_title | default: 'Offers' | escape }}</summary>
+                <div role="group" aria-label="{{ st.sale_title | default: 'Offers' | escape }}">
+                  <label class="mk-cat-check">
+                    <input type="checkbox" data-mk-filter="sale" value="1">
+                    <span class="mk-cat-check__box" aria-hidden="true"></span>
+                    <span class="mk-cat-check__name">{{ st.sale_label | default: 'On sale' | escape }}</span>
+                    <span class="mk-cat-check__count" data-mk-count="sale:1"></span>
+                  </label>
+                </div>
+              </details>
+            {%- endif -%}
+          </div>
+
+          <div class="mk-cat-panel__foot">
+            {%- if st.clear_all_label != blank -%}
+              <button type="button" class="mk-cat-btn mk-cat-btn--ghost" data-mk-clear>{{ st.clear_all_label | escape }}</button>
+            {%- endif -%}
+            <button type="button" class="mk-cat-btn mk-cat-btn--solid" data-mk-sheet-close data-mk-show-results></button>
+          </div>
+        </aside>
+      {%- endif -%}
+
+      <div class="mk-cat-main" data-mk-main>
+        {%- if collection.products.size > 0 -%}
+          <div class="mk-cat-bar" data-mk-bar>
+            <button type="button" class="mk-cat-btn mk-cat-btn--ghost mk-cat-bar__filter" data-mk-filter-toggle aria-controls="MkCatalogFilters" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg>
+              <span class="mk-cat-only-mobile">{{ st.filter_label | default: 'Filter' | escape }}</span>
+              <span class="mk-cat-only-desktop" data-mk-toggle-text></span>
+              <span class="mk-cat-bar__badge" data-mk-active-count hidden></span>
+            </button>
+
+            <p class="mk-cat-bar__count" data-mk-result-text></p>
+
+            <label class="mk-cat-sort">
+              {%- if st.sort_label != blank -%}<span class="mk-cat-sort__label">{{ st.sort_label | escape }}</span>{%- endif -%}
+              <select id="MeeekuPriceSort" data-mk-sort aria-label="{{ st.sort_label | default: 'Sort by' | strip_html | escape }}">
+                <option value="featured">{{ st.sort_featured_label | escape }}</option>
+                <option value="price-low">{{ st.sort_price_low_label | escape }}</option>
+                <option value="price-high">{{ st.sort_price_high_label | escape }}</option>
+                <option value="newest">{{ st.sort_newest_label | escape }}</option>
+              </select>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.500 6 6 6-6"/></svg>
+            </label>
+
+            <button type="button" class="mk-cat-icon-btn mk-cat-bar__cols" data-mk-cols aria-label="Show one product per row" aria-pressed="false">
+              <svg class="mk-cat-cols-one" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2.500"/></svg>
+              <svg class="mk-cat-cols-two" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.500" y="4" width="7" height="16" rx="2"/><rect x="13.500" y="4" width="7" height="16" rx="2"/></svg>
+            </button>
+          </div>
+
+          <div class="mk-cat-active" data-mk-active hidden>
+            <ul class="mk-cat-active__list" role="list" data-mk-chips></ul>
+          </div>
+          <p class="visually-hidden" aria-live="polite" aria-atomic="true" data-mk-live></p>
+
+          <h2 class="visually-hidden">Products</h2>
+          <ul class="mk-cat-grid" id="MeeekuProductGrid" role="list" data-mk-grid>
+            {%- for product in collection.products -%}
+              {%- liquid
+                assign cat_keys = product_keys[forloop.index0] | strip
+                assign rank = paginate.current_offset | plus: forloop.index
+                assign eager = false
+                if forloop.index <= 4
+                  assign eager = true
+                endif
+              -%}
+              {%- render 'mk-catalog-card',
+                product: product,
+                keys: cat_keys,
+                rank: rank,
+                eager: eager,
+                first: forloop.first,
+                quick_view_label: st.quick_view_label,
+                add_label: st.quick_add_label,
+                sold_out_label: st.sold_out_label,
+                from_label: st.from_label,
+                sale_text: st.sale_badge_text,
+                show_promo: st.show_promo_reminder
+              -%}
+            {%- endfor -%}
+          </ul>
         {%- endif -%}
-        <div class="meeeku-select-wrapper">
-          <select id="MeeekuPriceSort" class="meeeku-filter-select" aria-label="{{ section.settings.sort_label | strip_html | escape }}">
-            <option value="featured">{{ section.settings.sort_featured_label | escape }}</option>
-            <option value="price-low">{{ section.settings.sort_price_low_label | escape }}</option>
-            <option value="price-high">{{ section.settings.sort_price_high_label | escape }}</option>
-            <option value="newest">{{ section.settings.sort_newest_label | escape }}</option>
-          </select>
-          <span class="meeeku-select-arrow">▾</span>
+
+        <div class="mk-cat-empty" id="MeeekuEmptyMessage" data-mk-empty{% if collection.products.size > 0 %} hidden{% endif %}>
+          <span class="mk-cat-empty__art" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>
+          </span>
+          {%- if collection.products.size == 0 and request.design_mode -%}
+            <p>Add products to this collection to see them here.</p>
+          {%- elsif st.empty_text != blank -%}
+            <p>{{ st.empty_text | escape }}</p>
+          {%- endif -%}
+          {%- if collection.products.size > 0 and st.clear_filters_label != blank -%}
+            <button type="button" class="mk-cat-btn mk-cat-btn--solid" data-mk-clear>{{ st.clear_filters_label | escape }}</button>
+          {%- endif -%}
         </div>
+
+        {%- if paginate.pages > 1 -%}
+          {%- render 'pagination', paginate: paginate, anchor: '' -%}
+        {%- endif -%}
       </div>
     </div>
-    {%- endif -%}
-
-    <!-- Interactive Catalog Grid -->
-    <div class="meeeku-catalog-grid">
-      <ul class="grid product-grid grid--2-col-tablet-down grid--{{ columns }}-col-desktop" id="MeeekuProductGrid">
-        {%- for product in collection.products -%}
-          {%- liquid
-            assign cat_keys = product_keys[forloop.index0] | strip
-            assign first_img = product.featured_media.preview_image | default: product.featured_image
-            assign second_img = product.images[1] | default: first_img
-            assign current_var = product.selected_or_first_available_variant
-            assign multi_variant = false
-            if product.variants.size > 1
-              assign multi_variant = true
-            endif
-            assign size_titles = product.variants | map: 'title' | join: '|'
-            if product.variants.size == 1 and product.variants.first.title == 'Default Title'
-              assign size_titles = ''
-            endif
-            assign rank = paginate.current_offset | plus: forloop.index
-          -%}
-          <li class="grid__item meeeku-grid-item" data-handle="{{ product.handle }}" data-category="{{ cat_keys }}" data-price="{{ product.price | divided_by: 100 }}" data-sizes="{{ size_titles | escape }}" data-date="{{ product.published_at | date: '%Y-%m-%d' }}" data-bestseller-rank="{{ rank }}">
-            <div class="card-wrapper meeeku-interactive-card">
-              <div class="meeeku-card-media-wrapper">
-                <a href="{{ product.url }}" class="meeeku-card-link">
-                  {%- if first_img -%}
-                    <img src="{{ first_img | image_url: width: 600 }}" alt="{{ product.title | escape }}" class="meeeku-card-img meeeku-img-primary" width="600" height="750" loading="lazy">
-                  {%- endif -%}
-                  {%- if second_img and second_img != first_img -%}
-                    <img src="{{ second_img | image_url: width: 600 }}" alt="{{ product.title | escape }}" class="meeeku-card-img meeeku-img-secondary" width="600" height="750" loading="lazy">
-                  {%- endif -%}
-                </a>
-                {%- if product.available and current_var -%}
-                  <button type="button" class="meeeku-card-hover-quick-add" data-meeeku-add data-variant-id="{{ current_var.id }}" data-title="{{ product.title | escape }}"{% if multi_variant %} data-size="{{ current_var.title | escape }}" title="{{ current_var.title | escape }}"{% endif %}>
-                    {{ section.settings.quick_add_label | escape }}{% if section.settings.quick_add_label != blank %} — {% endif %}{{ current_var.price | money }}
-                  </button>
-                {%- else -%}
-                  <button type="button" class="meeeku-card-hover-quick-add" disabled>
-                    {{ section.settings.sold_out_label | escape }}
-                  </button>
-                {%- endif -%}
-              </div>
-              <div class="card__content" style="padding: 1.2rem 0.5rem 0;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
-                  {%- render 'meeeku-product-categories', product: product, mode: 'badge', style: 'font-size: 1rem; padding: 0.2rem 0.8rem;' -%}
-                </div>
-                <h3 style="margin: 0.4rem 0 0.3rem; font-size: 1.7rem; font-weight: 700;">
-                  <a href="{{ product.url }}" style="color: #3D2355; text-decoration: none;">{{ product.title | escape }}</a>
-                </h3>
-                <div style="font-size: 1.7rem; font-weight: 800; color: #6B3FA0;">
-                  {{ product.price | money }}
-                  {%- if product.compare_at_price > product.price -%}
-                    <span style="font-size: 1.3rem; color: #888; text-decoration: line-through; margin-left: 0.5rem;">{{ product.compare_at_price | money }}</span>
-                    <span class="meeeku-badge" style="background: #E8F5E9; color: #2E7D32; font-size: 1rem; margin-left: 0.4rem; padding: 0.15rem 0.6rem;">
-                      {{ product.compare_at_price | minus: product.price | times: 100 | divided_by: product.compare_at_price }}% OFF
-                    </span>
-                  {%- endif -%}
-                </div>
-                {%- if section.settings.show_promo_reminder and settings.promo_1_enabled and settings.promo_1_code != blank -%}
-                  <div class="meeeku-card-discount-reminder" style="margin-top: 0.4rem;">
-                    <span style="display: inline-block; font-size: 1.05rem; font-weight: 700; color: #E65100; background: #FFF3E0; border: 1px dashed #FFB74D; border-radius: 6px; padding: 0.15rem 0.55rem;">🏷️ {% if settings.promo_1_card_badge != blank %}{{ settings.promo_1_card_badge | strip | escape }} with {% endif %}{{ settings.promo_1_code | strip | escape }}</span>
-                  </div>
-                {%- endif -%}
-              </div>
-            </div>
-          </li>
-        {%- endfor -%}
-      </ul>
-      <p class="meeeku-catalog-empty" id="MeeekuEmptyMessage" style="text-align: center; font-size: 1.6rem; font-weight: 700; color: #3D2355; padding: 3rem 1rem;{% if collection.products_count > 0 %} display: none;{% endif %}">
-        {%- if section.settings.empty_text != blank -%}
-          {{ section.settings.empty_text | escape }}
-        {%- elsif request.design_mode -%}
-          Add products to this collection to see them here.
-        {%- endif -%}
-      </p>
-    </div>
-
-    {%- if paginate.pages > 1 -%}
-      {%- render 'pagination', paginate: paginate, anchor: '' -%}
-    {%- endif -%}
   {%- endpaginate -%}
+
+  {%- if collection.products_count > 0 -%}
+    {%- render 'mk-quick-view',
+      add_text: st.quick_view_add_label,
+      details_text: st.quick_view_details_label,
+      quantity_text: st.quantity_label,
+      error_text: st.quick_view_error_text
+    -%}
+  {%- endif -%}
+
+  <script type="application/json" data-mk-strings>
+    {
+      "countOne": {{ st.count_text_one | json }},
+      "countMany": {{ st.count_text | json }},
+      "showResults": {{ st.show_results_label | json }},
+      "hideFilters": {{ st.hide_filters_label | json }},
+      "showFilters": {{ st.show_filters_label | json }},
+      "clearAll": {{ st.clear_all_label | json }},
+      "priceUnder": {{ st.price_under_text | json }},
+      "priceBetween": {{ st.price_between_text | json }},
+      "priceOver": {{ st.price_over_text | json }},
+      "inStock": {{ st.stock_label | json }},
+      "onSale": {{ st.sale_label | json }},
+      "chooseSize": {{ st.choose_size_label | json }},
+      "chooseFirst": {{ st.choose_first_text | json }},
+      "add": {{ st.quick_view_add_label | json }},
+      "added": {{ st.added_label | json }},
+      "soldOut": {{ st.sold_out_label | json }},
+      "from": {{ st.from_label | json }},
+      "addError": {{ st.add_error_text | json }}
+    }
+  </script>
 </div>
 
 <script>
@@ -208,313 +405,11 @@
   }
   /* PARSER-END */
 
-  function init(root) {
-    if (!root || root.getAttribute('data-meeeku-ready')) { return; }
-    root.setAttribute('data-meeeku-ready', '1');
-
-    var grid = root.querySelector('#MeeekuProductGrid');
-    if (!grid) { return; }
-    var emptyMsg = root.querySelector('#MeeekuEmptyMessage');
-    var ageSelect = root.querySelector('#MeeekuAgeFilter');
-    var sortSelect = root.querySelector('#MeeekuPriceSort');
-    var pills = Array.prototype.slice.call(root.querySelectorAll('.meeeku-pill-filter'));
-    var items = Array.prototype.slice.call(grid.querySelectorAll('.meeeku-grid-item'));
-    var currentCategory = 'all';
-
-    items.forEach(function (item) {
-      var raw = item.getAttribute('data-sizes') || '';
-      item._ranges = raw ? raw.split('|').map(meeekuParseSizeRange).filter(Boolean) : [];
-    });
-
-    function ageMatches(item, bucket) {
-      if (!bucket) { return true; }
-      return item._ranges.some(function (r) { return r.from < bucket.to && r.to > bucket.from; });
-    }
-
-    function apply() {
-      var bucket = null;
-      if (ageSelect && ageSelect.value !== 'all') {
-        var opt = ageSelect.options[ageSelect.selectedIndex];
-        bucket = { from: parseFloat(opt.getAttribute('data-from')) || 0, to: parseFloat(opt.getAttribute('data-to')) || 0 };
-      }
-      var sortOption = sortSelect ? sortSelect.value : 'featured';
-      var visible = 0;
-
-      items.forEach(function (item) {
-        var tokens = (item.getAttribute('data-category') || '').toLowerCase().split(/\s+/);
-        var show = (currentCategory === 'all' || tokens.indexOf(currentCategory) !== -1) && ageMatches(item, bucket);
-        item.style.display = show ? 'block' : 'none';
-        item.style.opacity = show ? '1' : '0';
-        if (show) { visible++; }
-      });
-
-      var sorted = items.slice().sort(function (a, b) {
-        var rankA = parseInt(a.getAttribute('data-bestseller-rank'), 10) || 0;
-        var rankB = parseInt(b.getAttribute('data-bestseller-rank'), 10) || 0;
-        var priceA = parseFloat(a.getAttribute('data-price')) || 0;
-        var priceB = parseFloat(b.getAttribute('data-price')) || 0;
-        var dateA = new Date(a.getAttribute('data-date')).getTime() || 0;
-        var dateB = new Date(b.getAttribute('data-date')).getTime() || 0;
-        if (sortOption === 'price-low') { return priceA - priceB || rankA - rankB; }
-        if (sortOption === 'price-high') { return priceB - priceA || rankA - rankB; }
-        if (sortOption === 'newest') { return dateB - dateA || rankA - rankB; }
-        return rankA - rankB;
-      });
-      var fragment = document.createDocumentFragment();
-      sorted.forEach(function (item) { fragment.appendChild(item); });
-      grid.appendChild(fragment);
-
-      if (emptyMsg) { emptyMsg.style.display = visible === 0 ? '' : 'none'; }
-    }
-
-    function setCategory(cat, btn) {
-      currentCategory = cat;
-      pills.forEach(function (el) { el.classList.remove('active'); });
-      if (btn) { btn.classList.add('active'); }
-      // Keep the filter in the address bar so the Back button returns to this filtered view.
-      try {
-        var url = new URL(window.location.href);
-        if (cat && cat !== 'all') { url.searchParams.set('category', cat); }
-        else { url.searchParams.delete('category'); }
-        history.replaceState({ meeekuCategory: cat }, '', url.toString());
-      } catch (e) {}
-      apply();
-    }
-
-    pills.forEach(function (btn) {
-      btn.addEventListener('click', function () { setCategory(btn.getAttribute('data-filter'), btn); });
-    });
-    if (ageSelect) { ageSelect.addEventListener('change', apply); }
-    if (sortSelect) { sortSelect.addEventListener('change', apply); }
-
-    // Remember this collection page so the product page can offer "Back to collection".
-    grid.addEventListener('click', function (e) {
-      if (e.target.closest && e.target.closest('a[href*="/products/"]')) {
-        try { sessionStorage.setItem('meeeku_collection_return_url', window.location.href); } catch (err) {}
-      }
-    });
-
-    var param = new URLSearchParams(window.location.search).get('category');
-    var target = null;
-    if (param) {
-      pills.forEach(function (el) { if (el.getAttribute('data-filter') === param) { target = el; } });
-    }
-    if (target) { setCategory(param, target); } else { apply(); }
-  }
-
-  function boot() {
-    document.querySelectorAll('[data-meeeku-catalog]').forEach(init);
-  }
-  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
-  if (!window.__meeekuCatalogEditorBound) {
-    window.__meeekuCatalogEditorBound = true;
-    document.addEventListener('shopify:section:load', function (e) {
-      if (e.target && e.target.querySelectorAll) { e.target.querySelectorAll('[data-meeeku-catalog]').forEach(init); }
-    });
-  }
+  // Used by assets/mk-catalog.js to match sizes with the age filter.
+  window.meeekuParseSizeRange = meeekuParseSizeRange;
 })();
 </script>
-
-<style>
-.meeeku-card-media-wrapper {
-  position: relative;
-  width: 100%;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 8px 24px rgba(107, 63, 160, 0.08);
-  border: 2px solid #F8BBD0;
-  background: #FFFDF7;
-}
-
-.meeeku-card-link {
-  display: block;
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-}
-
-.meeeku-card-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-  transition: opacity 0.45s ease-in-out, transform 0.45s ease-in-out;
-}
-
-.meeeku-img-primary {
-  position: relative;
-  z-index: 1;
-  opacity: 1;
-}
-
-.meeeku-img-secondary {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 2;
-  opacity: 0;
-}
-
-.meeeku-card-link:hover .meeeku-img-secondary,
-.meeeku-card-link.is-touch-active .meeeku-img-secondary {
-  opacity: 1;
-  transform: scale(1.05);
-}
-
-.meeeku-card-link:hover .meeeku-img-primary,
-.meeeku-card-link.is-touch-active .meeeku-img-primary {
-  opacity: 0;
-}
-
-.meeeku-catalog-pills {
-  display: flex;
-  gap: 0.8rem;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-bottom: 2rem;
-}
-
-.meeeku-pill-filter {
-  border: 2px solid #F8BBD0;
-  border-radius: 30px;
-  padding: 0.8rem 1.6rem;
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: #3D2355;
-  background: #FFFDF7;
-  cursor: pointer;
-  transition: all 0.25s ease;
-  min-height: 44px;
-}
-
-.meeeku-pill-filter:hover,
-.meeeku-pill-filter.active {
-  background: #FF6097 !important;
-  color: #FFF !important;
-  border-color: #FF6097 !important;
-}
-
-.meeeku-filter-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  background: #FFFDF7;
-  border: 1.5px solid #F8BBD0;
-  border-radius: 20px;
-  padding: 1.2rem 2rem;
-  margin-bottom: 3rem;
-  box-shadow: 0 4px 16px rgba(107, 63, 160, 0.05);
-}
-
-.meeeku-select-wrapper {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.meeeku-filter-select {
-  appearance: none;
-  -webkit-appearance: none;
-  border: 1.5px solid #F8BBD0;
-  border-radius: 25px;
-  padding: 0.7rem 2.8rem 0.7rem 1.4rem;
-  font-size: 1.35rem;
-  color: #3D2355;
-  background: #FFFFFF;
-  outline: none;
-  cursor: pointer;
-  font-weight: 700;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(107, 63, 160, 0.04);
-}
-
-.meeeku-filter-select:focus,
-.meeeku-filter-select:hover {
-  border-color: #6B3FA0;
-}
-
-.meeeku-select-arrow {
-  position: absolute;
-  right: 1.2rem;
-  pointer-events: none;
-  color: #6B3FA0;
-  font-size: 1.2rem;
-  font-weight: 800;
-}
-
-@media screen and (max-width: 749px) {
-  .meeeku-catalog-pills {
-    justify-content: flex-start !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    scrollbar-width: none !important;
-    padding: 0.3rem 0.5rem 0.6rem !important;
-    margin-bottom: 1.5rem !important;
-  }
-  .meeeku-catalog-pills::-webkit-scrollbar {
-    display: none !important;
-  }
-  .meeeku-pill-filter {
-    flex-shrink: 0 !important;
-    white-space: nowrap !important;
-    font-size: 1.25rem !important;
-    padding: 0.6rem 1.2rem !important;
-  }
-  .meeeku-filter-toolbar {
-    background: #FFFDF7 !important;
-    border: 1.5px solid #F8BBD0 !important;
-    border-radius: 16px !important;
-    padding: 1rem !important;
-    margin-bottom: 2rem !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 0.8rem !important;
-  }
-  .meeeku-filter-toolbar > div {
-    width: 100% !important;
-    justify-content: space-between !important;
-  }
-  .meeeku-select-wrapper {
-    flex: 1 !important;
-    max-width: 220px !important;
-  }
-  .meeeku-filter-select {
-    width: 100% !important;
-    font-size: 1.2rem !important;
-    padding: 0.6rem 2.2rem 0.6rem 1rem !important;
-  }
-  .meeeku-card-hover-quick-add {
-    position: absolute !important;
-    bottom: 10px !important;
-    top: auto !important;
-    left: 50% !important;
-    right: auto !important;
-    transform: translateX(-50%) !important;
-    width: 88% !important;
-    max-width: 260px !important;
-    height: auto !important;
-    border-radius: 30px !important;
-    background: rgba(255, 253, 247, 0.94) !important;
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
-    color: #3D2355 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 0.6rem 1rem !important;
-    box-shadow: 0 4px 14px rgba(107, 63, 160, 0.16) !important;
-    border: 1.5px solid #F8BBD0 !important;
-    opacity: 1 !important;
-    z-index: 5 !important;
-    font-size: 1.2rem !important;
-    font-weight: 700 !important;
-  }
-}
-</style>
+<script src="{{ 'mk-catalog.js' | asset_url }}" defer="defer"></script>
 
 {% schema %}
 {
@@ -531,12 +426,22 @@
       "type": "select",
       "id": "columns_desktop",
       "options": [
-        { "value": "2", "label": "2 columns" },
-        { "value": "3", "label": "3 columns" },
-        { "value": "4", "label": "4 columns" }
+        {
+          "value": "2",
+          "label": "2 columns"
+        },
+        {
+          "value": "3",
+          "label": "3 columns"
+        },
+        {
+          "value": "4",
+          "label": "4 columns"
+        }
       ],
       "default": "3",
-      "label": "Columns on desktop"
+      "label": "Columns on desktop",
+      "info": "Next to the filter panel. One more column is added when the panel is hidden."
     },
     {
       "type": "text",
@@ -545,21 +450,114 @@
       "default": "No products match these filters yet. Try another category or age."
     },
     {
+      "type": "text",
+      "id": "clear_filters_label",
+      "label": "Button under that message",
+      "default": "Clear filters"
+    },
+    {
+      "type": "text",
+      "id": "count_text",
+      "label": "Number of results text",
+      "info": "[count] is replaced by the number.",
+      "default": "[count] items"
+    },
+    {
+      "type": "text",
+      "id": "count_text_one",
+      "label": "Number of results text, one product",
+      "default": "[count] item"
+    },
+    {
       "type": "header",
-      "content": "Quick add button"
+      "content": "Product cards"
     },
     {
       "type": "text",
       "id": "quick_add_label",
       "label": "Quick add button text",
-      "info": "The price is added after this text.",
-      "default": "🛒 + Quick Add"
+      "info": "Products with more than one size ask the shopper to choose a size first.",
+      "default": "Add"
+    },
+    {
+      "type": "text",
+      "id": "choose_size_label",
+      "label": "Choose a size title",
+      "default": "Choose a size"
+    },
+    {
+      "type": "text",
+      "id": "added_label",
+      "label": "Text after adding",
+      "default": "Added"
     },
     {
       "type": "text",
       "id": "sold_out_label",
       "label": "Sold out button text",
       "default": "Sold out"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_label",
+      "label": "Quick view button text",
+      "info": "Clear this to hide quick view.",
+      "default": "Quick view"
+    },
+    {
+      "type": "text",
+      "id": "from_label",
+      "label": "Text before the price when sizes have different prices",
+      "default": "From"
+    },
+    {
+      "type": "text",
+      "id": "sale_badge_text",
+      "label": "Sale badge text",
+      "info": "[percent] is worked out from the compare-at price in Shopify. Clear this to hide the badge.",
+      "default": "[percent]% off"
+    },
+    {
+      "type": "text",
+      "id": "add_error_text",
+      "label": "Message when adding fails",
+      "default": "We could not add this to your bag. Please try again."
+    },
+    {
+      "type": "header",
+      "content": "Quick view window"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_add_label",
+      "label": "Add button text",
+      "default": "Add to bag"
+    },
+    {
+      "type": "text",
+      "id": "choose_first_text",
+      "label": "Message when no size is chosen",
+      "info": "[options] is replaced by what is missing, for example size.",
+      "default": "Please choose: [options]"
+    },
+    {
+      "type": "text",
+      "id": "quantity_label",
+      "label": "Quantity label",
+      "info": "Read aloud by screen readers.",
+      "default": "Quantity"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_details_label",
+      "label": "Link to the product page",
+      "default": "View full details"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_error_text",
+      "label": "Message when a product cannot load",
+      "default": "We could not load this product here. You can still open its page."
     },
     {
       "type": "header",
@@ -576,10 +574,141 @@
       "default": true
     },
     {
+      "type": "select",
+      "id": "category_style",
+      "label": "Category button style",
+      "info": "Photos come from the first available product in each category. The emoji at the start of a category name is only shown with text buttons.",
+      "options": [
+        {
+          "value": "photos",
+          "label": "Round photos"
+        },
+        {
+          "value": "pills",
+          "label": "Text buttons"
+        }
+      ],
+      "default": "photos"
+    },
+    {
       "type": "text",
       "id": "all_label",
       "label": "\"All products\" button text",
-      "default": "✨ All Products"
+      "default": "All products"
+    },
+    {
+      "type": "text",
+      "id": "category_title",
+      "label": "Category filter title",
+      "default": "Category"
+    },
+    {
+      "type": "header",
+      "content": "Filters"
+    },
+    {
+      "type": "text",
+      "id": "filters_title",
+      "label": "Filter panel title",
+      "default": "Filters"
+    },
+    {
+      "type": "text",
+      "id": "filter_label",
+      "label": "Filter button on phones",
+      "default": "Filter"
+    },
+    {
+      "type": "text",
+      "id": "show_filters_label",
+      "label": "Filter button on desktop, panel hidden",
+      "default": "Show filters"
+    },
+    {
+      "type": "text",
+      "id": "hide_filters_label",
+      "label": "Filter button on desktop, panel open",
+      "default": "Hide filters"
+    },
+    {
+      "type": "text",
+      "id": "clear_all_label",
+      "label": "Clear all button text",
+      "default": "Clear all"
+    },
+    {
+      "type": "text",
+      "id": "show_results_label",
+      "label": "Show results button on phones",
+      "info": "[items] is replaced by the number of results text.",
+      "default": "Show [items]"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_price_filter",
+      "label": "Show price filter",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "price_title",
+      "label": "Price filter title",
+      "default": "Price"
+    },
+    {
+      "type": "text",
+      "id": "price_under_text",
+      "label": "Lowest price range",
+      "default": "Under [price]"
+    },
+    {
+      "type": "text",
+      "id": "price_between_text",
+      "label": "Middle price ranges",
+      "default": "[from] to [to]"
+    },
+    {
+      "type": "text",
+      "id": "price_over_text",
+      "label": "Highest price range",
+      "default": "[price] and over"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_stock_filter",
+      "label": "Show availability filter",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "stock_title",
+      "label": "Availability filter title",
+      "default": "Availability"
+    },
+    {
+      "type": "text",
+      "id": "stock_label",
+      "label": "In stock option text",
+      "default": "In stock only"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sale_filter",
+      "label": "Show on sale filter",
+      "default": true,
+      "info": "Only appears when a product has a compare-at price."
+    },
+    {
+      "type": "text",
+      "id": "sale_title",
+      "label": "On sale filter title",
+      "default": "Offers"
+    },
+    {
+      "type": "text",
+      "id": "sale_label",
+      "label": "On sale option text",
+      "default": "On sale"
     },
     {
       "type": "header",
@@ -587,7 +716,7 @@
     },
     {
       "type": "paragraph",
-      "content": "Add \"Age range\" blocks below. A product matches when one of its sizes (for example 2-3Y or 6-12M) overlaps the range."
+      "content": "Add \"Age range\" blocks below. A product matches when one of its sizes (for example 2-3Y or 6-12M) overlaps the range. Text in brackets is shown as a small second line."
     },
     {
       "type": "checkbox",
@@ -599,13 +728,13 @@
       "type": "text",
       "id": "age_label",
       "label": "Age filter title",
-      "default": "👶 Filter by Age:"
+      "default": "Age"
     },
     {
       "type": "text",
       "id": "age_all_label",
       "label": "\"All ages\" option text",
-      "default": "All Ages (0M – 7 Years)"
+      "default": "All ages"
     },
     {
       "type": "header",
@@ -615,7 +744,7 @@
       "type": "text",
       "id": "sort_label",
       "label": "Sort title",
-      "default": "📊 Sort By:"
+      "default": "Sort by"
     },
     {
       "type": "text",
@@ -685,11 +814,46 @@
     {
       "name": "Meeeku Catalog Grid",
       "blocks": [
-        { "type": "age_range", "settings": { "label": "0 – 6 Months (Infant)", "from_months": 0, "to_months": 6 } },
-        { "type": "age_range", "settings": { "label": "6 – 12 Months (Infant)", "from_months": 6, "to_months": 12 } },
-        { "type": "age_range", "settings": { "label": "12 – 24 Months (1 – 2 Years)", "from_months": 12, "to_months": 24 } },
-        { "type": "age_range", "settings": { "label": "2 – 3 Years (Toddler)", "from_months": 24, "to_months": 36 } },
-        { "type": "age_range", "settings": { "label": "3 – 7 Years (Kids)", "from_months": 36, "to_months": 84 } }
+        {
+          "type": "age_range",
+          "settings": {
+            "label": "0 – 6 Months (Infant)",
+            "from_months": 0,
+            "to_months": 6
+          }
+        },
+        {
+          "type": "age_range",
+          "settings": {
+            "label": "6 – 12 Months (Infant)",
+            "from_months": 6,
+            "to_months": 12
+          }
+        },
+        {
+          "type": "age_range",
+          "settings": {
+            "label": "12 – 24 Months (1 – 2 Years)",
+            "from_months": 12,
+            "to_months": 24
+          }
+        },
+        {
+          "type": "age_range",
+          "settings": {
+            "label": "2 – 3 Years (Toddler)",
+            "from_months": 24,
+            "to_months": 36
+          }
+        },
+        {
+          "type": "age_range",
+          "settings": {
+            "label": "3 – 7 Years (Kids)",
+            "from_months": 36,
+            "to_months": 84
+          }
+        }
       ]
     }
   ]

@@ -1,33 +1,78 @@
 {% comment %}
-  Meeeku Hero Carousel (Shopify OS 2.0).
-  Fully editable in the theme editor: add, remove and reorder slide blocks, upload desktop/mobile images,
-  change headings, badges, buttons and links. Nothing is hardcoded.
+  Meeeku hero carousel (Shopify OS 2.0).
+  Every slide is a "colour world" built around one real product. Price, sizes, photos and links come from
+  the product picked in the theme editor; all other text, colours and note positions are settings.
 {% endcomment %}
 
 {% liquid
-  assign autoplay = section.settings.autoplay
-  assign interval = section.settings.autoplay_interval | default: 6 | times: 1000
   assign slide_blocks = section.blocks | where: 'type', 'slide'
   assign slide_count = slide_blocks.size
+  assign hero_id = 'MkHero-' | append: section.id
 %}
 
 {%- if slide_count > 0 -%}
-<div class="meeeku-slideshow-wrapper" id="MeeekuSlideshowWrapper-{{ section.id }}">
-  <div class="meeeku-slideshow-container" id="MeeekuSlideshow-{{ section.id }}" data-meeeku-slideshow data-autoplay="{{ autoplay }}" data-interval="{{ interval }}">
+<div class="mk-hero" id="{{ hero_id }}" role="region" aria-roledescription="carousel" aria-label="Featured collections"
+  data-mk-hero data-autoplay="{{ section.settings.autoplay }}" style="--mk-dur: {{ section.settings.autoplay_interval | default: 7 }}s;">
 
-    {% for block in slide_blocks %}
-      {% liquid
-        assign bg_img = block.settings.image
-        assign mob_img = block.settings.mobile_image | default: bg_img
-        assign badge = block.settings.badge_text
-        assign heading = block.settings.heading
-        assign tagline = block.settings.tagline
-        assign btn_label = block.settings.button_label
-        assign btn_link = block.settings.button_link | default: routes.all_products_collection_url
-        assign btn_style = block.settings.button_style | default: 'primary'
+  {%- if slide_count > 1 -%}
+    <div class="mk-hero-bar">
+      <div class="mk-hero-tabs" role="group" aria-label="Choose a slide" data-mk-tabs>
+        {%- for block in slide_blocks -%}
+          {%- liquid
+            assign s = block.settings
+            assign tab_name = s.tab_label | default: s.heading | default: s.product.title | default: forloop.index
+            assign world = s.world_color | default: '#FFE082'
+            assign world_brightness = world | color_brightness
+            assign photo_index = s.product_image_index | default: 1 | minus: 1
+            assign thumb = s.image
+            if thumb == blank or s.layout != 'full'
+              if s.product != blank
+                assign thumb = s.product.images[photo_index] | default: s.product.featured_image
+              endif
+            endif
+          -%}
+          <button type="button" class="mk-hero-tab" data-mk-to="{{ forloop.index0 }}" aria-controls="{{ hero_id }}-{{ block.id }}"
+            {% if forloop.first %}aria-current="true"{% endif %}
+            style="--w: {{ world }}; --wf: {% if world_brightness < 140 %}#FFFDF7{% else %}#3D2355{% endif %};">
+            {%- if thumb != blank -%}
+              <img class="mk-hero-tab__img" src="{{ thumb | image_url: width: 120 }}" alt="" width="48" height="48" loading="eager" fetchpriority="low">
+            {%- endif -%}
+            <span class="mk-hero-tab__name">{{ tab_name }}</span>
+            <span class="mk-hero-tab__line" aria-hidden="true"><i></i></span>
+          </button>
+        {%- endfor -%}
+      </div>
+      <div class="mk-hero-ctrl" role="group" aria-label="Slide controls">
+        <button type="button" class="mk-hero-btn-i mk-hero-play" data-mk-play aria-label="Pause slides" hidden>
+          <svg class="mk-i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+          <svg class="mk-i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="mk-hero-btn-i" data-mk-step="-1" aria-label="Previous slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+        <span class="mk-hero-count" aria-hidden="true"><b data-mk-now>1</b> / {{ slide_count }}</span>
+        <button type="button" class="mk-hero-btn-i" data-mk-step="1" aria-label="Next slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+      </div>
+    </div>
+  {%- endif -%}
+
+  <div class="mk-hero-view" data-mk-view>
+    {%- for block in slide_blocks -%}
+      {%- liquid
+        assign s = block.settings
+        assign product = s.product
+        assign layout = s.layout | default: 'showcase'
+        assign world = s.world_color | default: '#FFE082'
+        assign accent = s.accent_color | default: '#FF6097'
+        assign world_brightness = world | color_brightness
+        assign slide_name = s.tab_label | default: s.heading | default: product.title
+
+        assign photo_index = s.product_image_index | default: 1 | minus: 1
+        assign product_img = nil
+        if product != blank
+          assign product_img = product.images[photo_index] | default: product.featured_image
+        endif
 
         assign default_asset = ''
-        case block.settings.default_image
+        case s.default_image
           when 'ethnic'
             assign default_asset = 'meeeku_hero_scenery_ethnic_wide.jpg'
           when 'boys'
@@ -37,340 +82,611 @@
           when 'dresses'
             assign default_asset = 'meeeku_hero_scenery_dresses_wide.jpg'
         endcase
-      %}
-      <div class="meeeku-slide {% if forloop.first %}active{% endif %}" data-index="{{ forloop.index0 }}" {{ block.shopify_attributes }}>
-        {% if bg_img != blank %}
-          <picture>
-            {% if mob_img != blank and mob_img != bg_img %}
-              <source media="(max-width: 749px)" srcset="{{ mob_img | image_url: width: 800 }}">
-            {% endif %}
-            <img src="{{ bg_img | image_url: width: 1920 }}"
-                 alt="{{ heading | escape }}"
-                 class="meeeku-hero-bg-img"
-                 width="1920"
-                 height="1080"
-                 {% if forloop.first %}loading="eager"{% else %}loading="lazy"{% endif %}>
-          </picture>
-        {% elsif default_asset != blank %}
-          <img src="{{ default_asset | asset_url }}" alt="{{ heading | escape }}" class="meeeku-hero-bg-img" width="1920" height="1080" {% if forloop.first %}loading="eager"{% else %}loading="lazy"{% endif %}>
-        {% endif %}
 
-        <div class="page-width meeeku-slide__content-wrapper">
-          <div class="meeeku-hero-col-text">
-            {% if badge != blank %}
-              <span class="meeeku-badge" style="background: {{ block.settings.badge_bg | default: '#EDE7F6' }}; color: {{ block.settings.badge_color | default: '#512DA8' }};">
-                {{ badge }}
-              </span>
-            {% endif %}
+        assign main_img = s.image
+        if main_img == blank
+          if layout == 'showcase' or default_asset == ''
+            assign main_img = product_img
+          endif
+        endif
+        assign mobile_img = s.mobile_image
 
-            {% if heading != blank %}
-              <h2 class="meeeku-slide__headline">{{ heading }}</h2>
-            {% endif %}
+        # The frame takes the shape of the photo, within limits, so garments are not cropped.
+        assign ratio = 0.75
+        if main_img != blank
+          assign ratio = main_img.aspect_ratio | default: 0.75 | at_least: 0.7 | at_most: 1.25
+        elsif default_asset != ''
+          assign ratio = 1.25
+        endif
+        assign mobile_ratio = ratio
+        if mobile_img != blank
+          assign mobile_ratio = mobile_img.aspect_ratio | default: 0.8 | at_least: 0.7 | at_most: 1.25
+        endif
 
-            {% if tagline != blank %}
-              <p class="meeeku-slide__tagline">{{ tagline }}</p>
-            {% endif %}
+        assign focal = main_img.presentation.focal_point | append: ''
+        if focal == '50.0% 50.0%'
+          assign focal = ''
+        endif
+        assign mobile_focal = focal
+        if mobile_img != blank
+          assign mobile_focal = mobile_img.presentation.focal_point | append: ''
+          if mobile_focal == '50.0% 50.0%'
+            assign mobile_focal = ''
+          endif
+        endif
 
-            {% if btn_label != blank %}
-              <a href="{{ btn_link }}" class="button button--{{ btn_style }} meeeku-btn-pill">
-                {{ btn_label }}
-              </a>
-            {% endif %}
+        assign img_alt = main_img.alt | default: product.title | default: s.heading
+        assign has_notes = false
+        if s.callout_1 != blank or s.callout_2 != blank or s.callout_3 != blank
+          assign has_notes = true
+        endif
+        assign has_picture = false
+        if main_img != blank or default_asset != ''
+          assign has_picture = true
+        endif
+      -%}
+      <div class="mk-hero-slide mk-hero-slide--{{ layout }}{% if world_brightness < 140 %} mk-hero-slide--dark{% endif %}{% if forloop.first %} is-active{% endif %}"
+        id="{{ hero_id }}-{{ block.id }}" role="group" aria-roledescription="slide" aria-label="{{ forloop.index }} of {{ slide_count }}: {{ slide_name | escape }}"
+        data-mk-slide style="--w: {{ world }}; --a: {{ accent }}; --ar: {{ ratio }}; --arm: {{ mobile_ratio }};{% if focal != '' %} --fp: {{ focal }};{% endif %}{% if mobile_focal != '' %} --fpm: {{ mobile_focal }};{% endif %}" {{ block.shopify_attributes }}>
+        <div class="mk-hero-world" aria-hidden="true"></div>
+        <div class="mk-hero-in">
+
+          {%- if has_picture -%}
+            <div class="mk-hero-fig">
+              <div class="mk-hero-frame">
+                <div class="mk-hero-photo">
+                  <picture>
+                    {%- if mobile_img != blank -%}
+                      <source media="(max-width: 599px)" sizes="{% if layout == 'full' %}100vw{% else %}60vw{% endif %}"
+                        srcset="{{ mobile_img | image_url: width: 400 }} 400w, {{ mobile_img | image_url: width: 750 }} 750w, {{ mobile_img | image_url: width: 1100 }} 1100w, {{ mobile_img | image_url: width: 1500 }} 1500w">
+                    {%- endif -%}
+                    {%- if main_img != blank -%}
+                      {%- liquid
+                        assign img_h = 1600
+                        if main_img.aspect_ratio > 0
+                          assign img_h = 1200 | divided_by: main_img.aspect_ratio | round
+                        endif
+                      -%}
+                      <img src="{{ main_img | image_url: width: 1000 }}"
+                        srcset="{{ main_img | image_url: width: 400 }} 400w, {{ main_img | image_url: width: 600 }} 600w, {{ main_img | image_url: width: 800 }} 800w, {{ main_img | image_url: width: 1100 }} 1100w{% if layout == 'full' %}, {{ main_img | image_url: width: 1600 }} 1600w, {{ main_img | image_url: width: 2400 }} 2400w{% endif %}"
+                        sizes="{% if layout == 'full' %}(min-width: 990px) 78vw, 100vw{% else %}(max-width: 749px) 60vw, 440px{% endif %}"
+                        alt="{{ img_alt | escape }}" width="1200" height="{{ img_h }}"
+                        {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+                    {%- else -%}
+                      <img src="{{ default_asset | asset_url }}" alt="{{ img_alt | escape }}" width="1920" height="1080" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+                    {%- endif -%}
+                  </picture>
+                </div>
+                {%- if has_notes and layout == 'showcase' -%}
+                  <svg class="mk-hero-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    {%- if s.callout_1 != blank -%}<path d="M100 14L{{ s.callout_1_x }} {{ s.callout_1_y }}"/>{%- endif -%}
+                    {%- if s.callout_2 != blank -%}<path d="M100 31L{{ s.callout_2_x }} {{ s.callout_2_y }}"/>{%- endif -%}
+                    {%- if s.callout_3 != blank -%}<path d="M100 48L{{ s.callout_3_x }} {{ s.callout_3_y }}"/>{%- endif -%}
+                  </svg>
+                  {%- if s.callout_1 != blank -%}<span class="mk-hero-pin" style="left: {{ s.callout_1_x }}%; top: {{ s.callout_1_y }}%;" aria-hidden="true">1</span>{%- endif -%}
+                  {%- if s.callout_2 != blank -%}<span class="mk-hero-pin" style="left: {{ s.callout_2_x }}%; top: {{ s.callout_2_y }}%;" aria-hidden="true">2</span>{%- endif -%}
+                  {%- if s.callout_3 != blank -%}<span class="mk-hero-pin" style="left: {{ s.callout_3_x }}%; top: {{ s.callout_3_y }}%;" aria-hidden="true">3</span>{%- endif -%}
+                {%- endif -%}
+              </div>
+              {%- if layout == 'showcase' and main_img != blank -%}
+                {%- liquid
+                  assign detail_img = main_img
+                  assign zoom = 2.6
+                  assign detail_number = s.detail_image_index | default: 0
+                  if detail_number > 0 and product != blank
+                    assign detail_at = detail_number | minus: 1
+                    assign detail_pick = product.images[detail_at]
+                    if detail_pick != blank
+                      assign detail_img = detail_pick
+                      assign zoom = 1
+                    endif
+                  endif
+                  assign focus_x = s.callout_2_x
+                  assign focus_y = s.callout_2_y
+                  if s.detail_focus == '1'
+                    assign focus_x = s.callout_1_x
+                    assign focus_y = s.callout_1_y
+                  elsif s.detail_focus == '3'
+                    assign focus_x = s.callout_3_x
+                    assign focus_y = s.callout_3_y
+                  endif
+                  if zoom == 1
+                    assign focus_x = 50
+                    assign focus_y = 50
+                  endif
+                -%}
+                <div class="mk-hero-detail" aria-hidden="true">
+                  <span><img src="{{ detail_img | image_url: width: 600 }}" alt="" width="300" height="300" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" style="object-position: {{ focus_x }}% {{ focus_y }}%; transform-origin: {{ focus_x }}% {{ focus_y }}%; transform: scale({{ zoom }});"></span>
+                </div>
+              {%- endif -%}
+            </div>
+          {%- endif -%}
+
+          <div class="mk-hero-copy">
+            {%- if s.badge_text != blank -%}
+              <span class="mk-hero-badge" style="background: {{ s.badge_bg | default: '#FFFDF7' }}; color: {{ s.badge_color | default: '#3D2355' }};">{{ s.badge_text }}</span>
+            {%- endif -%}
+            {%- if s.heading != blank -%}<h2 class="mk-hero-title{% if s.heading.size > 36 %} mk-hero-title--long{% endif %}">{{ s.heading }}</h2>{%- endif -%}
+            {%- if s.tagline != blank -%}<p class="mk-hero-text">{{ s.tagline }}</p>{%- endif -%}
+            {%- if s.button_label != blank -%}
+              <a href="{{ s.button_link | default: routes.all_products_collection_url }}" class="mk-hero-cta mk-hero-cta--{{ s.button_style | default: 'primary' }}">{{ s.button_label }}</a>
+            {%- endif -%}
           </div>
+
+          {%- if has_notes -%}
+            <ul class="mk-hero-notes" role="list">
+              {%- if s.callout_1 != blank -%}<li style="--y: .14;"><b aria-hidden="true">1</b><span>{{ s.callout_1 }}</span></li>{%- endif -%}
+              {%- if s.callout_2 != blank -%}<li style="--y: .31;"><b aria-hidden="true">2</b><span>{{ s.callout_2 }}</span></li>{%- endif -%}
+              {%- if s.callout_3 != blank -%}<li style="--y: .48;"><b aria-hidden="true">3</b><span>{{ s.callout_3 }}</span></li>{%- endif -%}
+            </ul>
+          {%- endif -%}
+
+          {%- if product != blank -%}
+            {%- liquid
+              # Smallest and largest size in stock, whatever order the sizes were added in.
+              # Sizes look like 6-12M, 2-3Y or 3-4 years; they are compared in months.
+              assign size_at = 0
+              for option_name in product.options
+                assign option_key = option_name | downcase
+                if option_key contains 'size' or option_key contains 'age'
+                  assign size_at = forloop.index
+                  break
+                endif
+              endfor
+              assign size_from = ''
+              assign size_to = ''
+              assign lowest = 100000
+              assign highest = -1
+              if size_at > 0
+                for variant in product.variants
+                  unless variant.available
+                    continue
+                  endunless
+                  case size_at
+                    when 1
+                      assign size_name = variant.option1
+                    when 2
+                      assign size_name = variant.option2
+                    else
+                      assign size_name = variant.option3
+                  endcase
+                  assign size_key = size_name | downcase | remove: ' '
+                  assign unit = 1
+                  if size_key contains 'y'
+                    assign unit = 12
+                  endif
+                  assign months = size_key | split: '-' | first | remove: 'months' | remove: 'month' | remove: 'years' | remove: 'year' | remove: 'yrs' | remove: 'yr' | remove: 'm' | remove: 'y' | plus: 0 | times: unit
+                  assign last_size = size_name
+                  if months < lowest
+                    assign lowest = months
+                    assign size_from = size_name
+                  endif
+                  if months > highest
+                    assign highest = months
+                    assign size_to = size_name
+                  endif
+                endfor
+              endif
+              assign size_line = ''
+              # Letter sizes such as S, M, L have no age to compare, so keep the product's own order.
+              if lowest == highest
+                assign size_to = last_size
+              endif
+              if size_from != ''
+                assign size_from_html = size_from | escape | prepend: '<span class="mk-hero-nb">' | append: '</span>'
+                assign size_to_html = size_to | escape | prepend: '<span class="mk-hero-nb">' | append: '</span>'
+                if size_from == size_to
+                  assign size_line = section.settings.one_size_text | replace: '[from]', size_from_html
+                else
+                  assign size_line = section.settings.sizes_text | replace: '[from]', size_from_html | replace: '[to]', size_to_html
+                endif
+              endif
+            -%}
+            <a class="mk-hero-tag" href="{{ product.url }}">
+              <svg class="mk-hero-string" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path d="M3 10C40 -6 88 8 99 58M3 10C36 10 78 22 99 58"/></svg>
+              <span class="mk-hero-tag__paper">
+                <span class="mk-hero-tag__name">{{ product.title }}</span>
+                <span class="mk-hero-tag__price">
+                  {%- if product.price_varies and section.settings.price_from_label != blank %}<small>{{ section.settings.price_from_label }}</small> {% endif -%}
+                  <span class="visually-hidden">Price </span><strong>{{ product.price | money }}</strong>
+                  {%- if product.compare_at_price > product.price %} <span class="visually-hidden">Regular price </span><s>{{ product.compare_at_price | money }}</s>{% endif -%}
+                </span>
+                {%- if product.available == false -%}
+                  {%- if section.settings.sold_out_label != blank -%}<span class="mk-hero-tag__size">{{ section.settings.sold_out_label }}</span>{%- endif -%}
+                {%- elsif size_line != blank -%}
+                  <span class="mk-hero-tag__size">{{ size_line }}</span>
+                {%- endif -%}
+                {%- if section.settings.tag_link_label != blank -%}<span class="mk-hero-tag__go">{{ section.settings.tag_link_label }}</span>{%- endif -%}
+              </span>
+            </a>
+          {%- endif -%}
         </div>
       </div>
-    {% endfor %}
-
-    {%- if slide_count > 1 -%}
-      <!-- Navigation Arrows -->
-      <button type="button" class="meeeku-slideshow__nav meeeku-slideshow__nav--prev" data-meeeku-slide-step="-1" aria-label="Previous slide">&#10094;</button>
-      <button type="button" class="meeeku-slideshow__nav meeeku-slideshow__nav--next" data-meeeku-slide-step="1" aria-label="Next slide">&#10095;</button>
-
-      <!-- Dots Indicators -->
-      <div class="meeeku-slideshow__dots">
-        {% for block in slide_blocks %}
-          <span class="meeeku-dot {% if forloop.first %}active{% endif %}" data-meeeku-slide-to="{{ forloop.index0 }}"></span>
-        {% endfor %}
-      </div>
-    {%- endif -%}
-
+    {%- endfor -%}
   </div>
+  <div class="visually-hidden" aria-live="polite" data-mk-live></div>
 </div>
 {%- elsif request.design_mode -%}
-  <div class="page-width" style="padding: 3rem 0; text-align: center; color: #666; font-size: 1.5rem;">Add a slide to get started.</div>
+  <div class="page-width" style="padding: 3rem 0; text-align: center; color: #3D2355; font-size: 1.6rem;">Add a slide to get started.</div>
 {%- endif -%}
 
 <style>
-.meeeku-slideshow-wrapper {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: 580px;
-  overflow: hidden;
-  background-color: #FFFDF7;
+.mk-hero {
+  --ink: #3D2355; --violet: #6B3FA0; --pink: #FF6097; --deep: #C2185B; --cream: #FFFDF7;
+  --disc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50.0 6.8A7.6 7.6 0 0 1 64.8 9.4A7.6 7.6 0 0 1 77.8 16.9A7.6 7.6 0 0 1 87.4 28.4A7.6 7.6 0 0 1 92.5 42.5A7.6 7.6 0 0 1 92.5 57.5A7.6 7.6 0 0 1 87.4 71.6A7.6 7.6 0 0 1 77.8 83.1A7.6 7.6 0 0 1 64.8 90.6A7.6 7.6 0 0 1 50.0 93.2A7.6 7.6 0 0 1 35.2 90.6A7.6 7.6 0 0 1 22.2 83.1A7.6 7.6 0 0 1 12.6 71.6A7.6 7.6 0 0 1 7.5 57.5A7.6 7.6 0 0 1 7.5 42.5A7.6 7.6 0 0 1 12.6 28.4A7.6 7.6 0 0 1 22.2 16.9A7.6 7.6 0 0 1 35.2 9.4A7.6 7.6 0 0 1 50.0 6.8Z'/%3E%3C/svg%3E");
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --fh: min(300px, 78vw);
+  --pad: 16px;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "tabs" "view" "ctrl";
+  background: var(--cream); color: var(--ink); letter-spacing: normal; overflow: hidden;
 }
-.meeeku-slideshow-container {
-  position: relative;
-  width: 100%;
-  height: 100%;
+.mk-hero *, .mk-hero *::before, .mk-hero *::after { box-sizing: border-box; }
+.mk-hero img { display: block; }
+.mk-hero-bar { display: contents; }
+
+/* Navigation */
+.mk-hero-tabs {
+  grid-area: tabs; display: flex; gap: 8px; padding: 8px var(--pad);
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-inline: var(--pad);
 }
-.meeeku-slide {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.7s ease-in-out, visibility 0.7s ease-in-out;
-  display: flex;
-  align-items: center;
+.mk-hero-tabs::-webkit-scrollbar { display: none; }
+.mk-hero-tab {
+  position: relative; flex: none; display: flex; align-items: center; gap: 8px;
+  min-height: 46px; padding: 4px 16px 4px 5px; margin: 0; border: 0; border-radius: 23px;
+  background: #F6F0F7; color: var(--ink); font: inherit; font-size: 1.4rem; font-weight: 600; line-height: 1.15;
+  letter-spacing: normal; text-align: left; cursor: pointer; overflow: hidden;
+  -webkit-tap-highlight-color: transparent; transition: background-color .3s, color .3s;
 }
-.meeeku-slide.active {
-  opacity: 1;
-  visibility: visible;
+.mk-hero-tab__img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; }
+.mk-hero-tab__name { white-space: nowrap; }
+.mk-hero-tab__line { display: none; }
+.mk-hero-tab[aria-current] { background: var(--w); color: var(--wf); font-weight: 800; }
+.mk-hero-ctrl { grid-area: ctrl; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px var(--pad); }
+.mk-hero-count { font-size: 1.5rem; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+.mk-hero-btn-i {
+  width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; margin: 0;
+  border: 1.5px solid #D9C9E3; border-radius: 50%; background: #fff; color: var(--ink); cursor: pointer;
+  transition: background-color .2s, color .2s, border-color .2s;
 }
-.meeeku-hero-bg-img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center center;
-  z-index: 1;
+.mk-hero-btn-i[hidden] { display: none; }
+.mk-hero-btn-i svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mk-i-play, .mk-hero-play.is-stopped .mk-i-pause { display: none; }
+.mk-hero-play.is-stopped .mk-i-play { display: block; }
+@media (hover: hover) {
+  .mk-hero-btn-i:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .mk-hero-tab:not([aria-current]):hover { background: #EDE1F0; }
 }
-.meeeku-slide__content-wrapper {
-  position: relative;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  height: 100%;
-  width: 100%;
+.mk-hero :focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+.mk-hero-tab:focus-visible { outline-offset: -3px; box-shadow: none; }
+.mk-hero-slide--dark :focus-visible { outline-color: #FFE082; box-shadow: none; }
+
+/* Slides share one grid cell, so the hero is as tall as its tallest slide and never jumps */
+.mk-hero-view { grid-area: view; display: grid; grid-template-columns: minmax(0, 1fr); position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; }
+.mk-hero-slide {
+  --fg: var(--ink); --lift: rgba(255, 255, 255, .5); --weave: rgba(255, 255, 255, .34);
+  grid-area: 1 / 1; position: relative; z-index: 1; overflow: hidden; color: var(--fg); background: var(--w);
+  opacity: 0; visibility: hidden; transition: opacity 0s .55s, visibility 0s .55s;
 }
-.meeeku-hero-col-text {
-  text-align: left;
-  max-width: 520px;
-  background: rgba(255, 253, 247, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-radius: 28px;
-  padding: 3rem;
-  border: 2px solid #F8BBD0;
-  box-shadow: 0 12px 36px rgba(107, 63, 160, 0.14);
+.mk-hero-slide--dark { --fg: var(--cream); --lift: rgba(255, 255, 255, .1); --weave: rgba(255, 255, 255, .045); }
+.mk-hero-slide.is-active { z-index: 2; opacity: 1; visibility: visible; transition: opacity .55s ease; }
+.mk-hero-in { opacity: 0; transition: opacity .2s; }
+.is-active > .mk-hero-in { opacity: 1; transition: none; }
+
+/* The colour world: soft light, a woven check and the logo's scalloped disc */
+.mk-hero .mk-hero-world { display: block; position: absolute; inset: 0; background: radial-gradient(90% 80% at 78% 0, var(--lift), transparent 70%); }
+.mk-hero-world::before {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, var(--weave) 0 22px, transparent 22px 44px), repeating-linear-gradient(0deg, var(--weave) 0 22px, transparent 22px 44px);
+  -webkit-mask: linear-gradient(200deg, #000, transparent 62%); mask: linear-gradient(200deg, #000, transparent 62%);
 }
-.meeeku-slide__headline {
-  color: #3D2355 !important;
-  font-size: 3.4rem;
-  font-weight: 800;
-  line-height: 1.2;
-  margin-top: 1rem;
-  margin-bottom: 0.8rem;
-}
-.meeeku-slide__tagline {
-  color: #555;
-  font-size: 1.5rem;
-  margin-bottom: 2rem;
-  line-height: 1.5;
-}
-.meeeku-btn-pill {
-  border-radius: 30px !important;
-  font-size: 1.5rem !important;
-  padding: 1.1rem 2.4rem !important;
-}
-.meeeku-hero-vouchers {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  margin: 1.2rem 0 1.8rem;
-}
-.meeeku-hero-voucher-pill {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.2rem;
-  background: #FFFFFF;
-  border: 1.5px dashed #FF6097;
-  border-radius: 16px;
-  padding: 0.85rem 1.4rem;
-  box-shadow: 0 4px 16px rgba(107, 63, 160, 0.08);
-  cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.meeeku-hero-voucher-pill:hover {
-  transform: translateY(-2px);
-  border-color: #6B3FA0;
-  box-shadow: 0 6px 22px rgba(255, 96, 151, 0.25);
-}
-.meeeku-voucher-tag {
-  background: #E8F5E9;
-  color: #2E7D32;
-  font-size: 1.15rem;
-  font-weight: 800;
-  padding: 0.25rem 0.75rem;
-  border-radius: 20px;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-}
-.meeeku-voucher-code-wrap {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-}
-.meeeku-voucher-code {
-  font-size: 1.55rem;
-  font-weight: 800;
-  color: #3D2355;
-  background: #FFF3E0;
-  padding: 0.15rem 0.65rem;
-  border-radius: 6px;
-  letter-spacing: 0.06em;
-  border: 1px solid #FFE0B2;
-}
-.meeeku-voucher-action {
-  font-size: 1.2rem;
-  color: #FF6097;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.meeeku-slideshow__nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 5;
-  background: rgba(255, 253, 247, 0.92);
-  border: 1px solid #F8BBD0;
-  color: #3D2355;
-  width: 48px;
-  height: 48px;
-  border-radius: 50% !important;
-  font-size: 2rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.3s ease, transform 0.3s ease;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 4px 14px rgba(0,0,0,0.12);
-}
-.meeeku-slideshow__nav:hover {
-  background: #FF6097;
-  color: #FFF;
-  transform: translateY(-50%) scale(1.1);
-}
-.meeeku-slideshow__nav--prev {
-  left: 2rem;
-}
-.meeeku-slideshow__nav--next {
-  right: 2rem;
-}
-.meeeku-slideshow__dots {
-  position: absolute;
-  bottom: 1.5rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  display: flex;
-  gap: 0.8rem;
-}
-.meeeku-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50% !important;
-  background: rgba(61, 35, 85, 0.25);
-  cursor: pointer;
-  transition: background 0.3s ease, transform 0.3s ease;
-  border: 1px solid #F8BBD0;
-}
-.meeeku-dot.active {
-  background: #FF6097;
-  transform: scale(1.3);
+.mk-hero-world::after {
+  content: ""; position: absolute; width: 440px; aspect-ratio: 1; left: -90px; top: -60px; background: var(--lift);
+  -webkit-mask: var(--disc) center / contain no-repeat; mask: var(--disc) center / contain no-repeat;
 }
 
-@media screen and (max-width: 850px) {
-  .meeeku-slideshow-wrapper {
-    height: 440px !important;
-  }
-  .meeeku-hero-col-text {
-    max-width: 100% !important;
-    padding: 2rem 1.6rem !important;
-  }
-  .meeeku-slide__headline {
-    font-size: 2.5rem !important;
-  }
-  .meeeku-slideshow__nav {
-    display: none !important;
-  }
+/* Content grid, phone first */
+.mk-hero-in {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px;
+  grid-template-areas: "fig tag" "copy copy" "notes notes"; align-content: start;
+  padding: 18px var(--pad) 22px; min-height: 100%;
 }
+.mk-hero-fig { grid-area: fig; position: relative; display: flex; align-items: center; height: var(--fh); }
+.mk-hero-frame {
+  --r: var(--arm); --s: 20px;
+  position: relative; width: min(calc(var(--fh) * var(--r)), 64vw); aspect-ratio: var(--r);
+  filter: drop-shadow(0 10px 18px rgba(61, 35, 85, .2));
+}
+.mk-hero-frame::before, .mk-hero-photo {
+  -webkit-mask: linear-gradient(#000 0 0) center / calc(100% - var(--s)) calc(100% - var(--s)) no-repeat, radial-gradient(closest-side, #000 96%, transparent) 0 0 / var(--s) var(--s) round;
+  mask: linear-gradient(#000 0 0) center / calc(100% - var(--s)) calc(100% - var(--s)) no-repeat, radial-gradient(closest-side, #000 96%, transparent) 0 0 / var(--s) var(--s) round;
+}
+.mk-hero-frame::before { content: ""; position: absolute; inset: 0; background: var(--a); transform: rotate(-3.5deg); }
+.mk-hero-photo { position: absolute; inset: 0; background: var(--cream); }
+.mk-hero-photo picture, .mk-hero-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--fpm, 50% 50%); }
+.mk-hero-lines { display: none; }
+.mk-hero-pin, .mk-hero-notes b {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: var(--ink);
+  font-size: 1.2rem; font-weight: 800; line-height: 1; border: 2px solid var(--a);
+}
+.mk-hero-pin { position: absolute; margin: -11px 0 0 -11px; }
+.mk-hero-detail {
+  position: absolute; right: -86px; bottom: -6px; width: 108px; aspect-ratio: 1; padding: 5px; background: var(--cream);
+  -webkit-mask: var(--disc) center / contain no-repeat; mask: var(--disc) center / contain no-repeat;
+}
+.mk-hero-detail span {
+  display: block; width: 100%; height: 100%; overflow: hidden;
+  -webkit-mask: var(--disc) center / contain no-repeat; mask: var(--disc) center / contain no-repeat;
+}
+.mk-hero-detail img { width: 100%; height: 100%; object-fit: cover; }
+
+.mk-hero-copy { grid-area: copy; position: relative; display: flex; flex-direction: column; align-items: flex-start; padding-top: 16px; }
+.mk-hero-badge { padding: 5px 12px; border-radius: 20px; font-size: 1.4rem; font-weight: 700; line-height: 1.2; }
+.mk-hero .mk-hero-title { margin: 10px 0 0; color: inherit; font-size: 3.2rem !important; font-weight: 800; line-height: 1.1 !important; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: break-word; }
+.mk-hero .mk-hero-title--long { font-size: 2.6rem !important; }
+.mk-hero .mk-hero-text { margin: 8px 0 0; color: inherit; font-size: 1.5rem; line-height: 1.45; letter-spacing: normal; text-wrap: pretty; }
+.mk-hero-cta {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 16px; padding: 10px 26px;
+  border-radius: 26px; background: var(--deep); color: #fff; font-size: 1.6rem; font-weight: 700; line-height: 1.2; letter-spacing: normal; text-decoration: none;
+  box-shadow: 0 6px 16px rgba(61, 35, 85, .22); transition: transform .25s var(--ease), background-color .2s;
+}
+.mk-hero-slide--dark .mk-hero-cta { background: var(--pink); color: #2B173E; }
+.mk-hero-slide .mk-hero-cta--secondary { background: var(--cream); color: var(--ink); }
+.mk-hero-cta:active { transform: scale(.97); }
+
+.mk-hero-notes { grid-area: notes; position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+.mk-hero-notes li { display: flex; flex-direction: column; gap: 8px; padding-left: 3px; font-size: 1.4rem; font-weight: 600; line-height: 1.25; }
+
+.mk-hero-slide--full .mk-hero-notes b { width: 10px; height: 10px; border: 0; background: var(--a); font-size: 0; }
+
+/* Swing tag */
+.mk-hero-tag { grid-area: tag; position: relative; align-self: start; justify-self: end; width: 100%; max-width: 150px; margin-top: 4px; color: var(--ink); text-decoration: none; transform-origin: 50% 0; transition: transform .4s var(--ease); z-index: 2; }
+.mk-hero-tag__paper {
+  position: relative; display: flex; flex-direction: column; gap: 3px; padding: 28px 8px 11px; background: var(--cream);
+  clip-path: polygon(26% 0, 74% 0, 100% 24px, 100% 100%, 0 100%, 0 24px); border-radius: 0 0 10px 10px;
+  -webkit-mask: radial-gradient(circle at 50% 15px, transparent 5px, #000 5.6px); mask: radial-gradient(circle at 50% 15px, transparent 5px, #000 5.6px);
+}
+.mk-hero-tag { filter: drop-shadow(0 6px 10px rgba(61, 35, 85, .22)); }
+.mk-hero-string { position: absolute; right: 50%; top: -12px; width: calc(50% + 18px); height: 28px; fill: none; stroke: var(--a); stroke-width: 2; z-index: 1; overflow: visible; }
+.mk-hero-string path { vector-effect: non-scaling-stroke; }
+.mk-hero-tag__name { font-size: 1.4rem; font-weight: 600; line-height: 1.2; }
+.mk-hero-tag__price { font-size: 1.4rem; line-height: 1.25; }
+.mk-hero-tag__price strong { font-size: 1.8rem; font-weight: 800; letter-spacing: -.01em; }
+.mk-hero-tag__price s { color: #6E5A80; white-space: nowrap; }
+.mk-hero-tag__size { font-size: 1.4rem; line-height: 1.25; }
+.mk-hero-nb { white-space: nowrap; }
+.mk-hero-tag__go { font-size: 1.4rem; font-weight: 700; line-height: 1.4; letter-spacing: -.02em; white-space: nowrap; color: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Full picture on phones: image on top, words below */
+@media screen and (max-width: 989px) {
+  .mk-hero-slide--full .mk-hero-in { grid-template-areas: "fig fig" "copy copy" "tag tag" "notes notes"; padding-top: 0; }
+  .mk-hero-slide--full .mk-hero-fig { height: min(96vw, 45svh); margin: 0 calc(var(--pad) * -1); }
+  .mk-hero-slide--full .mk-hero-frame { width: 100%; height: 100%; aspect-ratio: auto; filter: none; }
+  .mk-hero-slide--full .mk-hero-photo { -webkit-mask: linear-gradient(#000 88%, transparent); mask: linear-gradient(#000 88%, transparent); background: none; }
+  .mk-hero-slide--full .mk-hero-photo img { object-position: var(--fpm, 50% 12%); }
+  .mk-hero-slide--full .mk-hero-copy { padding-top: 6px; }
+  .mk-hero-slide--full .mk-hero-tag { justify-self: start; max-width: 100%; margin-top: 20px; }
+  .mk-hero-slide--full .mk-hero-tag__paper { padding: 12px 18px 12px 44px; clip-path: polygon(24px 0, 100% 0, 100% 100%, 24px 100%, 0 72%, 0 28%); -webkit-mask: radial-gradient(circle at 22px 50%, transparent 5px, #000 5.6px); mask: radial-gradient(circle at 22px 50%, transparent 5px, #000 5.6px); }
+  .mk-hero-slide--full .mk-hero-string { display: none; }
+}
+.mk-hero-slide--full .mk-hero-frame::before, .mk-hero-slide--full .mk-hero-world::after { display: none; }
+
+/* Tablet */
+@media screen and (min-width: 600px) and (max-width: 989px) {
+  .mk-hero { --pad: 34px; --fh: 400px; }
+  .mk-hero-in { grid-template-columns: minmax(0, 1fr) auto; column-gap: 40px; padding-block: 36px 40px; }
+  .mk-hero-slide--showcase .mk-hero-in { grid-template-areas: "copy fig" "tag notes"; }
+  .mk-hero-copy { align-self: center; padding: 0; }
+  .mk-hero .mk-hero-title { font-size: 4rem !important; }
+  .mk-hero .mk-hero-text { font-size: 1.7rem; margin-top: 14px; max-width: 44ch; }
+  .mk-hero-cta { margin-top: 24px; }
+  .mk-hero-frame { --r: var(--ar); --s: 24px; width: min(calc(var(--fh) * var(--r)), 42vw); }
+  .mk-hero .mk-hero-photo img { object-position: var(--fp, 50% 50%); }
+  .mk-hero .mk-hero-slide--full .mk-hero-photo img { object-position: var(--fp, 50% 25%); }
+  .mk-hero-slide--full .mk-hero-tag { min-width: 320px; width: auto; }
+  .mk-hero-slide--showcase .mk-hero-detail { right: auto; left: -62px; width: 130px; bottom: -14px; }
+  .mk-hero-slide--showcase .mk-hero-tag { justify-self: start; max-width: 210px; margin-top: 30px; }
+  .mk-hero-string { display: none; }
+  .mk-hero-slide--showcase .mk-hero-notes { max-width: 42vw; align-content: center; margin-top: 30px; }
+  .mk-hero-slide--full .mk-hero-in { grid-template-columns: minmax(0, 1fr); grid-template-areas: "fig" "copy" "tag" "notes"; }
+  .mk-hero-slide--full .mk-hero-fig { height: 440px; }
+  .mk-hero-world::after { left: auto; right: -70px; width: 560px; }
+}
+
+/* Desktop */
+@media screen and (min-width: 990px) {
+  .mk-hero { --s: 28px; --hh: clamp(620px, calc(100svh - 180px), 700px); --fh: calc(var(--hh) - 138px); --pad: max(5rem, calc(50vw - 640px)); grid-template-rows: 1fr 76px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "view" "bar"; min-height: var(--hh); }
+  .mk-hero-bar { grid-area: bar; display: flex; align-items: center; gap: 20px; padding: 0 var(--pad); }
+  .mk-hero-tabs { flex: 1; min-width: 0; padding: 0; gap: 6px; }
+  .mk-hero-tab { flex: 1 1 0; min-width: 130px; height: 60px; border-radius: 16px !important; padding: 6px 12px 8px 8px; background: transparent; font-size: 1.5rem; gap: 12px; }
+  .mk-hero-tab__img { width: 44px; height: 44px; border-radius: 12px; }
+  .mk-hero-tab__name { white-space: normal; }
+  .mk-hero-tab__line { display: block; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 3px; border-radius: 2px; background: rgba(61, 35, 85, .12); overflow: hidden; }
+  .mk-hero-tab[aria-current] .mk-hero-tab__line { background: color-mix(in srgb, var(--wf) 22%, transparent); }
+  .mk-hero-tab__line i { display: block; height: 100%; background: var(--wf); transform: scaleX(0); transform-origin: 0 50%; }
+  .mk-hero-tab[aria-current] .mk-hero-tab__line i { transform: none; }
+  .mk-hero.is-playing .mk-hero-tab[aria-current] .mk-hero-tab__line i { animation: mk-hero-fill var(--mk-dur) linear both; }
+  .mk-hero.is-playing.is-held .mk-hero-tab[aria-current] .mk-hero-tab__line i { animation-play-state: paused; }
+  .mk-hero-ctrl { padding: 0; gap: 8px; }
+  .mk-hero-count { display: none; }
+
+  .mk-hero-in, .mk-hero-slide--full .mk-hero-in { padding: 20px var(--pad); height: 100%; min-height: 0; align-content: center; }
+  .mk-hero-slide--showcase .mk-hero-in { grid-template-columns: minmax(0, 1fr) auto minmax(196px, 216px); grid-template-rows: minmax(var(--fh), auto); grid-template-areas: "copy fig side"; column-gap: 0; }
+  .mk-hero-copy { align-self: center; padding: 0 130px 0 0; }
+  .mk-hero-badge { padding: 7px 14px; }
+  .mk-hero .mk-hero-title { font-size: clamp(4.2rem, 4.35vw, 6.4rem) !important; line-height: 1.04 !important; letter-spacing: -.03em; margin-top: 18px; }
+  .mk-hero .mk-hero-title--long { font-size: clamp(3.4rem, 3.1vw, 4.4rem) !important; line-height: 1.1 !important; }
+  .mk-hero .mk-hero-text { font-size: 1.8rem; line-height: 1.5; margin-top: 16px; max-width: 40ch; }
+  .mk-hero-cta { min-height: 54px; padding: 12px 32px; border-radius: 28px; margin-top: 26px; font-size: 1.7rem; }
+
+  .mk-hero-slide { --fw: min(calc(var(--fh) * var(--ar)), 35vw); }
+  .mk-hero-frame { --r: var(--ar); --s: 28px; width: var(--fw); filter: drop-shadow(0 18px 30px rgba(61, 35, 85, .22)); }
+  .mk-hero .mk-hero-photo img { object-position: var(--fp, 50% 50%); }
+  .mk-hero .mk-hero-slide--full .mk-hero-photo img { object-position: var(--fp, 50% 25%); }
+  .mk-hero-detail { right: auto; left: -92px; bottom: 4px; width: 158px; padding: 7px; }
+  .mk-hero-slide--showcase .mk-hero-lines { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .mk-hero-lines path { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .mk-hero-pin { width: 16px; height: 16px; margin: -8px 0 0 -8px; font-size: 0; border: 3px solid #fff; background: var(--a); filter: drop-shadow(0 1px 2px rgba(61, 35, 85, .45)); }
+  .mk-hero-slide--showcase .mk-hero-notes { grid-area: side; display: block; height: var(--fh); align-self: center; margin: 0; }
+  .mk-hero-slide--showcase .mk-hero-notes li { position: absolute; top: calc(50% + (var(--y) - .5) * var(--fw) / var(--ar)); left: 0; padding-left: 50px; display: block; transform: translateY(-50%); font-size: 1.5rem; }
+  .mk-hero-slide--showcase .mk-hero-notes li::before { content: ""; position: absolute; left: 0; top: 50%; width: 40px; border-top: 1.5px solid var(--fg); }
+  .mk-hero-slide--showcase .mk-hero-notes b { display: none; }
+  .mk-hero-tag { max-width: 190px; transform: rotate(3deg); }
+  .mk-hero-slide--showcase .mk-hero-tag { grid-area: side; align-self: end; margin: 0; }
+  .mk-hero-tag__paper { padding: 34px 18px 16px; gap: 5px; }
+  .mk-hero-tag__name { font-size: 1.5rem; }
+  .mk-hero-tag__price strong { font-size: 2.2rem; }
+  .mk-hero-string { width: calc(50% + 26px); height: 54px; top: -37px; }
+
+  .mk-hero-world::after { width: 860px; left: auto; right: calc(50vw - 660px); top: 50%; transform: translateY(-50%); }
+
+  .mk-hero-slide--full .mk-hero-in { grid-template-columns: minmax(0, 460px) minmax(0, 1fr) 190px; grid-template-areas: "copy . tag" "notes . tag"; column-gap: 0; position: static; }
+  .mk-hero-slide--full .mk-hero-fig { position: absolute; inset: 0 0 0 max(22%, calc(50vw - 360px)); height: auto; }
+  .mk-hero-slide--full .mk-hero-frame { width: 100%; height: 100%; aspect-ratio: auto; filter: none; }
+  .mk-hero-slide--full .mk-hero-photo { background: none; -webkit-mask: linear-gradient(90deg, transparent 15%, rgba(0, 0, 0, .35) 27%, #000 45%); mask: linear-gradient(90deg, transparent 15%, rgba(0, 0, 0, .35) 27%, #000 45%); }
+  .mk-hero-slide--full .mk-hero-copy { padding: 0; }
+  .mk-hero-slide--full .mk-hero-tag { align-self: end; }
+  .mk-hero-slide--full .mk-hero-notes { margin-top: 30px; max-width: 400px; }
+  .mk-hero-slide--full .mk-hero-string { display: none; }
+}
+@media screen and (min-width: 990px) and (hover: hover) {
+  .mk-hero-cta:hover { transform: translateY(-2px); }
+  .mk-hero-tag:hover { transform: rotate(0); }
+}
+@media screen and (min-width: 990px) and (max-width: 1199px) {
+  .mk-hero-copy { padding-right: 106px; }
+  .mk-hero .mk-hero-title { font-size: 3.8rem !important; }
+  .mk-hero .mk-hero-text { font-size: 1.6rem; }
+  .mk-hero-detail { width: 130px; left: -78px; }
+  .mk-hero-slide--showcase .mk-hero-in { grid-template-columns: minmax(0, 1fr) auto 178px; }
+  .mk-hero-slide--showcase .mk-hero-notes li { padding-left: 34px; }
+  .mk-hero-slide--showcase .mk-hero-notes li::before { width: 26px; }
+  .mk-hero-tab { min-width: 108px; font-size: 1.4rem; gap: 8px; }
+}
+
+@keyframes mk-hero-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes mk-hero-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes mk-hero-settle { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 70px)) rotate(calc(var(--dir, 1) * 2.5deg)); } }
+@keyframes mk-hero-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes mk-hero-draw { from { clip-path: inset(-10% 0 -10% 100%); } to { clip-path: inset(-10% 0 -10% -10%); } }
+@keyframes mk-hero-swing { 0% { opacity: 0; transform: rotate(-14deg); } 55% { opacity: 1; transform: rotate(8deg); } 100% { transform: rotate(var(--rest, 0deg)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .mk-hero.is-moving .is-active .mk-hero-copy > * { animation: mk-hero-rise .6s var(--ease) both; }
+  .mk-hero.is-moving .is-active .mk-hero-copy > :nth-child(1) { animation-delay: .08s; }
+  .mk-hero.is-moving .is-active .mk-hero-copy > :nth-child(2) { animation-delay: .14s; }
+  .mk-hero.is-moving .is-active .mk-hero-copy > :nth-child(3) { animation-delay: .22s; }
+  .mk-hero.is-moving .is-active .mk-hero-copy > :nth-child(4) { animation-delay: .3s; }
+  .mk-hero.is-moving .mk-hero-slide--showcase.is-active .mk-hero-frame { animation: mk-hero-settle .8s var(--ease) both; }
+  .mk-hero.is-moving .is-active .mk-hero-detail { animation: mk-hero-pop .6s .35s var(--ease) both; }
+  .mk-hero.is-moving .is-active .mk-hero-notes li span { animation: mk-hero-rise .5s .75s var(--ease) both; display: inline-block; }
+  .mk-hero.is-moving .is-active .mk-hero-tag { animation: mk-hero-swing .9s .4s ease-out both; }
+  .mk-hero.is-moving .is-active .mk-hero-lines { animation: mk-hero-draw .7s .45s ease-out both; }
+}
+@media screen and (min-width: 990px) { .mk-hero-tag { --rest: 3deg; } }
+@media (prefers-reduced-motion: reduce) { .mk-hero *, .mk-hero-slide, .mk-hero-slide.is-active { transition: none !important; animation: none !important; } }
 </style>
+<noscript><style>.mk-hero .mk-hero-slide, .mk-hero .mk-hero-in { grid-area: auto; opacity: 1; visibility: visible; } .mk-hero .mk-hero-bar, .mk-hero .mk-hero-tabs, .mk-hero .mk-hero-ctrl { display: none; }</style></noscript>
 
 <script>
 (function () {
-  function init(container) {
-    if (!container || container.getAttribute('data-meeeku-ready')) { return; }
-    container.setAttribute('data-meeeku-ready', '1');
+  function init(root) {
+    if (!root || root.mkHero) { return; }
+    var slides = Array.prototype.slice.call(root.querySelectorAll('[data-mk-slide]'));
+    var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-mk-to]'));
+    var strip = root.querySelector('[data-mk-tabs]');
+    var view = root.querySelector('[data-mk-view]');
+    var live = root.querySelector('[data-mk-live]');
+    var now = root.querySelector('[data-mk-now]');
+    var play = root.querySelector('[data-mk-play]');
+    var off = new AbortController();
+    var current = 0, playing = false, editing = false, hover = false, focus = false;
+    var wide = window.matchMedia('(min-width: 990px) and (hover: hover) and (pointer: fine)');
+    var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    function on(el, type, fn, opts) { el.addEventListener(type, fn, Object.assign({ signal: off.signal }, opts || {})); }
 
-    var slides = container.querySelectorAll('.meeeku-slide');
-    var dots = container.querySelectorAll('.meeeku-dot');
-    var current = 0;
-    var timer = null;
-    var autoplay = container.getAttribute('data-autoplay') === 'true';
-    var intervalMs = parseInt(container.getAttribute('data-interval'), 10) || 6000;
-
-    function show(index) {
-      if (!slides.length) { return; }
+    function canPlay() { return root.getAttribute('data-autoplay') === 'true' && slides.length > 1 && wide.matches && !calm.matches; }
+    function paint() {
+      root.classList.toggle('is-playing', playing && canPlay());
+      root.classList.toggle('is-held', hover || focus || editing || document.hidden);
+      if (play) {
+        play.hidden = !canPlay();
+        play.classList.toggle('is-stopped', !playing);
+        play.setAttribute('aria-label', playing ? 'Pause slides' : 'Play slides');
+      }
+    }
+    function show(index, manual) {
       index = (index + slides.length) % slides.length;
-      slides[current].classList.remove('active');
-      if (dots[current]) { dots[current].classList.remove('active'); }
+      if (index === current) { return; }
+      var dir = index > current ? 1 : -1;
+      if (current === slides.length - 1 && index === 0) { dir = 1; }
+      if (current === 0 && index === slides.length - 1) { dir = -1; }
+      root.style.setProperty('--dir', dir);
+      root.classList.add('is-moving');
       current = index;
-      slides[current].classList.add('active');
-      if (dots[current]) { dots[current].classList.add('active'); }
+      slides.forEach(function (slide, i) { slide.classList.toggle('is-active', i === current); slide.inert = i !== current; });
+      tabs.forEach(function (tab, i) { if (i === current) { tab.setAttribute('aria-current', 'true'); } else { tab.removeAttribute('aria-current'); } });
+      if (now) { now.textContent = current + 1; }
+      var tab = tabs[current];
+      if (strip && tab && strip.scrollWidth > strip.clientWidth) {
+        strip.scrollTo({ left: tab.offsetLeft - strip.offsetLeft - 16, behavior: calm.matches ? 'auto' : 'smooth' });
+      }
+      if (manual && live) { live.textContent = slides[current].getAttribute('aria-label'); }
     }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } }
-    function start() {
-      stop();
-      if (autoplay && slides.length > 1) { timer = setInterval(function () { show(current + 1); }, intervalMs); }
-    }
+    /* Any deliberate move ends auto-rotation for good; only the play button starts it again. */
+    function choose(index) { playing = false; show(index, true); paint(); }
 
-    container.querySelectorAll('[data-meeeku-slide-step]').forEach(function (btn) {
-      btn.addEventListener('click', function () { show(current + parseInt(btn.getAttribute('data-meeeku-slide-step'), 10)); start(); });
+    slides.forEach(function (slide, i) { slide.inert = i !== 0; });
+    tabs.forEach(function (tab, i) {
+      on(tab, 'click', function () { choose(i); });
+      on(tab, 'keydown', function (e) {
+        var to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to === undefined) { return; }
+        e.preventDefault();
+        to = (to + tabs.length) % tabs.length;
+        choose(to);
+        tabs[to].focus({ preventScroll: true });
+      });
     });
-    container.querySelectorAll('[data-meeeku-slide-to]').forEach(function (dot) {
-      dot.addEventListener('click', function () { show(parseInt(dot.getAttribute('data-meeeku-slide-to'), 10)); start(); });
+    root.querySelectorAll('[data-mk-step]').forEach(function (btn) {
+      on(btn, 'click', function () { choose(current + Number(btn.getAttribute('data-mk-step'))); });
     });
+    if (play) { on(play, 'click', function () { playing = !playing; hover = false; focus = false; paint(); }); }
 
-    var touchStartX = 0;
-    container.addEventListener('touchstart', function (e) { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
-    container.addEventListener('touchend', function (e) {
-      var delta = touchStartX - e.changedTouches[0].screenX;
-      if (delta > 40) { show(current + 1); start(); }
-      else if (delta < -40) { show(current - 1); start(); }
+    /* The progress line is the timer, so what the shopper sees is always the real time left. */
+    on(root, 'animationend', function (e) { if (e.animationName === 'mk-hero-fill') { show(current + 1, false); } });
+    on(root, 'pointerenter', function (e) { if (e.pointerType === 'mouse') { hover = true; paint(); } });
+    on(root, 'pointerleave', function () { hover = false; paint(); });
+    on(root, 'focusin', function (e) { focus = e.target.matches(':focus-visible'); paint(); });
+    on(root, 'focusout', function () { focus = false; paint(); });
+    on(document, 'visibilitychange', paint);
+    on(wide, 'change', paint);
+    on(calm, 'change', paint);
+
+    var startX = null, startY = 0;
+    on(view, 'touchstart', function (e) { startX = e.touches.length === 1 ? e.touches[0].clientX : null; startY = e.touches[0].clientY; }, { passive: true });
+    on(view, 'touchend', function (e) {
+      if (startX === null) { return; }
+      var dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
+      startX = null;
+      if (slides.length > 1 && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { choose(current + (dx < 0 ? 1 : -1)); }
     }, { passive: true });
 
-    // Theme editor: jump to the slide being edited and pause while editing.
-    var section = container.closest('.shopify-section') || container.parentNode;
-    section.addEventListener('shopify:block:select', function (e) {
-      var idx = Array.prototype.indexOf.call(slides, e.target);
-      if (idx > -1) { stop(); show(idx); }
-    });
-    section.addEventListener('shopify:block:deselect', start);
-    section.addEventListener('shopify:section:unload', stop);
+    /* Theme editor: show the slide being edited and hold it there. */
+    on(root, 'shopify:block:select', function (e) { var i = slides.indexOf(e.target); if (i > -1) { editing = true; show(i, false); paint(); } });
+    on(root, 'shopify:block:deselect', function () { editing = false; paint(); });
 
-    container._meeekuStop = stop;
-    start();
+    root.mkHero = { destroy: function () { playing = false; off.abort(); root.classList.remove('is-playing'); root.mkHero = null; } };
+    playing = canPlay();
+    paint();
   }
 
-  function boot() { document.querySelectorAll('[data-meeeku-slideshow]').forEach(init); }
-  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', boot); } else { boot(); }
-  if (!window.__meeekuSlideshowEditorBound) {
-    window.__meeekuSlideshowEditorBound = true;
-    document.addEventListener('shopify:section:load', function (e) {
-      if (e.target && e.target.querySelectorAll) { e.target.querySelectorAll('[data-meeeku-slideshow]').forEach(init); }
-    });
+  function boot(scope) { scope.querySelectorAll('[data-mk-hero]').forEach(init); }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function () { boot(document); }); } else { boot(document); }
+  if (!window.__mkHeroEditorBound) {
+    window.__mkHeroEditorBound = true;
+    document.addEventListener('shopify:section:load', function (e) { if (e.target && e.target.querySelectorAll) { boot(e.target); } });
     document.addEventListener('shopify:section:unload', function (e) {
-      if (e.target && e.target.querySelectorAll) {
-        e.target.querySelectorAll('[data-meeeku-slideshow]').forEach(function (c) { if (c._meeekuStop) { c._meeekuStop(); } });
-      }
+      if (e.target && e.target.querySelectorAll) { e.target.querySelectorAll('[data-mk-hero]').forEach(function (r) { if (r.mkHero) { r.mkHero.destroy(); } }); }
     });
   }
 })();
@@ -387,7 +703,8 @@
       "type": "checkbox",
       "id": "autoplay",
       "label": "Auto-rotate slides",
-      "default": true
+      "default": true,
+      "info": "On computers only. It pauses while the shopper points at the slides and stops once they choose a slide."
     },
     {
       "type": "range",
@@ -397,7 +714,42 @@
       "step": 1,
       "unit": "s",
       "label": "Change slide every",
-      "default": 6
+      "default": 7
+    },
+    {
+      "type": "header",
+      "content": "Product tag wording"
+    },
+    {
+      "type": "text",
+      "id": "price_from_label",
+      "label": "Before the price, when sizes have different prices",
+      "default": "From"
+    },
+    {
+      "type": "text",
+      "id": "sizes_text",
+      "label": "Sizes line",
+      "default": "Sizes [from] to [to]",
+      "info": "[from] and [to] are filled with the smallest and largest size in stock."
+    },
+    {
+      "type": "text",
+      "id": "one_size_text",
+      "label": "Sizes line when one size is in stock",
+      "default": "Size [from]"
+    },
+    {
+      "type": "text",
+      "id": "sold_out_label",
+      "label": "When the product is sold out",
+      "default": "Sold out"
+    },
+    {
+      "type": "text",
+      "id": "tag_link_label",
+      "label": "Product link text",
+      "default": "View product"
     }
   ],
   "blocks": [
@@ -406,63 +758,177 @@
       "name": "Hero slide",
       "settings": [
         {
+          "type": "text",
+          "id": "tab_label",
+          "label": "Short name in the navigation",
+          "default": "Festive",
+          "info": "One or two words, for example Festive or Boys. Shown with a small picture in the row of slide buttons."
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product",
+          "info": "Adds the photo, price, sizes in stock and link. These always come from the product itself."
+        },
+        {
+          "type": "select",
+          "id": "layout",
+          "label": "Layout",
+          "options": [
+            {
+              "value": "showcase",
+              "label": "Product showcase"
+            },
+            {
+              "value": "full",
+              "label": "Full picture"
+            }
+          ],
+          "default": "showcase",
+          "info": "Product showcase frames the product photo. Full picture fills the slide with your uploaded image."
+        },
+        {
+          "type": "header",
+          "content": "Pictures"
+        },
+        {
+          "type": "range",
+          "id": "product_image_index",
+          "min": 1,
+          "max": 10,
+          "step": 1,
+          "label": "Which product photo to show",
+          "default": 1,
+          "info": "1 is the first photo on the product page."
+        },
+        {
           "type": "image_picker",
           "id": "image",
-          "label": "Desktop background image"
+          "label": "Desktop background image",
+          "info": "Full picture: 2400 x 1600 px (3:2), with the subject in the middle or on the right. Product showcase: 1200 x 1600 px (3:4). It replaces the product photo."
         },
         {
           "type": "image_picker",
           "id": "mobile_image",
-          "label": "Mobile background image (optional)"
+          "label": "Mobile background image (optional)",
+          "info": "1200 x 1500 px (4:5), with the subject in the middle. Used on phones."
         },
         {
           "type": "select",
           "id": "default_image",
           "label": "Built-in picture (used until you upload an image)",
           "options": [
-            { "value": "none", "label": "None" },
-            { "value": "ethnic", "label": "Ethnic lehengas scenery" },
-            { "value": "boys", "label": "Boys linen co-ord" },
-            { "value": "coords", "label": "Co-ord sets scenery" },
-            { "value": "dresses", "label": "Dresses scenery" }
+            {
+              "value": "none",
+              "label": "None"
+            },
+            {
+              "value": "ethnic",
+              "label": "Ethnic lehengas scenery"
+            },
+            {
+              "value": "boys",
+              "label": "Boys linen co-ord"
+            },
+            {
+              "value": "coords",
+              "label": "Co-ord sets scenery"
+            },
+            {
+              "value": "dresses",
+              "label": "Dresses scenery"
+            }
           ],
-          "default": "none"
+          "default": "none",
+          "info": "Only shows when the slide has no uploaded image. In Product showcase, the product photo comes first."
+        },
+        {
+          "type": "range",
+          "id": "detail_image_index",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "label": "Small round picture: product photo number",
+          "default": 0,
+          "info": "0 makes a close-up from the main photo."
+        },
+        {
+          "type": "select",
+          "id": "detail_focus",
+          "label": "Close-up is centred on",
+          "options": [
+            {
+              "value": "1",
+              "label": "Note 1"
+            },
+            {
+              "value": "2",
+              "label": "Note 2"
+            },
+            {
+              "value": "3",
+              "label": "Note 3"
+            }
+          ],
+          "default": "2"
+        },
+        {
+          "type": "header",
+          "content": "Colours"
+        },
+        {
+          "type": "color",
+          "id": "world_color",
+          "label": "Slide colour",
+          "default": "#FFE082",
+          "info": "Fills the whole slide. Text turns light on dark colours by itself."
+        },
+        {
+          "type": "color",
+          "id": "accent_color",
+          "label": "Accent colour",
+          "default": "#FF6097",
+          "info": "The layer behind the photo and the dots on the notes."
+        },
+        {
+          "type": "header",
+          "content": "Text"
         },
         {
           "type": "text",
           "id": "badge_text",
           "label": "Badge text",
-          "default": "Girls Indian Ethnic"
+          "default": "Festive wear"
         },
         {
           "type": "color",
           "id": "badge_bg",
           "label": "Badge background colour",
-          "default": "#EDE7F6"
+          "default": "#FFFDF7"
         },
         {
           "type": "color",
           "id": "badge_color",
           "label": "Badge text colour",
-          "default": "#512DA8"
+          "default": "#3D2355"
         },
         {
           "type": "text",
           "id": "heading",
           "label": "Headline",
-          "default": "Sunshine Chanderi Lehengas"
+          "default": "Festive lehengas made for twirling"
         },
         {
           "type": "textarea",
           "id": "tagline",
           "label": "Tagline",
-          "default": "Handcrafted with 100% soft muslin cotton lining for zero-itch festive twirling all day long."
+          "default": "Pick a product and write one short line about it here."
         },
         {
           "type": "text",
           "id": "button_label",
           "label": "Button text",
-          "default": "Shop Ethnic Wear 👑"
+          "default": "Shop the collection"
         },
         {
           "type": "url",
@@ -474,10 +940,99 @@
           "id": "button_style",
           "label": "Button style",
           "options": [
-            { "value": "primary", "label": "Primary pink" },
-            { "value": "secondary", "label": "Secondary pastel" }
+            {
+              "value": "primary",
+              "label": "Primary pink"
+            },
+            {
+              "value": "secondary",
+              "label": "Secondary pastel"
+            }
           ],
           "default": "primary"
+        },
+        {
+          "type": "header",
+          "content": "Notes on the picture"
+        },
+        {
+          "type": "paragraph",
+          "content": "Short facts about the fabric or details, two to four words each. Use the sliders to place each dot on the part of the photo it describes."
+        },
+        {
+          "type": "text",
+          "id": "callout_1",
+          "label": "Note 1"
+        },
+        {
+          "type": "range",
+          "id": "callout_1_x",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "label": "Note 1 dot: left to right",
+          "default": 62
+        },
+        {
+          "type": "range",
+          "id": "callout_1_y",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "label": "Note 1 dot: top to bottom",
+          "default": 22
+        },
+        {
+          "type": "text",
+          "id": "callout_2",
+          "label": "Note 2"
+        },
+        {
+          "type": "range",
+          "id": "callout_2_x",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "label": "Note 2 dot: left to right",
+          "default": 60
+        },
+        {
+          "type": "range",
+          "id": "callout_2_y",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "label": "Note 2 dot: top to bottom",
+          "default": 40
+        },
+        {
+          "type": "text",
+          "id": "callout_3",
+          "label": "Note 3"
+        },
+        {
+          "type": "range",
+          "id": "callout_3_x",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "label": "Note 3 dot: left to right",
+          "default": 64
+        },
+        {
+          "type": "range",
+          "id": "callout_3_y",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%",
+          "label": "Note 3 dot: top to bottom",
+          "default": 64
         }
       ]
     }
@@ -485,43 +1040,60 @@
   "presets": [
     {
       "name": "Meeeku Product Slideshow",
+      "settings": {
+        "autoplay": true,
+        "autoplay_interval": 7
+      },
       "blocks": [
         {
           "type": "slide",
           "settings": {
-            "default_image": "ethnic",
-            "badge_text": "Girls Indian Ethnic",
-            "heading": "Sunshine Chanderi Lehengas",
-            "tagline": "Handcrafted with 100% soft muslin cotton lining for zero-itch festive twirling all day long.",
-            "button_label": "Shop Ethnic Wear 👑",
-            "button_link": "/collections/all?category=ethnic"
-          }
-        },
-        {
-          "type": "slide",
-          "settings": {
-            "default_image": "boys",
-            "badge_text": "Boys Collection • In Stock 👦",
-            "badge_bg": "#FFF8E1",
-            "badge_color": "#F57F17",
-            "heading": "Boys Co-ords & Winterwear",
-            "tagline": "Linen-cotton button-downs, cozy fleece tracksuits & comfy play sets for active little princes.",
-            "button_label": "Shop Boys Line 👦",
-            "button_link": "/collections/all?category=boys",
+            "tab_label": "Festive",
+            "layout": "showcase",
+            "world_color": "#FFE082",
+            "accent_color": "#FF6097",
+            "badge_text": "Festive wear",
+            "badge_bg": "#FFFDF7",
+            "badge_color": "#3D2355",
+            "heading": "Festive lehengas made for twirling",
+            "tagline": "Bright sets for weddings, pujas and family days.",
+            "button_label": "Shop ethnic wear",
+            "button_link": "/collections/all?category=ethnic",
             "button_style": "primary"
           }
         },
         {
           "type": "slide",
           "settings": {
-            "default_image": "coords",
-            "badge_text": "2-Piece Co-ords • Flat ₹1,299 ✨",
-            "badge_bg": "#E0F2F1",
-            "badge_color": "#00695C",
-            "heading": "Organic 2-Piece Co-ord Sets",
-            "tagline": "Cloud-soft matching lounge sets with ruffled eyelet collars & storybook prints (0-6M to 3-4Y).",
-            "button_label": "Shop 2-Piece Co-ords 🌸",
-            "button_link": "/collections/all?category=coords"
+            "tab_label": "Party frocks",
+            "layout": "showcase",
+            "world_color": "#F8BBD0",
+            "accent_color": "#C2185B",
+            "badge_text": "Party wear",
+            "badge_bg": "#FFFDF7",
+            "badge_color": "#3D2355",
+            "heading": "Party frocks, bows and all",
+            "tagline": "Dressy picks for birthdays and celebrations.",
+            "button_label": "Shop frocks",
+            "button_link": "/collections/all?category=frocks",
+            "button_style": "primary"
+          }
+        },
+        {
+          "type": "slide",
+          "settings": {
+            "tab_label": "Boys",
+            "layout": "showcase",
+            "world_color": "#C8E6C9",
+            "accent_color": "#6B3FA0",
+            "badge_text": "Boys",
+            "badge_bg": "#FFFDF7",
+            "badge_color": "#3D2355",
+            "heading": "Co-ord sets for busy boys",
+            "tagline": "Matching shirts and trousers, ready in one go.",
+            "button_label": "Shop boys",
+            "button_link": "/collections/all?category=boys",
+            "button_style": "primary"
           }
         }
       ]
