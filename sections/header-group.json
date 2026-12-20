@@ -56,7 +56,7 @@
         "speed": 5,
         "show_arrows": true,
         "colour_start": "#3D2355",
-        "colour_end": "#6B3FA0",
+        "colour_end": "#3D2355",
         "text_color": "#FFFFFF",
         "border_color": "#F8BBD0"
       }
@@ -64,8 +64,8 @@
     "header": {
       "type": "header",
       "settings": {
-        "color_scheme": "scheme-2",
-        "menu_color_scheme": "scheme-2",
+        "color_scheme": "scheme-1",
+        "menu_color_scheme": "scheme-1",
         "logo_position": "middle-center",
         "menu": "main-menu",
         "menu_type_desktop": "dropdown",
@@ -76,8 +76,8 @@
         "enable_customer_avatar": true,
         "mobile_logo_position": "center",
         "margin_bottom": 0,
-        "padding_top": 16,
-        "padding_bottom": 16
+        "padding_top": 8,
+        "padding_bottom": 8
       }
     }
   },

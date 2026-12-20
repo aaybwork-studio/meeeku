@@ -12,7 +12,7 @@
             "detail_focus": "3",
             "tab_label": "Festive",
             "layout": "showcase",
-            "world_color": "#FFE082",
+            "world_color": "#FFF3CC",
             "accent_color": "#FF6097",
             "badge_text": "Festive wear",
             "badge_bg": "#FFFDF7",
@@ -42,7 +42,7 @@
             "detail_focus": "3",
             "tab_label": "Party frocks",
             "layout": "showcase",
-            "world_color": "#F8BBD0",
+            "world_color": "#FCE4EC",
             "accent_color": "#C2185B",
             "badge_text": "Party wear",
             "badge_bg": "#FFFDF7",
@@ -72,7 +72,7 @@
             "detail_focus": "2",
             "tab_label": "Sweaters",
             "layout": "showcase",
-            "world_color": "#E1BEE7",
+            "world_color": "#F1E6F6",
             "accent_color": "#6B3FA0",
             "badge_text": "Winter knits",
             "badge_bg": "#FFFDF7",
@@ -102,7 +102,7 @@
             "detail_focus": "1",
             "tab_label": "Boys",
             "layout": "showcase",
-            "world_color": "#C8E6C9",
+            "world_color": "#E6F2E6",
             "accent_color": "#6B3FA0",
             "badge_text": "Boys",
             "badge_bg": "#FFFDF7",
@@ -132,7 +132,7 @@
             "detail_focus": "3",
             "tab_label": "Nightwear",
             "layout": "showcase",
-            "world_color": "#3D2355",
+            "world_color": "#E9E7F6",
             "accent_color": "#FF6097",
             "badge_text": "Bedtime",
             "badge_bg": "#FFFDF7",
@@ -177,12 +177,12 @@
         "hero_card": {
           "type": "hero_card",
           "settings": {
-            "default_image": "lehenga",
+            "default_image": "lehenga_worn",
             "title": "Royal Indian Ethnic Lehengas",
-            "badge_text": "👑 IN STOCK • ETHNIC WEAR",
+            "badge_text": "In stock: ethnic wear",
             "tag": "Featured Collection",
-            "description": "Vibrant Chanderi, Phulkari, Jacquard & Zardozi Lehengas crafted with 100% soft skin-safe muslin cotton linings for itch-free twirling all day.",
-            "button_label": "Explore Royal Lehengas 👑",
+            "description": "Vibrant Chanderi, Phulkari, Jacquard & Zardozi lehengas, with soft skin-safe cotton linings on selected styles for itch-free twirling.",
+            "button_label": "Explore Royal Lehengas",
             "link": "/collections/all?category=ethnic"
           }
         },
@@ -191,11 +191,11 @@
           "settings": {
             "card_type": "tees",
             "title": "Everyday Cotton T-Shirts",
-            "badge_text": "👕 IN STOCK • EVERYDAY WEAR",
+            "badge_text": "In stock: everyday wear",
             "badge_bg": "#E8F5E9",
             "badge_color": "#2E7D32",
-            "description": "Ultra-soft, skin-safe pure combed cotton tees with playful hand-drawn prints. Sizes 0-6M to 2-3Y.",
-            "button_label": "Shop Basic Tees 👕",
+            "description": "Ultra-soft, skin-safe cotton tees with playful prints. Sizes 6-12M to 3-4Y.",
+            "button_label": "Shop Basic Tees",
             "button_bg": "#2E7D32",
             "link": "/collections/all?category=tees"
           }
@@ -205,11 +205,11 @@
           "settings": {
             "card_type": "coords",
             "title": "2-Piece Cotton Co-ord Sets",
-            "badge_text": "🌸 IN STOCK • 2-PIECE SETS",
+            "badge_text": "In stock: 2-piece sets",
             "badge_bg": "#E0F2F1",
             "badge_color": "#00695C",
-            "description": "Matching eyelet ruffle tops, storybook sets & ribbed peplum lounge sets in 100% organic cotton.",
-            "button_label": "Shop Co-ords 🌸",
+            "description": "Matching eyelet ruffle tops, storybook sets & ribbed peplum lounge sets in soft cotton.",
+            "button_label": "Shop Co-ords",
             "button_bg": "#00695C",
             "link": "/collections/all?category=coords"
           }
@@ -219,11 +219,11 @@
           "settings": {
             "card_type": "boys",
             "title": "Boys Collection",
-            "badge_text": "👦 IN STOCK • BOYS WEAR",
+            "badge_text": "In stock: boys wear",
             "badge_bg": "#FFF8E1",
-            "badge_color": "#F57F17",
-            "description": "Handsome linen co-ords, warm fleece tracksuits & playful outfits crafted with pure breathable cotton.",
-            "button_label": "Shop Boys Line 👦",
+            "badge_color": "#8A4B00",
+            "description": "Handsome linen co-ords, warm fleece tracksuits & playful everyday outfits.",
+            "button_label": "Shop Boys Line",
             "button_bg": "#F57F17",
             "link": "/collections/all?category=boys"
           }
@@ -238,20 +238,20 @@
       "settings": {
         "badge": "Explore Collections",
         "title": "Shop by Category",
-        "subtitle": "100% Soft Cotton Muslin Lining • Zero-Itch Guarantee • Handcrafted for Little Princesses (0-6Y)"
+        "subtitle": "Zero-itch guarantee, handcrafted for little ones. Sizes from 0-3 months to 7-8 years."
       }
     },
     "meeeku_featured_products": {
       "type": "meeeku-featured-products",
       "settings": {
-        "badge": "⭐ Parent Favourites",
-        "title": "Featured Bestsellers",
-        "subtitle": "Our most-loved 100% skin-safe cotton tees, 2-piece co-ord sets, and handcrafted festive lehengas.",
+        "badge": "Just in",
+        "title": "New in",
+        "subtitle": "Tees, co-ord sets and handcrafted festive lehengas, fresh in the shop.",
         "products_to_show": 8,
         "columns_desktop": "4",
-        "quick_add_label": "+ Quick Add",
+        "quick_add_label": "Add",
         "show_view_all": true,
-        "view_all_label": "View Full Catalog 👑",
+        "view_all_label": "View Full Catalog",
         "view_all_link": "/collections/all"
       }
     },
@@ -292,9 +292,59 @@
         "review_3"
       ],
       "settings": {
-        "badge": "Loved by 500+ Moms",
-        "title": "Meeeku Little Stars ✨",
-        "subtitle": "Real smiles from real little princesses wearing Meeeku Ethnic & Nightsuits."
+        "badge": "Reviews",
+        "title": "What parents say",
+        "subtitle": "Real smiles from real little princesses wearing Meeeku Ethnic & Nightsuits.",
+        "auto_scroll": true
+      }
+    },
+    "meeeku_why": {
+      "type": "meeeku-why",
+      "blocks": {
+        "why_1": {
+          "type": "card",
+          "settings": {
+            "icon": "cotton",
+            "title": "Soft cotton picks",
+            "text": "Cotton tees, co-ords and nightsuits for everyday comfort."
+          }
+        },
+        "why_2": {
+          "type": "card",
+          "settings": {
+            "icon": "ruler",
+            "title": "Sizes 0-3M to 7-8Y",
+            "text": "From first outfits to festive twirls, with sizes listed on every product."
+          }
+        },
+        "why_3": {
+          "type": "card",
+          "settings": {
+            "icon": "needle",
+            "title": "Festive details",
+            "text": "Phulkari, gota and zardozi work on our lehengas."
+          }
+        },
+        "why_4": {
+          "type": "card",
+          "settings": {
+            "icon": "chat",
+            "title": "Help with sizing",
+            "text": "Not sure which size? Message us and we will help."
+          }
+        }
+      },
+      "block_order": [
+        "why_1",
+        "why_2",
+        "why_3",
+        "why_4"
+      ],
+      "settings": {
+        "label": "Why Meeeku",
+        "title": "Little things we care about",
+        "show_instagram": true,
+        "instagram_label": "Follow us on Instagram"
       }
     }
   },
@@ -302,6 +352,7 @@
     "meeeku_slideshow",
     "meeeku_categories",
     "meeeku_featured_products",
-    "meeeku_reviews"
+    "meeeku_reviews",
+    "meeeku_why"
   ]
 }

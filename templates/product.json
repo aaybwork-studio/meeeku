@@ -11,13 +11,19 @@
             "icon_2": "✨",
             "text_2": "Zero-Itch Guarantee",
             "icon_3": "🧵",
-            "text_3": "Handcrafted with Care"
+            "text_3": "Handcrafted with Care",
+            "line_icon_1": "cotton",
+            "line_icon_2": "feather",
+            "line_icon_3": "needle",
+            "line_icon_4": "none",
+            "words": "cotton",
+            "exclude": "blend, net, tulle, silk, linen, rayon, velvet, tweed"
           }
         },
         "guide_towel": {
           "type": "size_guide",
           "settings": {
-            "heading": "🛁 Bath Towel & Blanket Dimensions (0 – 3 Years)",
+            "heading": "Bath Towel & Blanket Dimensions (0 – 3 Years)",
             "words": "towel, blanket, swaddle",
             "columns": "Age|Height (cm)|Chest (cm)|Length / Waist",
             "rows": "One Size (0-3Y)|80 - 90 cm|Generous Wrap|85cm x 85cm"
@@ -26,7 +32,7 @@
         "guide_pajama": {
           "type": "size_guide",
           "settings": {
-            "heading": "🧸 2-Pack Pajamas Size & Fit Guide (0 – 3 Years)",
+            "heading": "2-Pack Pajamas Size & Fit Guide (0 – 3 Years)",
             "words": "pajama",
             "columns": "Age|Height (cm)|Chest (cm)|Length / Waist",
             "rows": "0 – 6M|60–68|44–46|Waist: 18\" / Inseam: 9\"\n6 – 12M|68–76|46–48|Waist: 19\" / Inseam: 11\"\n12 – 18M|76–84|48–50|Waist: 19.5\" / Inseam: 13\"\n18 – 24M|84–90|50–52|Waist: 20\" / Inseam: 14.5\"\n2 – 3Y|90–98|52–54|Waist: 21\" / Inseam: 16\""
@@ -35,7 +41,7 @@
         "guide_winter": {
           "type": "size_guide",
           "settings": {
-            "heading": "❄️ Winterwear & Tracksuit Size Guide (1 – 6 Years)",
+            "heading": "Winterwear & Tracksuit Size Guide (1 – 6 Years)",
             "words": "winter, fleece, tracksuit, hoodie",
             "columns": "Age|Height (cm)|Chest (cm)|Length / Waist",
             "rows": "1 – 2Y|80–90|48–51|Top: 36cm / Pant: 46cm\n2 – 3Y|90–98|50–53|Top: 39cm / Pant: 51cm\n3 – 4Y|98–104|53–56|Top: 42cm / Pant: 56cm\n4 – 5Y|104–110|56–59|Top: 45cm / Pant: 61cm\n5 – 6Y|110–116|59–62|Top: 48cm / Pant: 66cm"
@@ -44,7 +50,7 @@
         "guide_lehenga": {
           "type": "size_guide",
           "settings": {
-            "heading": "📏 Size & Fit Guide (0 – 7 Years)",
+            "heading": "Size & Fit Guide (0 – 7 Years)",
             "words": "lehenga, ethnic",
             "columns": "Age|Height (cm)|Chest (cm)|Length / Waist",
             "rows": "0 – 1Y|70–80|46–49|45–48\n1 – 2Y|80–90|48–51|47–50\n2 – 3Y|90–98|50–53|49–52\n3 – 4Y|98–104|53–56|52–55\n4 – 5Y|104–110|56–59|55–58\n5 – 6Y|110–116|59–62|58–61\n6 – 7Y|116–122|62–65|61–64"
@@ -53,7 +59,7 @@
         "guide_tee": {
           "type": "size_guide",
           "settings": {
-            "heading": "📏 T-Shirt Size & Fit Guide (0 – 3 Years)",
+            "heading": "T-Shirt Size & Fit Guide (0 – 3 Years)",
             "words": "tee, t-shirt, sweatshirt",
             "columns": "Age|Height (cm)|Chest (cm)|Length / Waist",
             "rows": "0 – 6M|60–68|44–46|31 cm\n6 – 12M|68–76|46–48|33 cm\n12 – 18M|76–84|48–50|35 cm\n18 – 24M|84–90|50–52|37 cm\n2 – 3Y|90–98|52–54|40 cm"
@@ -62,7 +68,7 @@
         "guide_coord": {
           "type": "size_guide",
           "settings": {
-            "heading": "📏 2-Piece Co-ord Size Guide (0 – 3 Years)",
+            "heading": "2-Piece Co-ord Size Guide (0 – 3 Years)",
             "words": "coord, co-ord",
             "columns": "Age|Height (cm)|Chest (cm)|Length / Waist",
             "rows": "0 – 6M|60–68|44–46|31 cm\n6 – 12M|68–76|46–48|33 cm\n12 – 18M|76–84|48–50|35 cm\n18 – 24M|84–90|50–52|37 cm\n2 – 3Y|90–98|52–54|40 cm"
@@ -71,7 +77,7 @@
         "guide_default": {
           "type": "size_guide",
           "settings": {
-            "heading": "📏 Size & Fit Guide (0 – 7 Years)",
+            "heading": "Size & Fit Guide (0 – 7 Years)",
             "columns": "Age|Height (cm)|Chest (cm)|Length / Waist",
             "rows": "0 – 1Y|70–80|46–49|45–48\n1 – 2Y|80–90|48–51|47–50\n2 – 3Y|90–98|50–53|49–52\n3 – 4Y|98–104|53–56|52–55\n4 – 5Y|104–110|56–59|55–58\n5 – 6Y|110–116|59–62|58–61\n6 – 7Y|116–122|62–65|61–64"
           }
@@ -90,8 +96,8 @@
       "settings": {
         "show_rating": false,
         "size_label": "Select Size:",
-        "add_label": "🛒 Add to Cart",
-        "buy_label": "⚡ Buy It Now",
+        "add_label": "Add to bag",
+        "buy_label": "Buy now",
         "show_buy_now": true
       }
     },
@@ -107,7 +113,7 @@
       "settings": {
         "badge": "Curated Recommendations",
         "heading": "You May Also Like",
-        "subtitle": "Pair with matching organic cotton tees, festive lehengas, and everyday co-ord sets.",
+        "subtitle": "Pair with soft cotton tees, festive lehengas, and everyday co-ord sets.",
         "products_to_show": 6
       }
     },
@@ -148,7 +154,7 @@
         "review_3"
       ],
       "settings": {
-        "badge": "Loved by 500+ Moms",
+        "badge": "Reviews",
         "title": "Meeeku Little Stars ✨",
         "subtitle": "Real smiles from real little princesses wearing Meeeku Ethnic & Nightsuits."
       }

@@ -1,14 +1,16 @@
 {% comment %}
   Related products row. Uses the chosen collection, or otherwise products of the same type from all products.
+  Card: snippets/mk-catalog-card.liquid. Quick view and size picker: snippets/mk-shelf-tools.liquid.
 {% endcomment %}
 
 {%- liquid
-  assign limit = section.settings.products_to_show
+  assign st = section.settings
+  assign img_sizes = '(min-width: 1200px) 260px, (min-width: 990px) 24vw, (min-width: 750px) 31vw, 60vw'
+  assign limit = st.products_to_show
   assign current_prod_id = product.id
   assign related_products_count = 0
   assign picked_ids = '|'
-  assign related_list = ''
-  assign source_collection = section.settings.collection
+  assign source_collection = st.collection
 
   if source_collection == blank
     assign source_collection = collections['all']
@@ -17,7 +19,7 @@
 {%- if source_collection != blank -%}
 {%- paginate source_collection.products by 250 -%}
 {%- liquid
-    if section.settings.collection == blank and product.type != blank
+    if st.collection == blank and product.type != blank
       for prod in source_collection.products
         if related_products_count >= limit
           break
@@ -46,157 +48,53 @@
 
 {%- if related_products_count == 0 -%}
   {%- if request.design_mode -%}
-    <div class="page-width" style="padding: 2rem; text-align: center; color: #888;">Related products appear here once your store has more than one product.</div>
+    <div class="page-width"><p class="mk-note">Related products appear here once your store has more than one product.</p></div>
   {%- endif -%}
 {%- else -%}
-<section class="meeeku-related-section page-width" id="MeeekuRelated-{{ section.id }}" style="padding-top: 4rem; padding-bottom: 5rem; border-top: 1px solid #FCE4EC;">
+<div class="mk-section mk-shop mk-shelf" id="MeeekuRelated-{{ section.id }}" data-mk-shelf data-root="{{ routes.root_url }}">
+  {%- render 'mk-shelf-tools', st: st, uid: section.id -%}
+  <div class="page-width">
+    <div class="mk-head">
+      {%- render 'mk-section-head', label: st.badge, title: st.heading, text: st.subtitle -%}
+      <div class="mk-shelf__arrows" data-mk-arrows hidden>
+        <button type="button" class="mk-cat-icon-btn mk-shelf__arrow mk-icon-hit mk-motion" data-mk-move="-1" aria-label="Previous products">{% render 'mk-icon', name: 'arrow-left', size: 20 %}</button>
+        <button type="button" class="mk-cat-icon-btn mk-shelf__arrow mk-icon-hit mk-motion" data-mk-move="1" aria-label="Next products">{% render 'mk-icon', name: 'arrow-right', size: 20 %}</button>
+      </div>
+    </div>
 
-  <!-- Section Heading -->
-  <div style="text-align: center; margin-bottom: 2.5rem; width: 100%;">
-    {% if section.settings.badge != blank %}
-      <span class="meeeku-badge meeeku-badge--popular" style="margin-bottom: 0.8rem; display: inline-block; font-size: 1.2rem; padding: 0.4rem 1.4rem;">
-        {{ section.settings.badge | escape }}
-      </span>
-    {% endif %}
-    {% if section.settings.heading != blank %}
-      <h2 style="color: #3D2355; font-size: 3.2rem; font-weight: 800; margin: 0.6rem 0 0.8rem; letter-spacing: -0.5px; text-align: center;">
-        {{ section.settings.heading | escape }}
-      </h2>
-    {% endif %}
-    {% if section.settings.subtitle != blank %}
-      <p style="color: #666; font-size: 1.55rem; max-width: 580px; margin: 0 auto; line-height: 1.5; text-align: center;">
-        {{ section.settings.subtitle | escape }}
-      </p>
-    {% endif %}
-  </div>
-
-  <!-- Horizontal Scroll Container with Navigation Arrows -->
-  <div class="meeeku-related-scroll-wrapper" style="position: relative; width: 100%;">
-    <button type="button"
-            class="meeeku-scroll-arrow meeeku-scroll-arrow--left"
-            onclick="document.getElementById('MeeekuRelatedTrack-{{ section.id }}').scrollBy({ left: -320, behavior: 'smooth' })"
-            aria-label="Previous products">
-      ‹
-    </button>
-
-    <div class="meeeku-related-track" id="MeeekuRelatedTrack-{{ section.id }}">
+    <ul class="mk-cat-grid mk-shelf__track" id="MeeekuRelatedTrack-{{ section.id }}" role="list" data-mk-grid data-mk-track data-mk-rise>
       {%- assign order_keys = 'same_type,others' | split: ',' -%}
       {%- for pass in order_keys -%}
         {%- for prod in source_collection.products -%}
           {%- assign id_key = '|' | append: prod.id | append: '|' -%}
           {%- if picked_ids contains id_key and prod.id != current_prod_id -%}
             {%- assign is_same_type = false -%}
-            {%- if prod.type == product.type and section.settings.collection == blank and product.type != blank -%}
+            {%- if prod.type == product.type and st.collection == blank and product.type != blank -%}
               {%- assign is_same_type = true -%}
             {%- endif -%}
             {%- assign show_now = false -%}
             {%- if pass == 'same_type' and is_same_type -%}{%- assign show_now = true -%}{%- endif -%}
             {%- if pass == 'others' and is_same_type == false -%}{%- assign show_now = true -%}{%- endif -%}
             {%- if show_now -%}
-              <div class="meeeku-related-item">
-                {% render 'meeeku-featured-card', product: prod %}
-              </div>
+              {%- render 'mk-catalog-card',
+                product: prod,
+                sizes: img_sizes,
+                quick_view_label: st.quick_view_label,
+                add_label: st.quick_add_label,
+                sold_out_label: st.sold_out_label,
+                from_label: st.from_label,
+                sale_text: st.sale_badge_text
+              -%}
             {%- endif -%}
           {%- endif -%}
         {%- endfor -%}
       {%- endfor -%}
-    </div>
-
-    <button type="button"
-            class="meeeku-scroll-arrow meeeku-scroll-arrow--right"
-            onclick="document.getElementById('MeeekuRelatedTrack-{{ section.id }}').scrollBy({ left: 320, behavior: 'smooth' })"
-            aria-label="Next products">
-      ›
-    </button>
+    </ul>
   </div>
-</section>
+</div>
 {%- endif -%}
 {%- endpaginate -%}
 {%- endif -%}
-
-<style>
-.meeeku-related-track {
-  display: flex !important;
-  gap: 2rem !important;
-  overflow-x: auto !important;
-  scroll-snap-type: x mandatory !important;
-  -webkit-overflow-scrolling: touch !important;
-  scroll-behavior: smooth !important;
-  padding: 0.5rem 0.5rem 2rem !important;
-  scrollbar-width: thin;
-  scrollbar-color: #F8BBD0 #FFFDF7;
-}
-
-.meeeku-related-track::-webkit-scrollbar {
-  height: 6px;
-}
-.meeeku-related-track::-webkit-scrollbar-track {
-  background: #FFFDF7;
-  border-radius: 10px;
-}
-.meeeku-related-track::-webkit-scrollbar-thumb {
-  background: #F8BBD0;
-  border-radius: 10px;
-}
-
-.meeeku-related-item {
-  flex: 0 0 280px !important;
-  min-width: 260px !important;
-  max-width: 290px !important;
-  scroll-snap-align: start !important;
-}
-
-@media screen and (max-width: 749px) {
-  .meeeku-related-item {
-    flex: 0 0 240px !important;
-    min-width: 230px !important;
-    max-width: 250px !important;
-  }
-}
-
-.meeeku-scroll-arrow {
-  position: absolute;
-  top: 45%;
-  transform: translateY(-50%);
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #FFFFFF;
-  border: 2px solid #F8BBD0;
-  color: #3D2355;
-  font-size: 2.4rem;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 10;
-  box-shadow: 0 6px 16px rgba(107, 63, 160, 0.12);
-  transition: all 0.2s ease;
-  line-height: 1;
-}
-
-.meeeku-scroll-arrow:hover {
-  background: #6B3FA0;
-  color: #FFFFFF;
-  border-color: #6B3FA0;
-}
-
-.meeeku-scroll-arrow--left {
-  left: -20px;
-}
-
-.meeeku-scroll-arrow--right {
-  right: -20px;
-}
-
-@media screen and (max-width: 989px) {
-  .meeeku-scroll-arrow {
-    display: none !important;
-  }
-}
-</style>
-
 
 {% schema %}
 {
@@ -220,7 +118,7 @@
       "type": "textarea",
       "id": "subtitle",
       "label": "Subtitle",
-      "default": "Pair with matching organic cotton tees, festive lehengas, and everyday co-ord sets."
+      "default": "Pair with soft cotton tees, festive lehengas, and everyday co-ord sets."
     },
     {
       "type": "collection",
@@ -236,6 +134,93 @@
       "step": 1,
       "default": 6,
       "label": "Products to show"
+    },
+    {
+      "type": "header",
+      "content": "Product cards and quick view"
+    },
+    {
+      "type": "text",
+      "id": "quick_add_label",
+      "label": "Quick add button text",
+      "info": "Products with more than one size ask the shopper to choose a size first.",
+      "default": "Add"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_label",
+      "label": "Quick view button text",
+      "info": "Clear this to hide the button.",
+      "default": "Quick view"
+    },
+    {
+      "type": "text",
+      "id": "choose_size_label",
+      "label": "Choose a size title",
+      "default": "Choose a size"
+    },
+    {
+      "type": "text",
+      "id": "added_label",
+      "label": "Text after adding",
+      "default": "Added"
+    },
+    {
+      "type": "text",
+      "id": "sold_out_label",
+      "label": "Sold out button text",
+      "default": "Sold out"
+    },
+    {
+      "type": "text",
+      "id": "from_label",
+      "label": "Text before the price when sizes have different prices",
+      "default": "From"
+    },
+    {
+      "type": "text",
+      "id": "sale_badge_text",
+      "label": "Sale badge text",
+      "info": "[percent] is worked out from the compare-at price in Shopify. Clear this to hide the badge.",
+      "default": "[percent]% off"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_add_label",
+      "label": "Quick view: add button text",
+      "default": "Add to bag"
+    },
+    {
+      "type": "text",
+      "id": "choose_first_text",
+      "label": "Quick view: message when no size is chosen",
+      "info": "[options] is replaced by what is missing, for example size.",
+      "default": "Please choose: [options]"
+    },
+    {
+      "type": "text",
+      "id": "quantity_label",
+      "label": "Quick view: quantity label",
+      "info": "Read aloud by screen readers.",
+      "default": "Quantity"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_details_label",
+      "label": "Quick view: link to the product page",
+      "default": "View full details"
+    },
+    {
+      "type": "text",
+      "id": "add_error_text",
+      "label": "Message when adding fails",
+      "default": "We could not add this to your bag. Please try again."
+    },
+    {
+      "type": "text",
+      "id": "quick_view_error_text",
+      "label": "Message when a product cannot load",
+      "default": "We could not load this product here. You can still open its page."
     }
   ],
   "presets": [

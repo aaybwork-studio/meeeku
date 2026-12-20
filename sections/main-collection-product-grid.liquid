@@ -4,10 +4,11 @@
   categories from Theme settings > Product categories, discount line from Theme settings > Promotions.
   Filtering and sorting run in the browser on the products of the current page (up to 250 per page).
   Card: snippets/mk-catalog-card.liquid. Quick view: snippets/mk-quick-view.liquid.
-  Styles and behaviour: assets/mk-catalog.css, assets/mk-catalog.js.
+  Cards and quick view: assets/mk-shelf.css and mk-shelf.js. Filters and layout: assets/mk-catalog.css and mk-catalog.js.
   Without JavaScript the page is a plain product grid with working links.
 {% endcomment %}
 
+{{ 'mk-shelf.css' | asset_url | stylesheet_tag }}
 {{ 'mk-catalog.css' | asset_url | stylesheet_tag }}
 
 {%- liquid
@@ -20,7 +21,7 @@
   endif
 -%}
 
-<div class="mk-cat" data-mk-catalog data-root="{{ routes.root_url }}" style="--mk-cols: {{ columns }};">
+<div class="mk-cat mk-shop" data-mk-catalog data-root="{{ routes.root_url }}" style="--mk-cols: {{ columns }};">
   {%- paginate collection.products by 250 -%}
     {%- comment -%}
       Category keys of every product, once. A rendered snippet can output line breaks, so they are
@@ -110,7 +111,7 @@
         {{ panel_html }}
         <label class="mk-cat-check">
           <input type="checkbox" data-mk-filter="cat" value="{{ cat_key }}">
-          <span class="mk-cat-check__box" aria-hidden="true"></span>
+          <span class="mk-cat-check__box" aria-hidden="true"><span class="mk-cat-tick">{% render 'mk-icon', name: 'check', size: 16 %}</span></span>
           <span class="mk-cat-check__name">{{ plain_name | escape }}</span>
           <span class="mk-cat-check__count" data-mk-count="cat:{{ cat_key }}"></span>
         </label>
@@ -134,8 +135,8 @@
     <div class="mk-cat-strip-zone{% unless show_categories %} is-empty{% endunless %}">
       {%- if show_categories -%}
         <div class="page-width mk-cat-strip-wrap" data-mk-strip-wrap>
-          <button type="button" class="mk-cat-icon-btn mk-cat-strip__arrow mk-cat-strip__arrow--prev" data-mk-strip-move="-1" tabindex="-1" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>
+          <button type="button" class="mk-cat-icon-btn mk-icon-hit mk-motion mk-cat-strip__arrow mk-cat-strip__arrow--prev" data-mk-strip-move="-1" tabindex="-1" aria-hidden="true">
+            {%- render 'mk-icon', name: 'arrow-left', size: 20 -%}
           </button>
           <ul class="mk-cat-strip{% unless photo_style %} mk-cat-strip--pills{% endunless %}" role="list" data-mk-strip-list aria-label="{{ st.category_title | default: 'Categories' | escape }}">
             {%- if st.all_label != blank -%}
@@ -143,7 +144,7 @@
                 <button type="button" class="mk-cat-strip__item is-on" data-mk-strip="" aria-pressed="true">
                   {%- if photo_style -%}
                     <span class="mk-cat-thumb"><span class="mk-cat-thumb__in mk-cat-thumb__in--all">
-                      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5 3 6.5l2 4 2-.8V20h10V9.700l2 .8 2-4-5.500-3a3.600 3.600 0 0 1-7 0Z"/></svg>
+                      <span class="mk-cat-thumb__art"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5 3 6.5l2 4 2-.8V20h10V9.700l2 .8 2-4-5.500-3a3.600 3.600 0 0 1-7 0Z"/></svg></span>
                     </span></span>
                   {%- endif -%}
                   <span class="mk-cat-strip__name">{{ st.all_label | escape }}</span>
@@ -153,8 +154,8 @@
             {%- endif -%}
             {{ strip_html }}
           </ul>
-          <button type="button" class="mk-cat-icon-btn mk-cat-strip__arrow mk-cat-strip__arrow--next" data-mk-strip-move="1" tabindex="-1" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+          <button type="button" class="mk-cat-icon-btn mk-icon-hit mk-motion mk-cat-strip__arrow mk-cat-strip__arrow--next" data-mk-strip-move="1" tabindex="-1" aria-hidden="true">
+            {%- render 'mk-icon', name: 'arrow-right', size: 20 -%}
           </button>
         </div>
       {%- endif -%}
@@ -169,20 +170,20 @@
             {%- if st.clear_all_label != blank -%}
               <button type="button" class="mk-cat-link mk-cat-panel__clear" data-mk-clear hidden>{{ st.clear_all_label | escape }}</button>
             {%- endif -%}
-            <button type="button" class="mk-cat-icon-btn mk-cat-panel__close" data-mk-sheet-close aria-label="Close filters">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            <button type="button" class="mk-cat-icon-btn mk-icon-hit mk-cat-panel__close" data-mk-sheet-close aria-label="Close filters">
+              {%- render 'mk-icon', name: 'close', size: 20 -%}
             </button>
           </div>
 
           <div class="mk-cat-panel__body" data-mk-panel-body>
             {%- if st.show_age_filter and age_blocks.size > 0 -%}
               <details class="mk-cat-group" open>
-                <summary>{{ st.age_label | default: 'Age' | escape }}</summary>
+                <summary>{{ st.age_label | default: 'Age' | escape }}{% render 'mk-icon', name: 'chevron-down', size: 20 %}</summary>
                 <div class="mk-cat-ages" role="group" aria-label="{{ st.age_label | default: 'Age' | escape }}">
                   {%- if st.age_all_label != blank -%}
                     <label class="mk-cat-age mk-cat-age--all">
                       <input type="checkbox" data-mk-age-all checked>
-                      <span class="mk-cat-age__in"><span class="mk-cat-age__name">{{ st.age_all_label | escape }}</span></span>
+                      <span class="mk-cat-age__in"><span class="mk-cat-age__name">{{ st.age_all_label | escape }}</span><span class="mk-cat-tick">{% render 'mk-icon', name: 'check', size: 16 %}</span></span>
                     </label>
                   {%- endif -%}
                   {%- for block in age_blocks -%}
@@ -197,6 +198,7 @@
                           <span class="mk-cat-age__note">{{ label_parts[1] | remove: ')' | strip | escape }}</span>
                         {%- endif -%}
                         <span class="mk-cat-age__count" data-mk-count="age:{{ age_from }}-{{ age_to }}"></span>
+                        <span class="mk-cat-tick">{% render 'mk-icon', name: 'check', size: 16 %}</span>
                       </span>
                     </label>
                   {%- endfor -%}
@@ -206,25 +208,25 @@
 
             {%- if show_categories -%}
               <details class="mk-cat-group" open>
-                <summary>{{ st.category_title | default: 'Category' | escape }}</summary>
+                <summary>{{ st.category_title | default: 'Category' | escape }}{% render 'mk-icon', name: 'chevron-down', size: 20 %}</summary>
                 <div role="group" aria-label="{{ st.category_title | default: 'Category' | escape }}">{{ panel_html }}</div>
               </details>
             {%- endif -%}
 
             {%- if st.show_price_filter -%}
               <details class="mk-cat-group" open data-mk-price-group hidden>
-                <summary>{{ st.price_title | default: 'Price' | escape }}</summary>
+                <summary>{{ st.price_title | default: 'Price' | escape }}{% render 'mk-icon', name: 'chevron-down', size: 20 %}</summary>
                 <div role="group" aria-label="{{ st.price_title | default: 'Price' | escape }}" data-mk-price-list></div>
               </details>
             {%- endif -%}
 
             {%- if st.show_stock_filter -%}
               <details class="mk-cat-group" open>
-                <summary>{{ st.stock_title | default: 'Availability' | escape }}</summary>
+                <summary>{{ st.stock_title | default: 'Availability' | escape }}{% render 'mk-icon', name: 'chevron-down', size: 20 %}</summary>
                 <div role="group" aria-label="{{ st.stock_title | default: 'Availability' | escape }}">
                   <label class="mk-cat-check">
                     <input type="checkbox" data-mk-filter="stock" value="1">
-                    <span class="mk-cat-check__box" aria-hidden="true"></span>
+                    <span class="mk-cat-check__box" aria-hidden="true"><span class="mk-cat-tick">{% render 'mk-icon', name: 'check', size: 16 %}</span></span>
                     <span class="mk-cat-check__name">{{ st.stock_label | default: 'In stock only' | escape }}</span>
                     <span class="mk-cat-check__count" data-mk-count="stock:1"></span>
                   </label>
@@ -234,11 +236,11 @@
 
             {%- if st.show_sale_filter -%}
               <details class="mk-cat-group" open data-mk-sale-group hidden>
-                <summary>{{ st.sale_title | default: 'Offers' | escape }}</summary>
+                <summary>{{ st.sale_title | default: 'Offers' | escape }}{% render 'mk-icon', name: 'chevron-down', size: 20 %}</summary>
                 <div role="group" aria-label="{{ st.sale_title | default: 'Offers' | escape }}">
                   <label class="mk-cat-check">
                     <input type="checkbox" data-mk-filter="sale" value="1">
-                    <span class="mk-cat-check__box" aria-hidden="true"></span>
+                    <span class="mk-cat-check__box" aria-hidden="true"><span class="mk-cat-tick">{% render 'mk-icon', name: 'check', size: 16 %}</span></span>
                     <span class="mk-cat-check__name">{{ st.sale_label | default: 'On sale' | escape }}</span>
                     <span class="mk-cat-check__count" data-mk-count="sale:1"></span>
                   </label>
@@ -260,7 +262,7 @@
         {%- if collection.products.size > 0 -%}
           <div class="mk-cat-bar" data-mk-bar>
             <button type="button" class="mk-cat-btn mk-cat-btn--ghost mk-cat-bar__filter" data-mk-filter-toggle aria-controls="MkCatalogFilters" aria-expanded="false">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg>
+              {%- render 'mk-icon', name: 'filter', size: 20 -%}
               <span class="mk-cat-only-mobile">{{ st.filter_label | default: 'Filter' | escape }}</span>
               <span class="mk-cat-only-desktop" data-mk-toggle-text></span>
               <span class="mk-cat-bar__badge" data-mk-active-count hidden></span>
@@ -276,12 +278,12 @@
                 <option value="price-high">{{ st.sort_price_high_label | escape }}</option>
                 <option value="newest">{{ st.sort_newest_label | escape }}</option>
               </select>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9.500 6 6 6-6"/></svg>
+              {%- render 'mk-icon', name: 'chevron-down', size: 18 -%}
             </label>
 
             <button type="button" class="mk-cat-icon-btn mk-cat-bar__cols" data-mk-cols aria-label="Show one product per row" aria-pressed="false">
-              <svg class="mk-cat-cols-one" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2.500"/></svg>
-              <svg class="mk-cat-cols-two" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.500" y="4" width="7" height="16" rx="2"/><rect x="13.500" y="4" width="7" height="16" rx="2"/></svg>
+              <svg class="mk-cat-cols-one" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2.500"/></svg>
+              <svg class="mk-cat-cols-two" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3.500" y="4" width="7" height="16" rx="2"/><rect x="13.500" y="4" width="7" height="16" rx="2"/></svg>
             </button>
           </div>
 
@@ -320,7 +322,7 @@
 
         <div class="mk-cat-empty" id="MeeekuEmptyMessage" data-mk-empty{% if collection.products.size > 0 %} hidden{% endif %}>
           <span class="mk-cat-empty__art" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>
+            {%- render 'mk-icon', name: 'search', size: 40 -%}
           </span>
           {%- if collection.products.size == 0 and request.design_mode -%}
             <p>Add products to this collection to see them here.</p>
@@ -344,10 +346,12 @@
       add_text: st.quick_view_add_label,
       details_text: st.quick_view_details_label,
       quantity_text: st.quantity_label,
-      error_text: st.quick_view_error_text
+      error_text: st.quick_view_error_text,
+      uid: section.id
     -%}
   {%- endif -%}
 
+  {%- render 'mk-shop-icons' -%}
   <script type="application/json" data-mk-strings>
     {
       "countOne": {{ st.count_text_one | json }},
@@ -372,43 +376,7 @@
   </script>
 </div>
 
-<script>
-(function () {
-  /* PARSER-START */
-  // Turns a size label into a range of months: {from, to} or null when it can't be read.
-  // "0-6M", "6 - 12 M", "12–18M", "2-3Y", "1-2 years", "18-24 Months", "5-6" (years), "2-3Y / Red", "3Y" (= 36-48)
-  function meeekuParseSizeRange(text) {
-    var s = String(text == null ? '' : text).toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-');
-    var unit = '(?:(months?|mos?|m|years?|yrs?|y)(?![a-z]))?';
-    var num = '(\\d+(?:\\.\\d+)?)';
-    var rangeRe = new RegExp(num + '\\s*' + unit + '\\s*(?:-|\\bto\\b)\\s*' + num + '\\s*' + unit);
-    var singleRe = new RegExp(num + '\\s*(months?|mos?|m|years?|yrs?|y)(?![a-z])');
-    function factor(u) { return /^m/.test(u) ? 1 : 12; }
-    var m = rangeRe.exec(s);
-    if (m) {
-      var u1 = m[2], u2 = m[4];
-      if (!u1 && !u2) { u1 = u2 = 'y'; }
-      else if (!u1) { u1 = u2; }
-      else if (!u2) { u2 = u1; }
-      var from = parseFloat(m[1]) * factor(u1);
-      var to = parseFloat(m[3]) * factor(u2);
-      if (to < from) { return null; }
-      return { from: from, to: to };
-    }
-    m = singleRe.exec(s);
-    if (m) {
-      var f = factor(m[2]);
-      var n = parseFloat(m[1]) * f;
-      return { from: n, to: n + f };
-    }
-    return null;
-  }
-  /* PARSER-END */
-
-  // Used by assets/mk-catalog.js to match sizes with the age filter.
-  window.meeekuParseSizeRange = meeekuParseSizeRange;
-})();
-</script>
+<script src="{{ 'mk-shelf.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'mk-catalog.js' | asset_url }}" defer="defer"></script>
 
 {% schema %}

@@ -17,14 +17,10 @@
                   id="HeaderMenu-{{ link.handle }}"
                   class="header__menu-item list-menu__item link focus-inset"
                 >
-                  <span
-                    {%- if link.child_active %}
-                      class="header__active-menu-item"
-                    {% endif %}
-                  >
+                  <span class="mk-draw{% if link.child_active %} is-current{% endif %}">
                     {{- link.title | escape -}}
                   </span>
-                  {{- 'icon-caret.svg' | inline_asset_content -}}
+                  {% render 'mk-icon', name: 'chevron-down', size: 16, class: 'icon-caret' %}
                 </summary>
                 <ul
                   id="HeaderMenu-MenuList-{{ forloop.index }}"
@@ -52,7 +48,7 @@
                             class="header__menu-item link link--text list-menu__item focus-inset caption-large"
                           >
                             <span>{{ childlink.title | escape }}</span>
-                            {{- 'icon-caret.svg' | inline_asset_content -}}
+                            {% render 'mk-icon', name: 'chevron-down', size: 16, class: 'icon-caret' %}
                           </summary>
                           <ul
                             id="HeaderMenu-SubMenuList-{{ link.handle }}-{{ childlink.handle }}-{{ grandchildlink.handle }}"
@@ -89,11 +85,7 @@
                 aria-current="page"
               {% endif %}
             >
-              <span
-                {%- if link.current %}
-                  class="header__active-menu-item"
-                {% endif %}
-              >
+              <span class="mk-draw{% if link.current %} is-current{% endif %}">
                 {{- link.title | escape -}}
               </span>
             </a>
@@ -103,27 +95,27 @@
     {%- else -%}
       <li>
         <a href="/" class="header__menu-item list-menu__item link link--text focus-inset">
-          <span>Home</span>
+          <span class="mk-draw">Home</span>
         </a>
       </li>
       <li>
-        <a href="/collections/all?category=tees" class="header__menu-item list-menu__item link link--text focus-inset" style="color: #2E7D32; font-weight: 700;">
-          <span>👕 Everyday T-Shirts (₹599)</span>
+        <a href="/collections/all?category=tees" class="header__menu-item list-menu__item link link--text focus-inset">
+          <span class="mk-draw">Everyday T-shirts</span>
         </a>
       </li>
       <li>
         <a href="/collections/all?category=ethnic" class="header__menu-item list-menu__item link link--text focus-inset">
-          <span>👑 Royal Ethnic</span>
+          <span class="mk-draw">Royal Ethnic</span>
         </a>
       </li>
       <li>
         <a href="/collections/all?category=coords" class="header__menu-item list-menu__item link link--text focus-inset">
-          <span>🌸 Festive Co-ords</span>
+          <span class="mk-draw">Festive Co-ords</span>
         </a>
       </li>
       <li>
         <a href="/pages/contact" class="header__menu-item list-menu__item link link--text focus-inset">
-          <span>Contact Us</span>
+          <span class="mk-draw">Contact Us</span>
         </a>
       </li>
     {%- endif -%}

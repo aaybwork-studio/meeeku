@@ -1,6 +1,4 @@
-{{ 'component-article-card.css' | asset_url | stylesheet_tag }}
-{{ 'component-card.css' | asset_url | stylesheet_tag }}
-{{ 'section-main-blog.css' | asset_url | stylesheet_tag }}
+{{ 'mk-pages.css' | asset_url | stylesheet_tag }}
 
 {%- style -%}
   .section-{{ section.id }}-padding {
@@ -17,35 +15,95 @@
 {%- endstyle -%}
 
 {%- paginate blog.articles by 6 -%}
-  <div class="main-blog page-width section-{{ section.id }}-padding">
-    <h1 class="title--primary{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}">
-      {{ blog.title | escape }}
-    </h1>
+  <div class="mk-pg mk-section page-width section-{{ section.id }}-padding">
+    <div class="mk-head">
+      <h1 class="mk-title">
+        {{- blog.title | escape -}}
+      </h1>
+    </div>
 
-    <div class="blog-articles {% if section.settings.layout == 'collage' %}blog-articles--collage{% endif %}">
+    <div class="mk-posts{% if section.settings.layout == 'collage' %} mk-posts--lead{% endif %} mk-posts--{{ section.settings.image_height }}">
       {%- for article in blog.articles -%}
-        <div
-          class="blog-articles__article article{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}"
-          {% if settings.animations_reveal_on_scroll %}
+        <article
+          class="mk-post{% if settings.animations_reveal_on_scroll and forloop.index > 3 %} scroll-trigger animate--slide-in{% endif %}"
+          {% if settings.animations_reveal_on_scroll and forloop.index > 3 %}
             data-cascade
             style="--animation-order: {{ forloop.index }};"
           {% endif %}
         >
-          {%- render 'article-card',
-            article: article,
-            media_height: section.settings.image_height,
-            media_aspect_ratio: article.image.aspect_ratio,
-            show_image: section.settings.show_image,
-            show_date: section.settings.show_date,
-            show_author: section.settings.show_author,
-            show_excerpt: true
-          -%}
-        </div>
+          <a class="mk-tile mk-motion" href="{{ article.url }}">
+            {%- if section.settings.show_image and article.image -%}
+              <span class="mk-tile__pic mk-zoom" style="--ar: {{ article.image.aspect_ratio | default: 1.5 }};">
+                <img
+                  src="{{ article.image | image_url: width: 800 }}"
+                  srcset="{{ article.image | image_url: width: 400 }} 400w, {{ article.image | image_url: width: 800 }} 800w, {{ article.image | image_url: width: 1200 }} 1200w"
+                  sizes="(min-width: 990px) 560px, (min-width: 750px) 50vw, 100vw"
+                  alt="{{ article.image.alt | escape }}"
+                  width="{{ article.image.width }}"
+                  height="{{ article.image.height }}"
+                  loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+                >
+              </span>
+            {%- endif -%}
+            <span class="mk-post__text">
+              {%- if section.settings.show_date or section.settings.show_author -%}
+                <span class="mk-post__meta">
+                  {%- if section.settings.show_date %}<span>{{ article.published_at | time_tag: format: 'date' }}</span>{% endif -%}
+                  {%- if section.settings.show_author %}<span>{{ article.author | escape }}</span>{% endif -%}
+                </span>
+              {%- endif -%}
+              <span class="mk-post__title" role="heading" aria-level="2">{{ article.title | escape }}</span>
+              {%- if article.excerpt.size > 0 or article.content.size > 0 -%}
+                <span class="mk-post__excerpt">
+                  {%- if article.excerpt.size > 0 -%}
+                    {{ article.excerpt | strip_html | truncatewords: 30 }}
+                  {%- else -%}
+                    {{ article.content | strip_html | truncatewords: 30 }}
+                  {%- endif -%}
+                </span>
+              {%- endif -%}
+              {%- if article.comments_count > 0 and blog.comments_enabled? -%}
+                <span class="mk-post__meta">
+                  {%- render 'mk-icon', name: 'chat', size: 18 %}
+                  <span>{{ 'blogs.article.comments' | t: count: article.comments_count }}</span>
+                </span>
+              {%- endif -%}
+            </span>
+          </a>
+        </article>
       {%- endfor -%}
     </div>
 
-    {%- if paginate.pages > 1 -%}
-      {%- render 'pagination', paginate: paginate -%}
+    {%- if paginate.pages > 1 and paginate.parts.size > 0 -%}
+      <nav class="mk-pager" role="navigation" aria-label="{{ 'general.pagination.label' | t }}">
+        <ul role="list">
+          {%- if paginate.previous -%}
+            <li>
+              <a class="mk-icon-hit" href="{{ paginate.previous.url }}" aria-label="{{ 'general.pagination.previous' | t }}">
+                {%- render 'mk-icon', name: 'chevron-left', size: 20 -%}
+              </a>
+            </li>
+          {%- endif -%}
+          {%- for part in paginate.parts -%}
+            <li>
+              {%- if part.is_link -%}
+                <a href="{{ part.url }}" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">{{ part.title }}</a>
+              {%- elsif part.title == paginate.current_page -%}
+                <span aria-current="page" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">{{ part.title }}</span>
+              {%- else -%}
+                <span>{{ part.title }}</span>
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+          {%- if paginate.next -%}
+            <li>
+              <a class="mk-icon-hit" href="{{ paginate.next.url }}" aria-label="{{ 'general.pagination.next' | t }}">
+                {%- render 'mk-icon', name: 'chevron-right', size: 20 -%}
+              </a>
+            </li>
+          {%- endif -%}
+        </ul>
+      </nav>
     {%- endif -%}
   </div>
 {%- endpaginate -%}

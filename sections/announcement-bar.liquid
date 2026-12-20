@@ -1,5 +1,5 @@
 {% comment %}
-  Meeeku announcement bar: the purple rotating banner above the header.
+  Meeeku announcement bar: the slim rotating strip above the header.
   Blocks are either a free-text "Message" or a "Discount code" slide whose wording comes from
   Theme settings > Promotions. Nothing is hardcoded here: remove a block and it disappears.
 {% endcomment %}
@@ -56,7 +56,7 @@
     data-meeeku-ticker
     data-autoplay="{{ section.settings.autoplay }}"
     data-speed="{{ speed_ms }}"
-    style="background: linear-gradient(90deg, {{ bar_start }} 0%, {{ bar_end }} 100%); color: {{ bar_text }}; border-bottom: 1.5px solid {{ bar_border }};"
+    style="background: linear-gradient(90deg, {{ bar_start }} 0%, {{ bar_end }} 100%); color: {{ bar_text }}; border-bottom: 1px solid {{ bar_border }};"
   >
     <div class="meeeku-promo-ticker-container">
       <div class="meeeku-promo-slides-wrapper" id="MeeekuPromoSlides">
@@ -73,15 +73,17 @@
               {%- assign badge_color = block.settings.badge_color | default: '#4A148C' -%}
               <div class="{{ slide_class }}" {{ block.shopify_attributes }}>
                 {%- if block.settings.link != blank -%}
-                  <a href="{{ block.settings.link }}" style="color: inherit; text-decoration: none; display: block;">
+                  <a class="meeeku-promo-line" href="{{ block.settings.link }}">
+                {%- else -%}
+                  <span class="meeeku-promo-line">
                 {%- endif -%}
-                <span>
-                  {%- if block.settings.text_before != blank -%}{{ block.settings.text_before | escape }} {% endif -%}
+                  {%- if block.settings.text_before != blank -%}<span class="meeeku-promo-lead">{{ block.settings.text_before | escape }}</span> {% endif -%}
                   {%- if block.settings.badge != blank -%}<span class="meeeku-promo-badge" style="background: {{ badge_bg }}; color: {{ badge_color }};">{{ block.settings.badge | escape }}</span> {% endif -%}
-                  {%- if block.settings.text_after != blank -%}{{ block.settings.text_after | escape }}{%- endif -%}
-                </span>
+                  {%- if block.settings.text_after != blank -%}<span class="meeeku-promo-rest">{{ block.settings.text_after | escape }}</span>{%- endif -%}
                 {%- if block.settings.link != blank -%}
                   </a>
+                {%- else -%}
+                  </span>
                 {%- endif -%}
               </div>
             {%- elsif block.type == 'discount' -%}
@@ -98,14 +100,29 @@
                 class="{{ slide_class }}"
                 data-promo-code="{{ promo_code | upcase | escape }}"
                 data-copy-code="{{ promo_code | escape }}"
-                title="Click to copy code {{ promo_code | escape }}"
+                title="Copy code {{ promo_code | escape }}"
                 {{ block.shopify_attributes }}
               >
-                <span>
-                  {%- if promo_headline != blank -%}{{ promo_headline | escape }} {% endif -%}
-                  {%- if promo_badge != blank -%}<span class="meeeku-promo-badge" style="background: #FFE082; color: #E65100;">{{ promo_badge | escape }}</span> {% endif -%}
-                  {%- if promo_ticker != blank -%}{{ promo_ticker | escape }} {% endif -%}
-                  with code <strong class="meeeku-promo-code">{{ promo_code | escape }}</strong> <span class="meeeku-copy-tip">📋 Tap to copy</span> 🎁
+                <span class="meeeku-promo-line">
+                  {%- if promo_headline != blank or promo_ticker != blank -%}
+                    <span class="meeeku-promo-words">
+                      {%- if promo_headline != blank -%}<span class="meeeku-promo-lead">{{ promo_headline | escape }}</span> {% endif -%}
+                      {%- if promo_ticker != blank -%}<span class="meeeku-promo-rest">{{ promo_ticker | escape }}</span>{%- endif -%}
+                    </span>
+                  {%- endif %}
+                  <button type="button" class="meeeku-ticket" aria-label="Copy code {{ promo_code | escape }}{% if promo_badge != blank %}, {{ promo_badge | escape }}{% endif %}">
+                    {%- if promo_badge != blank -%}<span class="meeeku-ticket__stub">{{ promo_badge | escape }}</span>{%- endif -%}
+                    <span class="meeeku-ticket__code">
+                      <span class="meeeku-ticket__text">
+                        <strong class="meeeku-promo-code">{{ promo_code | escape }}</strong>
+                        <span class="meeeku-ticket__done" aria-hidden="true">Copied</span>
+                      </span>
+                      <span class="meeeku-ticket__icon">
+                        {%- render 'mk-icon', name: 'copy', size: 16 -%}
+                        {%- render 'mk-icon', name: 'check', size: 16 -%}
+                      </span>
+                    </span>
+                  </button>
                 </span>
               </div>
             {%- endif -%}
@@ -113,15 +130,15 @@
         {%- endfor -%}
 
         {%- if slide_count == 0 -%}
-          <div class="meeeku-promo-slide active" style="cursor: default;">
-            <span>Add a message or discount code block to get started</span>
+          <div class="meeeku-promo-slide active">
+            <span class="meeeku-promo-line">Add a message or discount code block to get started</span>
           </div>
         {%- endif -%}
       </div>
 
       {%- if show_arrows -%}
-        <button type="button" class="meeeku-ticker-arrow meeeku-ticker-arrow--prev" data-meeeku-promo-dir="-1" aria-label="Previous promo">‹</button>
-        <button type="button" class="meeeku-ticker-arrow meeeku-ticker-arrow--next" data-meeeku-promo-dir="1" aria-label="Next promo">›</button>
+        <button type="button" class="meeeku-ticker-arrow meeeku-ticker-arrow--prev" data-meeeku-promo-dir="-1" aria-label="Previous message">{%- render 'mk-icon', name: 'chevron-left', size: 18 -%}</button>
+        <button type="button" class="meeeku-ticker-arrow meeeku-ticker-arrow--next" data-meeeku-promo-dir="1" aria-label="Next message">{%- render 'mk-icon', name: 'chevron-right', size: 18 -%}</button>
       {%- endif -%}
     </div>
   </div>
@@ -130,135 +147,161 @@
 {%- style -%}
   /* Meeeku announcement bar (colours come from the section settings as inline styles) */
   .meeeku-promo-ticker {
-    background: linear-gradient(90deg, #3D2355 0%, #6B3FA0 100%);
-    color: #FFFFFF;
-    font-size: 1.55rem;
-    font-weight: 700;
-    text-align: center;
-    letter-spacing: 0.02em;
-    border-bottom: 1.5px solid #F8BBD0;
+    --mk-dir: 1;
     position: relative;
     overflow: hidden;
-    line-height: 1.4;
+    font-size: 1.4rem;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: 0;
+    text-align: center;
   }
   .meeeku-promo-ticker-container {
     position: relative;
-    max-width: 1320px;
+    max-width: 1200px;
     margin: 0 auto;
-    padding: 0.95rem 3.5rem;
-    min-height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .meeeku-promo-slides-wrapper {
-    position: relative;
-    width: 100%;
-    min-height: 28px;
+    padding: 0.4rem 5.2rem;
+    min-height: 40px;
     display: grid;
     align-items: center;
   }
-  /* Slides share one grid cell, so the bar grows to fit the longest message */
+  /* All messages share one grid cell, so the strip always has the height of the longest one */
+  .meeeku-promo-slides-wrapper { display: grid; align-items: center; }
   .meeeku-promo-slide {
     grid-area: 1 / 1;
-    width: 100%;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.45s ease-in-out;
     pointer-events: none;
-    white-space: normal;
+    transform: translateY(calc(var(--mk-dir) * 70%));
+  }
+  .meeeku-promo-slide.active { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+  .meeeku-promo-slide[data-copy-code] { cursor: pointer; }
+  @media (prefers-reduced-motion: no-preference) {
+    .meeeku-promo-slide.active { transition: transform var(--mk-mid) var(--mk-ease), opacity var(--mk-fast) ease; }
+    .meeeku-promo-slide.is-leaving {
+      visibility: visible;
+      transform: translateY(calc(var(--mk-dir) * -70%));
+      transition: transform var(--mk-mid) var(--mk-ease), opacity var(--mk-fast) ease;
+    }
+  }
+  .meeeku-promo-line { display: block; color: inherit; text-decoration: none; text-wrap: balance; }
+  a.meeeku-promo-line:hover .meeeku-promo-rest { text-decoration: underline; text-underline-offset: 0.3rem; }
+  .meeeku-promo-lead { font-weight: 700; }
+  .meeeku-promo-words { margin-right: 0.8rem; }
+  .meeeku-promo-badge {
+    display: inline-block;
+    margin: 0 0.3rem;
+    padding: 0.2rem 0.9rem;
+    border-radius: 0.5rem;
+    font-size: 1.3rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  /* The offer as a small paper ticket: punched notches and a stitched tear line */
+  .meeeku-ticket {
+    --notch: 4px;
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+    min-height: 2.8rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: #3D2355;
+    font: inherit;
+    font-size: 1.3rem;
+    line-height: 1.2;
+    vertical-align: middle;
     cursor: pointer;
   }
-  .meeeku-promo-slide.active {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-  }
-  .meeeku-promo-badge {
-    color: #3D2355;
-    background: #FFD54F;
-    padding: 0.28rem 0.85rem;
-    border-radius: 16px;
+  .meeeku-ticket::before { content: ""; position: absolute; inset: -0.8rem -0.4rem; } /* larger touch area */
+  .meeeku-ticket > span { position: relative; display: flex; align-items: center; padding: 0.3rem 1rem; }
+  .meeeku-ticket__stub {
     font-weight: 800;
-    font-size: 1.35rem;
-    display: inline-block;
-    margin: 0 0.35rem;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-    vertical-align: middle;
+    border-radius: 0.5rem 0 0 0.5rem;
+    background: radial-gradient(circle var(--notch) at 100% 0, transparent 96%, #FFE082) 0 0 / 100% 51% no-repeat, radial-gradient(circle var(--notch) at 100% 100%, transparent 96%, #FFE082) 0 100% / 100% 51% no-repeat;
   }
-  .meeeku-promo-code {
-    color: #FFF;
-    background: rgba(255, 255, 255, 0.22);
-    border: 1px dashed rgba(255, 255, 255, 0.9);
-    padding: 0.18rem 0.65rem;
-    border-radius: 6px;
-    letter-spacing: 0.08em;
-    text-decoration: none;
-    font-family: inherit;
-    font-size: 1.45rem;
-    transition: all 0.2s ease;
-    display: inline-block;
+  .meeeku-ticket__code {
+    gap: 0.7rem;
+    border-radius: 0.5rem;
+    background: #FFFDF7;
   }
-  .meeeku-promo-slide:hover .meeeku-promo-code {
-    background: #FFF;
-    color: #3D2355;
-    border-color: #FFF;
-    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.4);
+  .meeeku-ticket__stub + .meeeku-ticket__code {
+    border-radius: 0 0.5rem 0.5rem 0;
+    background: radial-gradient(circle var(--notch) at 0 0, transparent 96%, #FFFDF7) 0 0 / 100% 51% no-repeat, radial-gradient(circle var(--notch) at 0 100%, transparent 96%, #FFFDF7) 0 100% / 100% 51% no-repeat;
   }
-  .meeeku-copy-tip {
-    font-size: 1.15rem;
-    opacity: 0.9;
-    margin-left: 0.4rem;
-    font-weight: 600;
-    background: rgba(0,0,0,0.25);
-    padding: 0.15rem 0.55rem;
-    border-radius: 10px;
-    display: inline-block;
-    vertical-align: middle;
+  .meeeku-ticket__stub + .meeeku-ticket__code::before { content: ""; position: absolute; left: -0.5px; top: 6px; bottom: 6px; border-left: 1.5px dashed rgba(61, 35, 85, 0.45); }
+  .meeeku-ticket__text, .meeeku-ticket__icon { display: grid; align-items: center; justify-items: start; }
+  .meeeku-ticket__text > *, .meeeku-ticket__icon > * { grid-area: 1 / 1; }
+  .meeeku-promo-code { font-weight: 800; letter-spacing: 0.04em; }
+  .meeeku-ticket__done { font-weight: 700; opacity: 0; transform: translateY(40%); }
+  .meeeku-ticket__icon .mk-i--check { opacity: 0; transform: scale(0.5); color: #1B5E20; stroke-width: 2.5; }
+  .is-copied .meeeku-promo-code { opacity: 0; transform: translateY(-40%); }
+  .is-copied .meeeku-ticket__done { opacity: 1; transform: none; }
+  .is-copied .meeeku-ticket__icon .mk-i--copy { opacity: 0; transform: scale(0.5); }
+  .is-copied .meeeku-ticket__icon .mk-i--check { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .meeeku-ticket__text > *, .meeeku-ticket__icon > .mk-i { transition: opacity var(--mk-fast) ease, transform var(--mk-mid) var(--mk-ease); }
+    .meeeku-ticket:active { transform: scale(0.97); }
   }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .meeeku-promo-slide:hover .mk-i--copy .mk-i__move { transform: translate(-1.5px, -1.5px); }
+  }
+
   .meeeku-ticker-arrow {
     position: absolute;
     top: 50%;
-    transform: translateY(-50%);
-    background: transparent;
-    border: none;
-    color: rgba(255, 255, 255, 0.85);
-    font-size: 2.4rem;
-    font-weight: 300;
+    width: 44px;
+    height: 100%;
+    min-height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
-    padding: 0.3rem 0.8rem;
-    line-height: 1;
-    transition: color 0.2s ease, transform 0.2s ease;
+    transform: translateY(-50%);
     z-index: 2;
   }
-  .meeeku-ticker-arrow:hover {
-    color: #FFF;
-    transform: translateY(-50%) scale(1.25);
+  .meeeku-ticker-arrow .mk-i { opacity: 0.75; }
+  .meeeku-ticker-arrow--prev { left: 0.4rem; }
+  .meeeku-ticker-arrow--next { right: 0.4rem; }
+  @media (hover: hover) and (pointer: fine) {
+    .meeeku-ticker-arrow .mk-i { opacity: 0.4; }
+    .meeeku-promo-ticker:hover .meeeku-ticker-arrow .mk-i { opacity: 0.75; }
+    .meeeku-promo-ticker .meeeku-ticker-arrow:is(:hover, :focus-visible) .mk-i { opacity: 1; }
   }
-  .meeeku-ticker-arrow--prev {
-    left: 0.5rem;
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .meeeku-ticker-arrow .mk-i { transition: opacity var(--mk-fast) ease, transform var(--mk-mid) var(--mk-ease); }
+    .meeeku-ticker-arrow--prev:hover .mk-i { transform: translateX(-2px); }
+    .meeeku-ticker-arrow--next:hover .mk-i { transform: translateX(2px); }
   }
-  .meeeku-ticker-arrow--next {
-    right: 0.5rem;
-  }
+  .meeeku-promo-ticker :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; box-shadow: none; }
+  .meeeku-promo-ticker .meeeku-ticket:focus-visible { outline-color: #FFE082; }
+  .meeeku-promo-ticker .meeeku-ticker-arrow:focus-visible { outline-offset: -4px; }
+
   @media screen and (max-width: 749px) {
-    .meeeku-promo-ticker-container {
-      padding: 0.75rem 2.8rem;
-      min-height: 46px;
-    }
-    .meeeku-promo-ticker {
-      font-size: 1.3rem;
-    }
-    .meeeku-promo-badge {
-      font-size: 1.15rem;
-      padding: 0.2rem 0.65rem;
-    }
-    .meeeku-promo-code {
-      font-size: 1.25rem;
-    }
-    .meeeku-copy-tip {
-      display: none;
-    }
+    .meeeku-promo-ticker { font-size: 1.3rem; }
+    .meeeku-promo-ticker-container { padding: 0.5rem 4rem; min-height: 44px; }
+    .meeeku-ticker-arrow { width: 40px; }
+    .meeeku-ticker-arrow--prev { left: 0; }
+    .meeeku-ticker-arrow--next { right: 0; }
+    .meeeku-promo-badge { padding: 0.1rem 0.7rem; font-size: 1.2rem; }
+    .meeeku-promo-words { display: block; margin: 0 0 0.3rem; }
+    .meeeku-ticket { min-height: 2.6rem; font-size: 1.25rem; }
+  }
+  @media screen and (max-width: 420px) {
+    .meeeku-promo-ticker { font-size: 1.2rem; }
+    .meeeku-promo-ticker-container { padding-inline: 3.4rem; }
+    .meeeku-ticker-arrow { width: 34px; }
+    .meeeku-promo-badge { margin: 0 0.2rem; padding: 0 0.5rem; font-size: 1.15rem; }
+    .meeeku-promo-words { font-size: 1.3rem; }
   }
 {%- endstyle -%}
 
@@ -271,12 +314,23 @@
         return t.querySelectorAll('.meeeku-promo-slide');
       }
 
-      M.show = function (t, index) {
+      M.show = function (t, index, dir) {
         var s = slidesOf(t);
-        if (!s.length || !t._mk) return;
-        for (var i = 0; i < s.length; i++) s[i].classList.remove('active');
-        t._mk.index = (index + s.length) % s.length;
-        s[t._mk.index].classList.add('active');
+        var st = t._mk;
+        if (!s.length || !st) return;
+        var next = (index + s.length) % s.length;
+        var old = s[st.index];
+        if (next === st.index && old.classList.contains('active')) return;
+        clearTimeout(st.leaving);
+        for (var i = 0; i < s.length; i++) s[i].classList.remove('active', 'is-leaving');
+        t.style.setProperty('--mk-dir', dir < 0 ? -1 : 1);
+        void t.offsetWidth; // place the new message before it moves in
+        if (old && old !== s[next]) old.classList.add('is-leaving');
+        s[next].classList.add('active');
+        st.index = next;
+        st.leaving = setTimeout(function () {
+          if (old) old.classList.remove('is-leaving');
+        }, 360);
       };
 
       M.stop = function (t) {
@@ -289,7 +343,7 @@
       M.start = function (t) {
         M.stop(t);
         var st = t && t._mk;
-        if (!st || !st.autoplay || st.hover || st.locked || slidesOf(t).length < 2) return;
+        if (!st || !st.autoplay || st.hover || st.focus || st.locked || slidesOf(t).length < 2) return;
         st.timer = setInterval(function () {
           M.show(t, st.index + 1);
         }, st.speed);
@@ -299,7 +353,7 @@
         if (!t) return;
         M.init(t);
         M.stop(t);
-        M.show(t, t._mk.index + delta);
+        M.show(t, t._mk.index + delta, delta);
         M.start(t);
       };
 
@@ -315,16 +369,29 @@
           index: idx,
           timer: null,
           hover: false,
+          focus: false,
           locked: false,
           autoplay: t.getAttribute('data-autoplay') === 'true' && !reduce,
           speed: Math.max(3000, parseInt(t.getAttribute('data-speed'), 10) || 5000)
         };
-        t.addEventListener('mouseenter', function () {
+        // Pause while the mouse rests on the strip or the keyboard is inside it
+        t.addEventListener('pointerenter', function (e) {
+          if (e.pointerType !== 'mouse') return;
           t._mk.hover = true;
           M.stop(t);
         });
-        t.addEventListener('mouseleave', function () {
+        t.addEventListener('pointerleave', function () {
           t._mk.hover = false;
+          M.start(t);
+        });
+        t.addEventListener('focusin', function (e) {
+          if (!e.target.matches(':focus-visible')) return;
+          t._mk.focus = true;
+          M.stop(t);
+        });
+        t.addEventListener('focusout', function (e) {
+          if (t.contains(e.relatedTarget)) return;
+          t._mk.focus = false;
           M.start(t);
         });
         M.start(t);
@@ -350,6 +417,11 @@
         var slide = e.target.closest && e.target.closest('.meeeku-promo-slide[data-copy-code]');
         if (slide && typeof window.meeekuQuickCopyCode === 'function') {
           window.meeekuQuickCopyCode(slide.getAttribute('data-copy-code'), slide);
+          var bar = slide.closest('[data-meeeku-ticker]');
+          slide.classList.add('is-copied');
+          clearTimeout(slide._mkCopied);
+          slide._mkCopied = setTimeout(function () { slide.classList.remove('is-copied'); }, 1800);
+          if (bar) M.start(bar); // a full turn before the next message, so the confirmation is seen
         }
       });
 
@@ -439,7 +511,7 @@
       "type": "color",
       "id": "colour_end",
       "label": "Background (right)",
-      "default": "#6B3FA0"
+      "default": "#3D2355"
     },
     {
       "type": "color",

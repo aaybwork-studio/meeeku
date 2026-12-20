@@ -1,56 +1,56 @@
 {% comment %}
-  Meeeku Boys Collection - Coming Soon Teaser & VIP Waitlist Section
+  Boys collection teaser with a waitlist form. Sign-ups are saved as customers tagged "boys-launch-waitlist".
 {% endcomment %}
 
 {%- assign s = section.settings -%}
-<div class="page-width" id="meeeku-boys-waitlist">
-  <div class="meeeku-boys-banner">
-    <div class="meeeku-boys-banner__header">
-      {%- if s.badge_text != blank -%}<span class="meeeku-badge meeeku-badge--coming-soon">{{ s.badge_text | escape }}</span>{%- endif -%}
-      {%- if s.title != blank -%}<h2 class="h1" style="color: #1565C0; margin-top: 1rem;">{{ s.title | escape }}</h2>{%- endif -%}
-      {%- if s.text != blank -%}
-        <p style="color: #37474F; font-size: 1.6rem; max-width: 600px; margin: 1rem auto 2rem;">
-          {{ s.text | escape }}
-        </p>
-      {%- endif -%}
-    </div>
-
-    <div class="meeeku-boys-preview-grid">
-      <div class="meeeku-boys-card">
-        {% if s.teaser_image %}
-          {{ s.teaser_image | image_url: width: 600 | image_tag: loading: 'lazy', class: 'meeeku-boys-img' }}
-        {% elsif s.default_image == 'builtin' %}
-          <img src="{{ 'placeholder_boys_teaser.jpg' | asset_url }}" alt="{{ s.title | escape }}" class="meeeku-boys-img" width="500" height="400" loading="lazy">
-        {% endif %}
+<div class="mk-section mk-boys" id="meeeku-boys-waitlist">
+  <div class="page-width mk-boys__grid">
+    {%- if s.teaser_image != blank or s.default_image == 'builtin' -%}
+      <div class="mk-boys__photo">
+        {%- if s.teaser_image != blank -%}
+          <img
+            src="{{ s.teaser_image | image_url: width: 900 }}"
+            srcset="{{ s.teaser_image | image_url: width: 480 }} 480w, {{ s.teaser_image | image_url: width: 900 }} 900w, {{ s.teaser_image | image_url: width: 1200 }} 1200w"
+            sizes="(min-width: 1200px) 560px, (min-width: 750px) 46vw, 94vw"
+            alt="{{ s.teaser_image.alt | escape }}" width="900" height="{{ 900 | divided_by: s.teaser_image.aspect_ratio | round }}" loading="lazy"
+          >
+        {%- else -%}
+          <img src="{{ 'placeholder_boys_teaser.jpg' | asset_url }}" alt="" width="1200" height="896" loading="lazy">
+        {%- endif -%}
       </div>
+    {%- endif -%}
 
-      <div class="meeeku-boys-form-wrapper">
-        {%- if s.form_title != blank -%}<h3>{{ s.form_title | escape }}</h3>{%- endif -%}
-        {%- if s.form_text != blank -%}<p style="font-size: 1.4rem; color: #555;">{{ s.form_text | escape }}</p>{%- endif -%}
+    <div class="mk-boys__copy">
+      {%- render 'mk-section-head', label: s.badge_text, title: s.title, text: s.text -%}
 
-        {% form 'customer', class: 'meeeku-boys-waitlist-form' %}
+      <div class="mk-boys__form">
+        {%- if s.form_title != blank -%}<h3 class="mk-title mk-title--sm">{{ s.form_title | escape }}</h3>{%- endif -%}
+        {%- if s.form_text != blank -%}<p class="mk-text">{{ s.form_text | escape }}</p>{%- endif -%}
+
+        {% form 'customer', class: 'mk-boys__fields' %}
           <input type="hidden" name="contact[tags]" value="boys-launch-waitlist">
-          <div class="field" style="margin-bottom: 1.5rem;">
+          <div class="mk-field">
+            <label for="NewsletterForm--boys">{{ s.email_label | default: 'Email' | escape }}</label>
             <input
               id="NewsletterForm--boys"
               type="email"
               name="contact[email]"
-              class="field__input"
-              value="{{ form.email }}"
+              class="mk-input"
+              value="{{ form.email | escape }}"
               placeholder="{{ s.email_placeholder | escape }}"
+              autocomplete="email"
+              autocapitalize="off"
               required
-              style="border-radius: 16px;"
+              {% if form.errors %}aria-invalid="true" aria-describedby="NewsletterForm--boys-error"{% endif %}
             >
-            <label class="field__label" for="NewsletterForm--boys">{{ s.email_label | escape }}</label>
           </div>
-          <button type="submit" class="button button--primary" style="width: 100%; border-radius: 20px; background-color: #1976D2;">
-            {{ s.button_label | escape }}
-          </button>
-          {% if form.posted_successfully? and s.success_text != blank %}
-            <p class="form-status form-status-list form__message" tabindex="-1" autofocus style="color: #2E7D32; margin-top: 1rem; font-weight: 600;">
-              {{ s.success_text | escape }}
-            </p>
-          {% endif %}
+          {%- if form.errors -%}
+            <p class="mk-note mk-note--error" id="NewsletterForm--boys-error" role="alert">{{ form.errors.translated_fields['email'] | capitalize }} {{ form.errors.messages['email'] }}</p>
+          {%- endif -%}
+          <button type="submit" class="mk-btn mk-btn--go">{{ s.button_label | default: 'Sign up' | escape }}</button>
+          {%- if form.posted_successfully? and s.success_text != blank -%}
+            <p class="mk-note mk-note--ok" role="status" tabindex="-1" autofocus>{{ s.success_text | escape }}</p>
+          {%- endif -%}
         {% endform %}
       </div>
     </div>
@@ -58,32 +58,13 @@
 </div>
 
 <style>
-.meeeku-boys-preview-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 2.5rem;
-  align-items: center;
-  margin-top: 2rem;
-}
-.meeeku-boys-card {
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 10px 25px rgba(21, 101, 192, 0.15);
-  height: 280px;
-}
-.meeeku-boys-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.meeeku-boys-form-wrapper {
-  background: #FFFFFF;
-  padding: 2.5rem;
-  border-radius: 20px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-  border: 1px solid #BBDEFB;
-  text-align: left;
-}
+.mk-boys__grid { display: grid; gap: 2.8rem; align-items: center; }
+.mk-boys__photo { overflow: hidden; border-radius: var(--mk-radius); background: var(--mk-wash); }
+.mk-boys__photo img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.mk-boys__form { margin-top: 2.4rem; padding-top: 2.4rem; border-top: 1.5px solid var(--mk-line); }
+.mk-boys__fields { display: grid; gap: 1.4rem; max-width: 44rem; margin-top: 1.6rem; }
+.mk-boys__fields .mk-btn { justify-self: start; }
+@media screen and (min-width: 750px) { .mk-boys__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4.8rem; } }
 </style>
 
 {% schema %}
@@ -92,27 +73,85 @@
   "tag": "section",
   "class": "section",
   "settings": [
-    { "type": "text", "id": "badge_text", "label": "Small badge above heading", "default": "Exciting News!" },
-    { "type": "text", "id": "title", "label": "Heading", "default": "Boys Collection Coming Soon 👦✨" },
-    { "type": "textarea", "id": "text", "label": "Text", "default": "We are crafting handsome ethnic wear and super-soft nightsuits for your little princes. Get early access and exclusive VIP launch discounts!" },
-    { "type": "image_picker", "id": "teaser_image", "label": "Teaser image" },
+    {
+      "type": "text",
+      "id": "badge_text",
+      "label": "Small badge above heading",
+      "default": "Exciting news"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Heading",
+      "default": "Boys Collection Coming Soon"
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "Text",
+      "default": "We are making festive wear and soft nightsuits for your little ones. Get early access before everyone else."
+    },
+    {
+      "type": "image_picker",
+      "id": "teaser_image",
+      "label": "Teaser image"
+    },
     {
       "type": "select",
       "id": "default_image",
       "label": "Built-in picture (used until you upload an image)",
       "options": [
-        { "value": "none", "label": "None" },
-        { "value": "builtin", "label": "Boys teaser picture" }
+        {
+          "value": "none",
+          "label": "None"
+        },
+        {
+          "value": "builtin",
+          "label": "Boys teaser picture"
+        }
       ],
       "default": "builtin"
     },
-    { "type": "header", "content": "Waitlist form" },
-    { "type": "text", "id": "form_title", "label": "Form heading", "default": "Join the Boys Launch Waitlist" },
-    { "type": "text", "id": "form_text", "label": "Form text", "default": "Be the first to know when the Boys collection drops!" },
-    { "type": "text", "id": "email_label", "label": "Email field label", "default": "Your Email Address" },
-    { "type": "text", "id": "email_placeholder", "label": "Email field hint", "default": "Enter your email address" },
-    { "type": "text", "id": "button_label", "label": "Button text", "default": "Get VIP Early Access 🚀" },
-    { "type": "text", "id": "success_text", "label": "Thank-you message", "default": "🎉 You are on the VIP waitlist! We'll notify you as soon as Boys collection launches." }
+    {
+      "type": "header",
+      "content": "Waitlist form"
+    },
+    {
+      "type": "text",
+      "id": "form_title",
+      "label": "Form heading",
+      "default": "Join the Boys Launch Waitlist"
+    },
+    {
+      "type": "text",
+      "id": "form_text",
+      "label": "Form text",
+      "default": "Be the first to know when the Boys collection drops!"
+    },
+    {
+      "type": "text",
+      "id": "email_label",
+      "label": "Email field label",
+      "default": "Your Email Address"
+    },
+    {
+      "type": "text",
+      "id": "email_placeholder",
+      "label": "Email field hint",
+      "default": "Enter your email address"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button text",
+      "default": "Get early access"
+    },
+    {
+      "type": "text",
+      "id": "success_text",
+      "label": "Thank-you message",
+      "default": "You are on the waitlist. We will let you know as soon as the boys collection launches."
+    }
   ],
   "presets": [
     {

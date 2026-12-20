@@ -1,10 +1,13 @@
-{{ 'component-card.css' | asset_url | stylesheet_tag }}
-{{ 'section-collection-list.css' | asset_url | stylesheet_tag }}
+{{ 'mk-pages.css' | asset_url | stylesheet_tag }}
 
-<div class="page-width">
-  <h1 class="title title--primary inline-richtext{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}">
-    {{ section.settings.title }}
-  </h1>
+<div class="mk-pg mk-section page-width">
+  {%- if section.settings.title != blank -%}
+    <div class="mk-head">
+      <h1 class="mk-title">
+        {{- section.settings.title -}}
+      </h1>
+    </div>
+  {%- endif -%}
   {%- liquid
     case section.settings.sort
       when 'products_high', 'products_low'
@@ -25,28 +28,88 @@
   -%}
   {%- paginate collections by paginate_by -%}
     <ul
-      class="collection-list grid grid--{{ section.settings.columns_desktop }}-col-desktop grid--{{ section.settings.columns_mobile }}-col-tablet-down"
+      class="mk-cols"
       role="list"
+      style="--cols: {{ section.settings.columns_desktop }}; --cols-m: {{ section.settings.columns_mobile }};"
     >
       {%- for collection in collections -%}
+        {%- liquid
+          assign cover = collection.featured_image
+          assign ratio = 1
+          if cover and section.settings.image_ratio == 'portrait'
+            assign ratio = 0.8
+          elsif cover and section.settings.image_ratio == 'adapt'
+            assign ratio = cover.aspect_ratio | default: 1
+          endif
+        -%}
         <li
-          class="collection-list__item grid__item{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}"
-          {% if settings.animations_reveal_on_scroll %}
+          class="mk-cols__item{% if settings.animations_reveal_on_scroll and forloop.index > 3 %} scroll-trigger animate--slide-in{% endif %}"
+          {% if settings.animations_reveal_on_scroll and forloop.index > 3 %}
             data-cascade
             style="--animation-order: {{ forloop.index }};"
           {% endif %}
         >
-          {% render 'card-collection',
-            card_collection: collection,
-            media_aspect_ratio: section.settings.image_ratio,
-            columns: 3
-          %}
+          <a class="mk-tile mk-motion" href="{{ collection.url }}">
+            <span class="mk-tile__pic mk-zoom" style="--ar: {{ ratio }};">
+              {%- if cover -%}
+                <img
+                  src="{{ cover | image_url: width: 600 }}"
+                  srcset="{{ cover | image_url: width: 300 }} 300w, {{ cover | image_url: width: 600 }} 600w, {{ cover | image_url: width: 900 }} 900w, {{ cover | image_url: width: 1200 }} 1200w"
+                  sizes="(min-width: 990px) calc((min(100vw, {{ settings.page_width }}px) - 10rem) / {{ section.settings.columns_desktop }}), (min-width: 750px) 33vw, calc(100vw / {{ section.settings.columns_mobile }})"
+                  alt=""
+                  width="{{ cover.width }}"
+                  height="{{ cover.height }}"
+                  loading="{% if forloop.index > 3 %}lazy{% else %}eager{% endif %}"
+                >
+              {%- else -%}
+                <span class="mk-tile__blank mk-round" aria-hidden="true">{% render 'mk-icon', name: 'tag', size: 40 %}</span>
+              {%- endif -%}
+            </span>
+            <span class="mk-tile__name">
+              <span>{{ collection.title | escape }}</span>
+              {% render 'mk-icon', name: 'arrow-right', size: 20 %}
+            </span>
+            {%- if cover == blank and collection.description != blank -%}
+              <span class="mk-tile__text">{{ collection.description | strip_html | truncatewords: 12 }}</span>
+            {%- endif -%}
+          </a>
         </li>
       {%- endfor -%}
     </ul>
-    {% render 'pagination', paginate: paginate %}
+    {%- if paginate.pages > 1 and paginate.parts.size > 0 -%}
+      <nav class="mk-pager" role="navigation" aria-label="{{ 'general.pagination.label' | t }}">
+        <ul role="list">
+          {%- if paginate.previous -%}
+            <li>
+              <a class="mk-icon-hit" href="{{ paginate.previous.url }}" aria-label="{{ 'general.pagination.previous' | t }}">
+                {%- render 'mk-icon', name: 'chevron-left', size: 20 -%}
+              </a>
+            </li>
+          {%- endif -%}
+          {%- for part in paginate.parts -%}
+            <li>
+              {%- if part.is_link -%}
+                <a href="{{ part.url }}" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">{{ part.title }}</a>
+              {%- elsif part.title == paginate.current_page -%}
+                <span aria-current="page" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">{{ part.title }}</span>
+              {%- else -%}
+                <span>{{ part.title }}</span>
+              {%- endif -%}
+            </li>
+          {%- endfor -%}
+          {%- if paginate.next -%}
+            <li>
+              <a class="mk-icon-hit" href="{{ paginate.next.url }}" aria-label="{{ 'general.pagination.next' | t }}">
+                {%- render 'mk-icon', name: 'chevron-right', size: 20 -%}
+              </a>
+            </li>
+          {%- endif -%}
+        </ul>
+      </nav>
+    {%- endif -%}
   {%- endpaginate -%}
 </div>
+
 {% schema %}
 {
   "name": "t:sections.main-list-collections.name",

@@ -1,120 +1,94 @@
 {% comment %}
-  Meeeku Customer Reviews Section (Shopify OS 2.0 CMS Connected)
-  Enables merchants to add, edit, and reorder verified parent testimonials, star ratings, and review details in Theme Customizer.
+  Customer reviews, typed in the theme editor (one block per review). Shown as slowly drifting rows.
+  Add only real reviews. Fewer than six are repeated so the rows stay full.
 {% endcomment %}
-
-{% liquid
-  assign badge = section.settings.badge
-  assign title = section.settings.title
-  assign subtitle = section.settings.subtitle
-  assign block_count = section.blocks.size
-%}
-
-{%- if block_count > 0 or request.design_mode -%}
-<div class="page-width meeeku-reviews-section" id="MeeekuReviews-{{ section.id }}">
-  {%- if badge != blank or title != blank or subtitle != blank -%}
-  <div class="text-center" style="margin-bottom: 3rem; text-align: center;">
-    {% if badge != blank %}
-      <span class="meeeku-badge meeeku-badge--ethnic" style="display: inline-block; margin-bottom: 0.8rem;">
-        {{ badge }}
-      </span>
-    {% endif %}
-    {% if title != blank %}
-      <h2 class="h1" style="color: #3D2355; margin-top: 0.5rem; font-size: 3.2rem; font-weight: 800;">
-        {{ title }}
-      </h2>
-    {% endif %}
-    {% if subtitle != blank %}
-      <p style="color: #6B3FA0; font-size: 1.6rem; max-width: 600px; margin: 0.6rem auto 0; line-height: 1.5;">
-        {{ subtitle }}
-      </p>
-    {% endif %}
+{%- assign st = section.settings -%}
+{%- if section.blocks.size > 0 or request.design_mode -%}
+{%- capture cards -%}
+  {%- for block in section.blocks -%}
+    {%- liquid
+      assign bs = block.settings
+      assign no_stars = bs.stars | remove: '⭐' | remove: '★'
+      assign star_count = bs.stars.size | minus: no_stars.size
+      if star_count > 5
+        assign star_count = 5
+      endif
+      assign initial = bs.author_name | strip | slice: 0 | upcase
+    -%}
+    <li class="mk-rv__card" {{ block.shopify_attributes }}>
+      <div class="mk-rv__top">
+        {%- if initial != blank -%}<span class="mk-rv__avatar mk-round" aria-hidden="true">{{ initial }}</span>{%- endif -%}
+        <div class="mk-rv__who">
+          {%- if bs.author_name != blank -%}<strong>{{ bs.author_name | escape }}</strong>{%- endif -%}
+          {%- if bs.author_location != blank -%}<span>{{ bs.author_location | escape }}</span>{%- endif -%}
+        </div>
+      </div>
+      {%- if star_count > 0 -%}
+        <p class="mk-rv__stars" role="img" aria-label="{{ star_count }} out of 5 stars">
+          {%- for i in (1..5) -%}{%- assign c = '' -%}{%- if i > star_count -%}{%- assign c = 'is-empty' -%}{%- endif -%}{%- render 'mk-icon', name: 'star', size: 16, class: c -%}{%- endfor -%}
+        </p>
+      {%- elsif bs.stars != blank -%}<p class="mk-rv__stars">{{ bs.stars | escape }}</p>{%- endif -%}
+      {%- if bs.review_text != blank -%}<blockquote class="mk-rv__quote">&ldquo;{{ bs.review_text | escape }}&rdquo;</blockquote>{%- endif -%}
+      {%- if bs.product != blank -%}<p class="mk-rv__product">{% render 'mk-icon', name: 'bag', size: 16 %}{{ bs.product | escape }}</p>{%- endif -%}
+    </li>
+  {%- endfor -%}
+{%- endcapture -%}
+{%- liquid
+  assign reps = 1
+  if section.blocks.size > 0
+    assign reps = 6 | divided_by: section.blocks.size
+    if reps < 1
+      assign reps = 1
+    endif
+  endif
+  assign hidden_cards = cards | replace: '<li class="mk-rv__card"', '<li aria-hidden="true" class="mk-rv__card"' | replace: 'data-shopify-editor-block', 'data-x'
+-%}
+<div class="mk-section mk-section--wash mk-scallop-top mk-rv{% if st.auto_scroll %} is-auto{% endif %}" id="MeeekuReviews-{{ section.id }}">
+  <div class="page-width">
+    <div class="mk-head">{%- render 'mk-section-head', label: st.badge, title: st.title, text: st.subtitle -%}</div>
+    {%- if section.blocks.size == 0 -%}<p class="mk-note">Add a review to get started.</p>{%- endif -%}
+  </div>
+  {%- if section.blocks.size > 0 -%}
+  <div class="mk-rv__rows">
+    {%- for row in (1..2) -%}
+      <div class="mk-rv__row mk-rv__row--{{ row }}">
+        <ul class="mk-rv__track" role="list">
+          {%- if row == 1 -%}{{ cards }}{%- else -%}{{ hidden_cards }}{%- endif -%}
+          {%- for i in (2..reps) -%}{{ hidden_cards }}{%- endfor -%}
+          {%- for i in (1..reps) -%}<span class="mk-rv__copy" aria-hidden="true">{{ hidden_cards }}</span>{%- endfor -%}
+        </ul>
+      </div>
+    {%- endfor -%}
   </div>
   {%- endif -%}
-
-  <div class="meeeku-reviews-grid">
-    {% if block_count == 0 %}
-      <p style="grid-column: 1 / -1; text-align: center; color: #666; font-size: 1.5rem;">Add a review to get started.</p>
-    {% endif %}
-    {% for block in section.blocks %}
-      {% liquid
-        assign stars = block.settings.stars
-        assign text = block.settings.review_text
-        assign author = block.settings.author_name
-        assign loc = block.settings.author_location
-      %}
-      <div class="meeeku-review-card" {{ block.shopify_attributes }}>
-        {% if stars != blank %}<div class="meeeku-review-stars">{{ stars }}</div>{% endif %}
-        {% if text != blank %}<p class="meeeku-review-text">"{{ text }}"</p>{% endif %}
-        {% if author != blank %}
-          <div class="meeeku-review-author">
-            <strong>{{ author }}</strong> {% if loc != blank %}— <span>{{ loc }}</span>{% endif %}
-          </div>
-        {% endif %}
-      </div>
-    {% endfor %}
-  </div>
 </div>
 {%- endif -%}
-
 <style>
-.meeeku-reviews-section {
-  padding-top: 4rem;
-  padding-bottom: 4rem;
-}
-.meeeku-reviews-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 2.5rem;
-}
-.meeeku-review-card {
-  background: #FFFDF7;
-  border-radius: 20px;
-  padding: 2.5rem;
-  box-shadow: 0 8px 24px rgba(107, 63, 160, 0.08);
-  border: 2px solid #F8BBD0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-.meeeku-review-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 32px rgba(107, 63, 160, 0.14);
-}
-.meeeku-review-stars {
-  font-size: 1.8rem;
-  margin-bottom: 1rem;
-}
-.meeeku-review-text {
-  font-size: 1.5rem;
-  color: #444;
-  line-height: 1.6;
-  font-style: italic;
-  margin-bottom: 1.5rem;
-  flex-grow: 1;
-}
-.meeeku-review-author strong {
-  color: #3D2355;
-}
-.meeeku-review-author span {
-  color: #888;
-  font-size: 1.3rem;
-}
-
-@media screen and (max-width: 749px) {
-  .meeeku-reviews-section {
-    padding-top: 2.5rem;
-    padding-bottom: 3rem;
-  }
-  .meeeku-reviews-grid {
-    grid-template-columns: 1fr;
-    gap: 1.4rem;
-  }
-  .meeeku-review-card {
-    padding: 1.8rem 1.4rem;
-    border-radius: 16px;
-  }
+.mk-rv { margin-top: calc(var(--mk-gap-section) / 2); padding-block: calc(var(--mk-gap-section) * .8 + 12px) calc(var(--mk-gap-section) * .8); overflow: hidden; }
+.mk-rv__row { overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; padding: 0 1.5rem; }
+.mk-rv__row::-webkit-scrollbar { display: none; }
+.mk-rv__row--2 { display: none; }
+.mk-rv__track { display: flex; width: max-content; gap: 1.6rem; margin: 0; padding: 0.4rem 0; list-style: none; }
+.mk-rv__copy { display: none; }
+.mk-rv__card { display: flex; flex-direction: column; gap: 1rem; width: 30rem; padding: 2rem; border: 1.5px solid var(--mk-line); border-radius: var(--mk-radius); background: #fff; scroll-snap-align: start; }
+.mk-rv__top { display: flex; align-items: center; gap: 1.2rem; }
+.mk-rv__avatar { display: grid; place-items: center; width: 4.4rem; height: 4.4rem; flex-shrink: 0; background: var(--mk-lilac); color: var(--mk-ink); font-size: 1.8rem; font-weight: 800; }
+.mk-rv__card:nth-child(3n+2) .mk-rv__avatar { background: var(--mk-mint); }
+.mk-rv__card:nth-child(3n+3) .mk-rv__avatar { background: var(--mk-butter); }
+.mk-rv__who { display: grid; font-size: 1.5rem; line-height: 1.3; }
+.mk-rv__who span { font-size: 1.3rem; color: var(--mk-soft); }
+.mk-rv__stars { display: flex; gap: 0.2rem; margin: 0; color: var(--mk-deep); }
+.mk-rv__stars .is-empty path { fill: none; }
+.mk-rv__quote { flex: 1; margin: 0; padding: 0; border: 0; font-size: 1.6rem; font-style: normal; line-height: 1.5; color: var(--mk-ink); }
+.mk-rv__product { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding-top: 1rem; border-top: 1.5px dashed var(--mk-line); font-size: 1.3rem; font-weight: 700; color: var(--mk-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  .mk-rv.is-auto .mk-rv__row { overflow: hidden; padding: 0; scroll-snap-type: none; }
+  .mk-rv.is-auto .mk-rv__copy { display: contents; }
+  .mk-rv.is-auto .mk-rv__track { padding-left: 1.6rem; animation: mk-rv-drift 70s linear infinite; }
+  .mk-rv.is-auto .mk-rv__row--2 .mk-rv__track { animation-direction: reverse; animation-duration: 85s; }
+  .mk-rv.is-auto .mk-rv__rows:hover .mk-rv__track, .mk-rv.is-auto .mk-rv__rows:active .mk-rv__track, .mk-rv.is-auto .mk-rv__rows:focus-within .mk-rv__track { animation-play-state: paused; }
+  @keyframes mk-rv-drift { to { transform: translateX(-50%); } }
+  @media screen and (min-width: 990px) { .mk-rv.is-auto .mk-rv__row--2 { display: block; margin-top: 1.6rem; } }
 }
 </style>
 
@@ -127,20 +101,27 @@
     {
       "type": "text",
       "id": "badge",
-      "label": "Badge Text",
-      "default": "Loved by 500+ Moms"
+      "label": "Small label above heading",
+      "default": "Reviews"
     },
     {
       "type": "text",
       "id": "title",
       "label": "Section Heading",
-      "default": "Meeeku Little Stars ✨"
+      "default": "What parents say"
     },
     {
       "type": "textarea",
       "id": "subtitle",
       "label": "Subheading",
       "default": "Real smiles from real little princesses wearing Meeeku Ethnic & Nightsuits."
+    },
+    {
+      "type": "checkbox",
+      "id": "auto_scroll",
+      "label": "Scroll reviews slowly by themselves",
+      "info": "Pauses on hover and touch. Off for shoppers who prefer less motion.",
+      "default": true
     }
   ],
   "blocks": [
@@ -152,7 +133,8 @@
           "type": "text",
           "id": "stars",
           "label": "Star Rating",
-          "default": "⭐⭐⭐⭐⭐"
+          "default": "⭐⭐⭐⭐⭐",
+          "info": "Type one ⭐ for each star, up to five."
         },
         {
           "type": "textarea",
@@ -168,8 +150,14 @@
         },
         {
           "type": "text",
+          "id": "product",
+          "label": "Product bought or child's age",
+          "info": "Optional, for example Lehenga, 3 years."
+        },
+        {
+          "type": "text",
           "id": "author_location",
-          "label": "Location / Tag",
+          "label": "City or tag",
           "default": "Verified Mom (Delhi)"
         }
       ]

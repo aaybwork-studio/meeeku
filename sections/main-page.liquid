@@ -1,4 +1,4 @@
-{{ 'section-main-page.css' | asset_url | stylesheet_tag }}
+{{ 'mk-pages.css' | asset_url | stylesheet_tag }}
 
 {%- style -%}
   .section-{{ section.id }}-padding {
@@ -14,12 +14,14 @@
   }
 {%- endstyle -%}
 
-<div class="page-width page-width--narrow section-{{ section.id }}-padding">
-  <h1 class="main-page-title page-title h0{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}">
-    {{ page.title | escape }}
-  </h1>
-  <div class="rte{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
-    {{ page.content }}
+<div class="mk-pg page-width section-{{ section.id }}-padding">
+  <div class="mk-read">
+    <h1 class="main-page-title mk-title mk-read__title">
+      {{ page.title | escape }}
+    </h1>
+    <div class="mk-prose rte">
+      {{ page.content }}
+    </div>
   </div>
 </div>
 

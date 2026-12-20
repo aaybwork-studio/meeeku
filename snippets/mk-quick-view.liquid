@@ -1,26 +1,27 @@
 {% comment %}
-  Quick view dialog for the catalog: side-by-side dialog on desktop, bottom sheet on phones.
-  Filled by assets/mk-catalog.js from the product's own Shopify data (/products/handle.js).
+  Quick view dialog: side by side on desktop, bottom sheet on phones. One per mk-shop root.
+  Filled by assets/mk-shelf.js from the product's own Shopify data (/products/handle.js).
 
-  Accepts (all strings, from the catalog grid section settings):
+  Accepts (all strings, from the section settings):
   - add_text, details_text, quantity_text, error_text
+  - uid: section id, keeps the title id unique when a page has several shelves
 {% endcomment %}
 
 <div class="mk-cat-qv" data-mk-qv hidden>
   <div class="mk-cat-scrim" data-mk-qv-close></div>
-  <div class="mk-cat-qv__panel" role="dialog" aria-modal="true" aria-labelledby="MkQuickViewTitle" tabindex="-1" data-mk-qv-panel>
+  <div class="mk-cat-qv__panel" role="dialog" aria-modal="true" aria-labelledby="MkQuickViewTitle-{{ uid }}" tabindex="-1" data-mk-qv-panel>
     <div class="mk-cat-qv__bar">
       <div class="mk-cat-qv__nav" data-mk-qv-nav>
-        <button type="button" class="mk-cat-icon-btn" data-mk-qv-prev aria-label="Previous product">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        <button type="button" class="mk-cat-icon-btn mk-icon-hit mk-motion" data-mk-qv-prev aria-label="Previous product">
+          {%- render 'mk-icon', name: 'arrow-left', size: 20 -%}
         </button>
         <span class="mk-cat-qv__pos" data-mk-qv-pos></span>
-        <button type="button" class="mk-cat-icon-btn" data-mk-qv-next aria-label="Next product">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        <button type="button" class="mk-cat-icon-btn mk-icon-hit mk-motion" data-mk-qv-next aria-label="Next product">
+          {%- render 'mk-icon', name: 'arrow-right', size: 20 -%}
         </button>
       </div>
-      <button type="button" class="mk-cat-icon-btn" data-mk-qv-close aria-label="Close">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      <button type="button" class="mk-cat-icon-btn mk-icon-hit mk-motion" data-mk-qv-close aria-label="Close">
+        {%- render 'mk-icon', name: 'close', size: 20 -%}
       </button>
     </div>
 
@@ -31,7 +32,7 @@
       </div>
 
       <div class="mk-cat-qv__info">
-        <h2 class="mk-cat-qv__title" id="MkQuickViewTitle" data-mk-qv-title></h2>
+        <h2 class="mk-cat-qv__title" id="MkQuickViewTitle-{{ uid }}" data-mk-qv-title></h2>
         <p class="mk-cat-price mk-cat-qv__price" data-mk-qv-price aria-live="polite"></p>
 
         <form class="mk-cat-qv__form" data-mk-qv-form novalidate>
@@ -39,11 +40,12 @@
           <p class="mk-cat-qv__error" data-mk-qv-error role="alert"></p>
           <div class="mk-cat-qv__buy">
             <div class="mk-cat-qty" role="group" aria-label="{{ quantity_text | default: 'Quantity' | escape }}">
-              <button type="button" data-mk-qv-minus aria-label="Decrease quantity">&minus;</button>
+              <button type="button" class="mk-icon-hit" data-mk-qv-minus aria-label="Decrease quantity">{%- render 'mk-icon', name: 'minus', size: 18 -%}</button>
               <input type="number" inputmode="numeric" min="1" max="99" value="1" data-mk-qv-qty aria-label="{{ quantity_text | default: 'Quantity' | escape }}">
-              <button type="button" data-mk-qv-plus aria-label="Increase quantity">+</button>
+              <button type="button" class="mk-icon-hit" data-mk-qv-plus aria-label="Increase quantity">{%- render 'mk-icon', name: 'plus', size: 18 -%}</button>
             </div>
-            <button type="submit" class="mk-cat-btn mk-cat-btn--solid mk-cat-qv__add" data-mk-qv-add>
+            <button type="submit" class="mk-cat-btn mk-cat-btn--solid mk-cat-qv__add mk-motion" data-mk-qv-add>
+              {%- render 'mk-icon', name: 'bag', size: 20 -%}
               <span data-mk-qv-add-text>{{ add_text | escape }}</span>
             </button>
           </div>
@@ -54,8 +56,8 @@
           <p>{{ error_text | escape }}</p>
         </div>
         {%- if details_text != blank -%}
-          <a class="mk-cat-qv__more" data-mk-qv-more href="#">{{ details_text | escape }}
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <a class="mk-cat-qv__more mk-motion" data-mk-qv-more href="#">{{ details_text | escape }}
+            {%- render 'mk-icon', name: 'arrow-right', size: 18 -%}
           </a>
         {%- endif -%}
       </div>

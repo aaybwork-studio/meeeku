@@ -1,14 +1,15 @@
 {% comment %}
-  Meeeku Dynamic Featured Products & Bestsellers Grid (Shopify OS 2.0 CMS Connected)
-  Dynamically pulls real-time products, images, titles, pricing, variants, and discounts from Shopify.
+  Featured products. Titles, photos, prices, sizes and stock come from Shopify.
   Choose a collection, or add Curated Product blocks. With neither, the first products of "All products" are shown.
+  Card: snippets/mk-catalog-card.liquid. Quick view and size picker: snippets/mk-shelf-tools.liquid.
 {% endcomment %}
 
-{% liquid
-  assign limit = section.settings.products_to_show | default: 8
-  assign cols_desktop = section.settings.columns_desktop | default: 4
+{%- liquid
+  assign st = section.settings
+  assign limit = st.products_to_show | default: 8
+  assign columns = st.columns_desktop | default: '4'
 
-  assign target_collection = section.settings.collection
+  assign target_collection = st.collection
   if target_collection == blank
     assign target_collection = collections['all']
   endif
@@ -27,100 +28,67 @@
   elsif target_collection != blank and target_collection.products.size > 0
     assign has_products = true
   endif
-%}
+
+  assign img_sizes = '(min-width: 1200px) 260px, (min-width: 750px) 24vw, 46vw'
+  if columns == '3'
+    assign img_sizes = '(min-width: 1200px) 350px, (min-width: 750px) 31vw, 46vw'
+  elsif columns == '2'
+    assign img_sizes = '(min-width: 1200px) 540px, (min-width: 750px) 46vw, 46vw'
+  endif
+-%}
 
 {%- if has_products or request.design_mode -%}
-<section class="meeeku-featured-section page-width" id="MeeekuFeatured-{{ section.id }}" style="padding-top: 3.5rem; padding-bottom: 4.5rem;">
-
-  <!-- Section Heading (Centered) -->
-  {%- if section.settings.badge != blank or section.settings.title != blank or section.settings.subtitle != blank -%}
-  <div style="text-align: center; margin-bottom: 3.5rem; width: 100%;">
-    {% if section.settings.badge != blank %}
-      <span class="meeeku-badge meeeku-badge--popular" style="margin-bottom: 0.8rem; display: inline-block; font-size: 1.2rem; padding: 0.4rem 1.4rem;">
-        {{ section.settings.badge }}
-      </span>
-    {% endif %}
-    {% if section.settings.title != blank %}
-      <h2 style="color: #3D2355; font-size: 3.2rem; font-weight: 800; margin: 0.6rem 0 0.8rem; letter-spacing: -0.5px; text-align: center;">
-        {{ section.settings.title }}
-      </h2>
-    {% endif %}
-    {% if section.settings.subtitle != blank %}
-      <p style="color: #666; font-size: 1.55rem; max-width: 580px; margin: 0 auto; line-height: 1.5; text-align: center;">
-        {{ section.settings.subtitle }}
-      </p>
-    {% endif %}
-  </div>
-  {%- endif -%}
-
-  <!-- Dynamic Product Grid -->
-  {%- if has_products -%}
-  <div class="meeeku-featured-grid meeeku-grid--cols-{{ cols_desktop }}">
-    {% if has_custom_blocks %}
-      {% for block in product_blocks %}
-        {% assign prod = block.settings.product %}
-        {% if prod != blank %}
-          <div style="display: contents;" {{ block.shopify_attributes }}>
-            {% render 'meeeku-featured-card', product: prod, custom_badge: block.settings.custom_badge, block_id: block.id, quick_add_label: section.settings.quick_add_label %}
-          </div>
-        {% endif %}
-      {% endfor %}
-    {% else %}
-      {% for prod in target_collection.products limit: limit %}
-        {% render 'meeeku-featured-card', product: prod, quick_add_label: section.settings.quick_add_label %}
-      {% endfor %}
-    {% endif %}
-  </div>
-  {%- else -%}
-    <p style="text-align: center; color: #666; font-size: 1.5rem;">Choose a collection or add product blocks to show products here.</p>
-  {%- endif -%}
-
-  <!-- View All CTA Button -->
-  {% if section.settings.show_view_all and section.settings.view_all_label != blank %}
-    <div style="text-align: center; margin-top: 3.8rem; width: 100%;">
-      <a href="{{ section.settings.view_all_link | default: routes.all_products_collection_url }}" class="meeeku-btn-primary" style="display: inline-block; text-decoration: none; padding: 1.2rem 3.5rem; font-size: 1.6rem; border-radius: 35px; box-shadow: 0 6px 20px rgba(255, 96, 151, 0.35);">
-        {{ section.settings.view_all_label }}
-      </a>
+<div class="mk-section mk-shop mk-shelf" id="MeeekuFeatured-{{ section.id }}" data-mk-shelf data-root="{{ routes.root_url }}" style="--mk-cols: {{ columns }};">
+  {%- render 'mk-shelf-tools', st: st, uid: section.id -%}
+  <div class="page-width">
+    <div class="mk-head">
+      {%- render 'mk-section-head', label: st.badge, title: st.title, text: st.subtitle -%}
     </div>
-  {% endif %}
 
-</section>
+    {%- if has_products -%}
+      <ul class="mk-cat-grid" role="list" data-mk-grid data-mk-rise>
+        {%- if has_custom_blocks -%}
+          {%- for block in product_blocks -%}
+            {%- if block.settings.product != blank -%}
+              {%- render 'mk-catalog-card',
+                product: block.settings.product,
+                custom_badge: block.settings.custom_badge,
+                attributes: block.shopify_attributes,
+                sizes: img_sizes,
+                quick_view_label: st.quick_view_label,
+                add_label: st.quick_add_label,
+                sold_out_label: st.sold_out_label,
+                from_label: st.from_label,
+                sale_text: st.sale_badge_text
+              -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- else -%}
+          {%- for prod in target_collection.products limit: limit -%}
+            {%- render 'mk-catalog-card',
+              product: prod,
+              sizes: img_sizes,
+              quick_view_label: st.quick_view_label,
+              add_label: st.quick_add_label,
+              sold_out_label: st.sold_out_label,
+              from_label: st.from_label,
+              sale_text: st.sale_badge_text
+            -%}
+          {%- endfor -%}
+        {%- endif -%}
+      </ul>
+    {%- else -%}
+      <p class="mk-shelf__hint">Choose a collection or add product blocks to show products here.</p>
+    {%- endif -%}
+
+    {%- if st.show_view_all and st.view_all_label != blank -%}
+      <div class="mk-shelf__foot">
+        <a href="{{ st.view_all_link | default: routes.all_products_collection_url }}" class="mk-btn mk-btn--go">{{ st.view_all_label | escape }} {% render 'mk-icon', name: 'arrow-right', size: 20 %}</a>
+      </div>
+    {%- endif -%}
+  </div>
+</div>
 {%- endif -%}
-
-<style>
-.meeeku-featured-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2rem;
-}
-.meeeku-featured-grid.meeeku-grid--cols-3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-.meeeku-featured-grid.meeeku-grid--cols-4 {
-  grid-template-columns: repeat(4, 1fr);
-}
-.meeeku-featured-grid.meeeku-grid--cols-2 {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-@media screen and (max-width: 990px) {
-  .meeeku-featured-grid,
-  .meeeku-featured-grid.meeeku-grid--cols-3,
-  .meeeku-featured-grid.meeeku-grid--cols-4 {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.5rem;
-  }
-}
-
-@media screen and (max-width: 550px) {
-  .meeeku-featured-grid,
-  .meeeku-featured-grid.meeeku-grid--cols-3,
-  .meeeku-featured-grid.meeeku-grid--cols-4 {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
-  }
-}
-</style>
 
 {% schema %}
 {
@@ -132,7 +100,7 @@
       "type": "text",
       "id": "badge",
       "label": "Small badge above heading",
-      "default": "⭐ Parent Favourites"
+      "default": "Parent Favourites"
     },
     {
       "type": "text",
@@ -165,19 +133,21 @@
       "type": "select",
       "id": "columns_desktop",
       "options": [
-        { "value": "2", "label": "2 Columns" },
-        { "value": "3", "label": "3 Columns" },
-        { "value": "4", "label": "4 Columns" }
+        {
+          "value": "2",
+          "label": "2 Columns"
+        },
+        {
+          "value": "3",
+          "label": "3 Columns"
+        },
+        {
+          "value": "4",
+          "label": "4 Columns"
+        }
       ],
       "default": "4",
       "label": "Number of columns on desktop"
-    },
-    {
-      "type": "text",
-      "id": "quick_add_label",
-      "label": "Quick add button text",
-      "info": "The price is added after this text.",
-      "default": "+ Quick Add"
     },
     {
       "type": "header",
@@ -192,13 +162,100 @@
     {
       "type": "text",
       "id": "view_all_label",
-      "default": "View Full Catalog 👑",
+      "default": "View Full Catalog",
       "label": "Button text"
     },
     {
       "type": "url",
       "id": "view_all_link",
       "label": "Button Link"
+    },
+    {
+      "type": "header",
+      "content": "Product cards and quick view"
+    },
+    {
+      "type": "text",
+      "id": "quick_add_label",
+      "label": "Quick add button text",
+      "info": "Products with more than one size ask the shopper to choose a size first.",
+      "default": "Add"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_label",
+      "label": "Quick view button text",
+      "info": "Clear this to hide the button.",
+      "default": "Quick view"
+    },
+    {
+      "type": "text",
+      "id": "choose_size_label",
+      "label": "Choose a size title",
+      "default": "Choose a size"
+    },
+    {
+      "type": "text",
+      "id": "added_label",
+      "label": "Text after adding",
+      "default": "Added"
+    },
+    {
+      "type": "text",
+      "id": "sold_out_label",
+      "label": "Sold out button text",
+      "default": "Sold out"
+    },
+    {
+      "type": "text",
+      "id": "from_label",
+      "label": "Text before the price when sizes have different prices",
+      "default": "From"
+    },
+    {
+      "type": "text",
+      "id": "sale_badge_text",
+      "label": "Sale badge text",
+      "info": "[percent] is worked out from the compare-at price in Shopify. Clear this to hide the badge.",
+      "default": "[percent]% off"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_add_label",
+      "label": "Quick view: add button text",
+      "default": "Add to bag"
+    },
+    {
+      "type": "text",
+      "id": "choose_first_text",
+      "label": "Quick view: message when no size is chosen",
+      "info": "[options] is replaced by what is missing, for example size.",
+      "default": "Please choose: [options]"
+    },
+    {
+      "type": "text",
+      "id": "quantity_label",
+      "label": "Quick view: quantity label",
+      "info": "Read aloud by screen readers.",
+      "default": "Quantity"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_details_label",
+      "label": "Quick view: link to the product page",
+      "default": "View full details"
+    },
+    {
+      "type": "text",
+      "id": "add_error_text",
+      "label": "Message when adding fails",
+      "default": "We could not add this to your bag. Please try again."
+    },
+    {
+      "type": "text",
+      "id": "quick_view_error_text",
+      "label": "Message when a product cannot load",
+      "default": "We could not load this product here. You can still open its page."
     }
   ],
   "blocks": [
@@ -216,7 +273,7 @@
           "id": "custom_badge",
           "label": "Custom badge",
           "info": "Optional, for example Best Seller or New Arrival. Leave empty for the automatic badge.",
-          "placeholder": "⭐ Best Seller"
+          "placeholder": "Best Seller"
         }
       ]
     }
@@ -225,7 +282,7 @@
     {
       "name": "Meeeku Featured Products",
       "settings": {
-        "badge": "⭐ Parent Favourites",
+        "badge": "Parent Favourites",
         "title": "Featured Bestsellers",
         "subtitle": "Our most-loved 100% skin-safe cotton tees, 2-piece co-ord sets, and handcrafted festive lehengas.",
         "products_to_show": 8,

@@ -1,28 +1,198 @@
-<script>
-  // Redirect search directly to catalog collection
-  window.location.replace('/collections/all');
-</script>
+{% comment %}
+  Search page: field, product cards, then pages and articles. With no results it offers the store categories.
+  Card: snippets/mk-catalog-card.liquid. Quick view and size picker: snippets/mk-shelf-tools.liquid.
+{% endcomment %}
 
-<div class="page-width" style="min-height: 55vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 5rem 2rem;">
-  <div style="background: #FFFDF7; border: 1.5px solid #F8BBD0; border-radius: 24px; padding: 4rem 3rem; max-width: 540px; box-shadow: 0 8px 24px rgba(107,63,160,0.06); width: 100%;">
-    <span class="meeeku-badge meeeku-badge--popular" style="margin-bottom: 1.2rem; display: inline-block; font-size: 1.2rem; padding: 0.4rem 1.4rem;">
-      ✨ Meeeku Boutique
-    </span>
-    <h1 style="color: #3D2355; font-size: 2.6rem; font-weight: 800; margin: 0.8rem 0 1rem; line-height: 1.3;">
-      Loading Collection...
-    </h1>
-    <p style="color: #666; font-size: 1.5rem; margin-bottom: 2.2rem; line-height: 1.6;">
-      Taking you to our curated kidswear catalog.
-    </p>
-    <a href="/collections/all" class="button button--primary" style="border-radius: 30px; background: #FF6097; border-color: #FF6097; padding: 1.2rem 2.8rem; font-weight: 700; font-size: 1.5rem; text-decoration: none; color: #FFF; display: inline-block; box-shadow: 0 6px 20px rgba(255,96,151,0.3);">
-      Browse All Outfits ✨
-    </a>
+{%- liquid
+  assign st = section.settings
+  assign terms = search.terms | escape
+  assign img_sizes = '(min-width: 1200px) 260px, (min-width: 750px) 24vw, 46vw'
+  if st.columns_mobile == '1'
+    assign img_sizes = '(min-width: 1200px) 260px, (min-width: 750px) 24vw, 94vw'
+  endif
+-%}
+
+<div class="mk-section mk-shop mk-shelf mk-search" data-mk-shelf data-root="{{ routes.root_url }}" style="--mk-cols: {{ st.columns_desktop }}; padding-top: {{ st.padding_top }}px; padding-bottom: {{ st.padding_bottom }}px;">
+  {%- render 'mk-shelf-tools', st: st, uid: section.id -%}
+  <div class="page-width">
+    {%- if st.heading != blank -%}<h1 class="mk-title">{{ st.heading | escape }}</h1>{%- endif -%}
+
+    <form action="{{ routes.search_url }}" method="get" role="search" class="mk-search__form">
+      <label class="visually-hidden" for="MkSearchField">{{ st.field_label | default: 'Search' | escape }}</label>
+      <div class="mk-search__field">
+        {%- render 'mk-icon', name: 'search', size: 22 -%}
+        <input class="mk-input" id="MkSearchField" type="search" name="q" value="{{ terms }}" placeholder="{{ st.field_label | escape }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      </div>
+      <input type="hidden" name="options[prefix]" value="last">
+      <button type="submit" class="mk-btn mk-btn--go"{% if st.button_label == blank %} aria-label="Search"{% endif %}>
+        {%- if st.button_label != blank -%}{{ st.button_label | escape }}{%- else -%}{%- render 'mk-icon', name: 'search', size: 22 -%}{%- endif -%}
+      </button>
+    </form>
+
+    {%- if search.performed and search.results_count > 0 -%}
+      {%- paginate search.results by 24 -%}
+        {%- liquid
+          assign count_template = st.count_text
+          if search.results_count == 1
+            assign count_template = st.count_text_one | default: st.count_text
+          endif
+          assign other_count = 0
+        -%}
+        <div class="mk-search__bar">
+          {%- if count_template != blank -%}
+            <p class="mk-search__count" role="status">{{ count_template | escape | replace: '[count]', search.results_count | replace: '[terms]', terms }}</p>
+          {%- endif -%}
+          {%- if st.enable_sorting and search.sort_options.size > 1 -%}
+            <form action="{{ routes.search_url }}" method="get" class="mk-search__sort">
+              <input type="hidden" name="q" value="{{ terms }}">
+              <input type="hidden" name="options[prefix]" value="last">
+              <label for="MkSearchSort">{{ st.sort_label | default: 'Sort by' | escape }}</label>
+              {%- assign sort_by = search.sort_by | default: search.default_sort_by -%}
+              <div class="mk-search__select">
+                <select id="MkSearchSort" name="sort_by" class="mk-input" onchange="this.form.submit()">
+                  {%- for option in search.sort_options -%}
+                    <option value="{{ option.value | escape }}"{% if option.value == sort_by %} selected{% endif %}>{{ option.name | escape }}</option>
+                  {%- endfor -%}
+                </select>
+                {%- render 'mk-icon', name: 'chevron-down', size: 18 -%}
+              </div>
+              <noscript><button type="submit" class="mk-btn mk-btn--ghost">{{ st.sort_label | default: 'Sort by' | escape }}</button></noscript>
+            </form>
+          {%- endif -%}
+        </div>
+
+        {%- capture cards_html -%}
+          {%- for item in search.results -%}
+            {%- if item.object_type == 'product' -%}
+              {%- render 'mk-catalog-card',
+                product: item,
+                eager: false,
+                sizes: img_sizes,
+                quick_view_label: st.quick_view_label,
+                add_label: st.quick_add_label,
+                sold_out_label: st.sold_out_label,
+                from_label: st.from_label,
+                sale_text: st.sale_badge_text
+              -%}
+            {%- else -%}
+              {%- assign other_count = other_count | plus: 1 -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+        {%- if cards_html contains 'data-mk-item' -%}
+          <h2 class="visually-hidden">Products</h2>
+          <ul class="mk-cat-grid{% if st.columns_mobile == '1' %} mk-search__grid--one{% endif %}" role="list" data-mk-grid>{{ cards_html }}</ul>
+        {%- endif -%}
+
+        {%- if other_count > 0 -%}
+          <div class="mk-search__others">
+            {%- if st.other_title != blank -%}<h2 class="mk-title mk-title--sm">{{ st.other_title | escape }}</h2>{%- endif -%}
+            <ul class="mk-search__list" role="list">
+              {%- for item in search.results -%}
+                {%- if item.object_type != 'product' -%}
+                  <li class="mk-search__row mk-motion">
+                    <div>
+                      <h3 class="mk-search__name"><a href="{{ item.url }}"><span class="mk-draw">{{ item.title | escape }}</span></a></h3>
+                      {%- if item.object_type == 'article' -%}
+                        {%- if st.article_show_date or st.article_show_author -%}
+                          <p class="mk-search__meta">
+                            {%- if st.article_show_date -%}<span>{{ item.published_at | date: '%-d %B %Y' }}</span>{%- endif -%}
+                            {%- if st.article_show_author and item.author != blank -%}<span>{{ item.author | escape }}</span>{%- endif -%}
+                          </p>
+                        {%- endif -%}
+                      {%- endif -%}
+                      {%- assign excerpt = item.content | strip_html | strip | truncate: 150 -%}
+                      {%- if excerpt != blank -%}<p class="mk-search__excerpt">{{ excerpt | escape }}</p>{%- endif -%}
+                    </div>
+                    {%- render 'mk-icon', name: 'arrow-right', size: 20 -%}
+                  </li>
+                {%- endif -%}
+              {%- endfor -%}
+            </ul>
+          </div>
+        {%- endif -%}
+
+        {%- if paginate.pages > 1 -%}
+          {%- render 'pagination', paginate: paginate -%}
+        {%- endif -%}
+      {%- endpaginate -%}
+    {%- else -%}
+      {%- if search.performed -%}
+        <div class="mk-search__empty" role="status">
+          {%- if st.empty_title != blank -%}<h2 class="mk-title mk-title--sm">{{ st.empty_title | escape | replace: '[terms]', terms }}</h2>{%- endif -%}
+          {%- if st.empty_text != blank -%}<p class="mk-text">{{ st.empty_text | escape }}</p>{%- endif -%}
+        </div>
+      {%- endif -%}
+
+      {%- if st.show_categories -%}
+        <nav class="mk-search__cats" aria-label="{{ st.categories_title | default: 'Categories' | escape }}">
+          {%- if st.categories_title != blank -%}<h2 class="mk-title mk-title--sm">{{ st.categories_title | escape }}</h2>{%- endif -%}
+          <ul role="list">
+            {%- if st.all_label != blank -%}
+              <li><a class="mk-btn mk-btn--ghost" href="{{ routes.all_products_collection_url }}">{{ st.all_label | escape }}</a></li>
+            {%- endif -%}
+            {%- for i in (1..16) -%}
+              {%- liquid
+                assign prefix = 'category_' | append: i | append: '_'
+                assign k_name = prefix | append: 'name'
+                assign k_key = prefix | append: 'key'
+                if settings[k_name] == blank or settings[k_key] == blank
+                  continue
+                endif
+                assign cat_name = settings[k_name] | strip
+                assign first_word = cat_name | split: ' ' | first
+                assign first_plain = first_word | handleize
+                if first_plain == blank
+                  assign cat_name = cat_name | remove_first: first_word | strip
+                endif
+                assign cat_key = settings[k_key] | handleize
+              -%}
+              <li><a class="mk-btn mk-btn--ghost" href="{{ routes.all_products_collection_url }}?category={{ cat_key }}">{{ cat_name | escape }}</a></li>
+            {%- endfor -%}
+          </ul>
+        </nav>
+      {%- endif -%}
+    {%- endif -%}
   </div>
 </div>
 
-{% if section.settings.image_shape == 'arch' %}
-  {{ 'mask-arch.svg' | inline_asset_content }}
-{%- endif -%}
+<style>
+.mk-search__form { display: flex; gap: 1rem; max-width: 72rem; margin-top: 1.8rem; }
+.mk-search__field { position: relative; flex: 1; min-width: 0; }
+.mk-search__field .mk-i { position: absolute; top: 50%; left: 1.6rem; margin-top: -11px; color: var(--mk-violet); pointer-events: none; }
+.mk-search__field .mk-input { min-height: 52px; padding-left: 4.8rem; border-radius: 2.6rem; -webkit-appearance: none; appearance: none; }
+.mk-search__form .mk-btn { min-height: 52px; }
+.mk-search__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2.4rem; margin: 2.8rem 0 2rem; }
+.mk-search__count { margin: 0; font-size: 1.6rem; font-weight: 700; overflow-wrap: anywhere; }
+.mk-search__sort { display: flex; align-items: center; gap: 1rem; }
+.mk-search__sort label { font-size: 1.4rem; font-weight: 700; color: var(--mk-soft); white-space: nowrap; }
+.mk-search__select { position: relative; }
+.mk-search__select .mk-input { padding-right: 4rem; border-color: var(--mk-blush); border-radius: 2.4rem; font-weight: 700; text-overflow: ellipsis; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.mk-search__select .mk-i { position: absolute; top: 50%; right: 1.5rem; margin-top: -9px; pointer-events: none; }
+.mk-search__others { margin-top: 4.8rem; }
+.mk-search__list { margin: 1.4rem 0 0; padding: 0; border-top: 1.5px solid var(--mk-line); list-style: none; }
+.mk-search__row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 1.6rem 0; border-bottom: 1.5px solid var(--mk-line); }
+.mk-search__row .mk-i { color: var(--mk-deep); }
+.mk-search__name { margin: 0; font-size: 1.7rem; font-weight: 700; line-height: 1.3; }
+.mk-search__name a { color: var(--mk-ink); text-decoration: none; }
+.mk-search__name a::after { content: ""; position: absolute; inset: 0; }
+.mk-search__row:hover .mk-draw { background-size: 100% 2px; }
+.mk-search__meta { display: flex; gap: 1.2rem; margin: 0.3rem 0 0; font-size: 1.4rem; color: var(--mk-soft); }
+.mk-search__excerpt { max-width: 70ch; margin: 0.4rem 0 0; font-size: 1.5rem; line-height: 1.5; color: var(--mk-soft); }
+.mk-search__empty { margin-top: 3.2rem; max-width: 60rem; overflow-wrap: anywhere; }
+.mk-search__cats { margin-top: 3.2rem; }
+.mk-search__cats ul { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.6rem 0 0; padding: 0; list-style: none; }
+.mk-search__cats .mk-btn { padding-inline: 1.8rem; font-size: 1.5rem; }
+@media screen and (max-width: 749px) {
+  .mk-search__grid--one { grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+  .mk-search__form .mk-btn { padding-inline: 1.8rem; }
+  .mk-search__sort { width: 100%; }
+  .mk-search__select { flex: 1; min-width: 0; }
+}
+@media screen and (min-width: 750px) and (max-width: 989px) {
+  .mk-search .mk-cat-grid { grid-template-columns: repeat(min(var(--mk-cols), 4), minmax(0, 1fr)); }
+}
+</style>
 
 {% schema %}
 {
@@ -30,6 +200,51 @@
   "tag": "section",
   "class": "section",
   "settings": [
+    {
+      "type": "header",
+      "content": "Search field"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Search"
+    },
+    {
+      "type": "text",
+      "id": "field_label",
+      "label": "Search field hint",
+      "default": "Search by product, size or style"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Search button text",
+      "default": "Search"
+    },
+    {
+      "type": "header",
+      "content": "Results"
+    },
+    {
+      "type": "text",
+      "id": "count_text",
+      "label": "Number of results text",
+      "info": "[count] and [terms] are filled in for you.",
+      "default": "[count] results for “[terms]”"
+    },
+    {
+      "type": "text",
+      "id": "count_text_one",
+      "label": "Number of results text, one result",
+      "default": "[count] result for “[terms]”"
+    },
+    {
+      "type": "text",
+      "id": "other_title",
+      "label": "Title above pages and articles",
+      "default": "Guides and pages"
+    },
     {
       "type": "range",
       "id": "columns_desktop",
@@ -54,120 +269,6 @@
           "label": "t:sections.main-search.settings.columns_mobile.options__2.label"
         }
       ]
-    },    
-    {
-      "type": "header",
-      "content": "t:sections.main-search.settings.header__1.content"
-    },
-    {
-      "type": "select",
-      "id": "image_ratio",
-      "options": [
-        {
-          "value": "adapt",
-          "label": "t:sections.main-search.settings.image_ratio.options__1.label"
-        },
-        {
-          "value": "portrait",
-          "label": "t:sections.main-search.settings.image_ratio.options__2.label"
-        },
-        {
-          "value": "square",
-          "label": "t:sections.main-search.settings.image_ratio.options__3.label"
-        }
-      ],
-      "default": "adapt",
-      "label": "t:sections.main-search.settings.image_ratio.label"
-    },
-    {
-      "type": "select",
-      "id": "image_shape",
-      "options": [
-        {
-          "value": "default",
-          "label": "t:sections.all.image_shape.options__1.label"
-        },
-        {
-          "value": "arch",
-          "label": "t:sections.all.image_shape.options__2.label"
-        },
-        {
-          "value": "blob",
-          "label": "t:sections.all.image_shape.options__3.label"
-        },
-        {
-          "value": "chevronleft",
-          "label": "t:sections.all.image_shape.options__4.label"
-        },
-        {
-          "value": "chevronright",
-          "label": "t:sections.all.image_shape.options__5.label"
-        },
-        {
-          "value": "diamond",
-          "label": "t:sections.all.image_shape.options__6.label"
-        },
-        {
-          "value": "parallelogram",
-          "label": "t:sections.all.image_shape.options__7.label"
-        },
-        {
-          "value": "round",
-          "label": "t:sections.all.image_shape.options__8.label"
-        }
-      ],
-      "default": "default",
-      "label": "t:sections.all.image_shape.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_secondary_image",
-      "default": false,
-      "label": "t:sections.main-search.settings.show_secondary_image.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_vendor",
-      "default": false,
-      "label": "t:sections.main-search.settings.show_vendor.label"
-    },
-    {
-      "type": "checkbox",
-      "id": "show_rating",
-      "default": false,
-      "label": "t:sections.main-search.settings.show_rating.label",
-      "info": "t:sections.main-search.settings.show_rating.info"
-    },
-    {
-      "type": "header",
-      "content": "t:sections.main-collection-product-grid.settings.header__1.content"
-    },
-    {
-      "type": "checkbox",
-      "id": "enable_filtering",
-      "default": true,
-      "label": "t:sections.main-collection-product-grid.settings.enable_filtering.label",
-      "info": "t:sections.main-collection-product-grid.settings.enable_filtering.info"
-    },
-    {
-      "type": "select",
-      "id": "filter_type",
-      "options": [
-        {
-          "value": "horizontal",
-          "label": "t:sections.main-collection-product-grid.settings.filter_type.options__1.label"
-        },
-        {
-          "value": "vertical",
-          "label": "t:sections.main-collection-product-grid.settings.filter_type.options__2.label"
-        },
-        {
-          "value": "drawer",
-          "label": "t:sections.main-collection-product-grid.settings.filter_type.options__3.label"
-        }
-      ],
-      "default": "horizontal",
-      "label": "t:sections.main-collection-product-grid.settings.filter_type.label"
     },
     {
       "type": "checkbox",
@@ -176,8 +277,10 @@
       "label": "t:sections.main-collection-product-grid.settings.enable_sorting.label"
     },
     {
-      "type": "header",
-      "content": "t:sections.main-search.settings.header__2.content"
+      "type": "text",
+      "id": "sort_label",
+      "label": "Sort label",
+      "default": "Sort by"
     },
     {
       "type": "checkbox",
@@ -190,6 +293,133 @@
       "id": "article_show_author",
       "default": false,
       "label": "t:sections.main-search.settings.article_show_author.label"
+    },
+    {
+      "type": "header",
+      "content": "When nothing is found"
+    },
+    {
+      "type": "text",
+      "id": "empty_title",
+      "label": "Heading",
+      "info": "[terms] is replaced by what the shopper typed.",
+      "default": "Nothing found for “[terms]”"
+    },
+    {
+      "type": "textarea",
+      "id": "empty_text",
+      "label": "Text",
+      "default": "Check the spelling, try a shorter word such as dress or pajama, or pick a category below."
+    },
+    {
+      "type": "header",
+      "content": "Category links"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_categories",
+      "label": "Show category links",
+      "info": "Shown before a search and when nothing is found. The names come from Theme settings > Product categories.",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "categories_title",
+      "label": "Title",
+      "default": "Shop by category"
+    },
+    {
+      "type": "text",
+      "id": "all_label",
+      "label": "All products link text",
+      "default": "All products"
+    },
+    {
+      "type": "header",
+      "content": "Product cards and quick view"
+    },
+    {
+      "type": "text",
+      "id": "quick_add_label",
+      "label": "Quick add button text",
+      "info": "Products with more than one size ask the shopper to choose a size first.",
+      "default": "Add"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_label",
+      "label": "Quick view button text",
+      "info": "Clear this to hide the button.",
+      "default": "Quick view"
+    },
+    {
+      "type": "text",
+      "id": "choose_size_label",
+      "label": "Choose a size title",
+      "default": "Choose a size"
+    },
+    {
+      "type": "text",
+      "id": "added_label",
+      "label": "Text after adding",
+      "default": "Added"
+    },
+    {
+      "type": "text",
+      "id": "sold_out_label",
+      "label": "Sold out button text",
+      "default": "Sold out"
+    },
+    {
+      "type": "text",
+      "id": "from_label",
+      "label": "Text before the price when sizes have different prices",
+      "default": "From"
+    },
+    {
+      "type": "text",
+      "id": "sale_badge_text",
+      "label": "Sale badge text",
+      "info": "[percent] is worked out from the compare-at price in Shopify. Clear this to hide the badge.",
+      "default": "[percent]% off"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_add_label",
+      "label": "Quick view: add button text",
+      "default": "Add to bag"
+    },
+    {
+      "type": "text",
+      "id": "choose_first_text",
+      "label": "Quick view: message when no size is chosen",
+      "info": "[options] is replaced by what is missing, for example size.",
+      "default": "Please choose: [options]"
+    },
+    {
+      "type": "text",
+      "id": "quantity_label",
+      "label": "Quick view: quantity label",
+      "info": "Read aloud by screen readers.",
+      "default": "Quantity"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_details_label",
+      "label": "Quick view: link to the product page",
+      "default": "View full details"
+    },
+    {
+      "type": "text",
+      "id": "add_error_text",
+      "label": "Message when adding fails",
+      "default": "We could not add this to your bag. Please try again."
+    },
+    {
+      "type": "text",
+      "id": "quick_view_error_text",
+      "label": "Message when a product cannot load",
+      "default": "We could not load this product here. You can still open its page."
     },
     {
       "type": "header",

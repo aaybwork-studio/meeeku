@@ -47,7 +47,7 @@
             {%- if form.posted_successfully? and section.settings.success_text != blank -%}
               <div class="mk-contact-status mk-contact-status--ok" role="status" tabindex="-1" data-mk-status="ok">
                 <span class="mk-contact-status__seal" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  {% render 'mk-icon', name: 'check', size: 28 %}
                 </span>
                 <p>{{ section.settings.success_text | escape }}</p>
               </div>
@@ -98,7 +98,8 @@
                     <path d="M55 70c-12-8-17-14-17-20 0-5 4-8 8-8 4 0 7 2 9 6 2-4 5-6 9-6 4 0 8 3 8 8 0 6-5 12-17 20z" fill="#6B3FA0"/>
                     {%- if section.settings.postmark_text != blank -%}
                       <path id="MkPostmark-{{ uid }}" d="M55 92.5a37.5 37.5 0 1 1 .1 0"/>
-                      <text fill="#6B3FA0" font-size="11.5" font-weight="700" letter-spacing="1.2"><textPath href="#MkPostmark-{{ uid }}" startOffset="50%" text-anchor="middle">{{ section.settings.postmark_text | upcase | escape }}</textPath></text>
+                      {%- assign mark_word = section.settings.postmark_text | upcase | escape | append: ' • ' -%}
+                      <text fill="#6B3FA0" font-size="10.5" font-weight="700"><textPath href="#MkPostmark-{{ uid }}" textLength="234" lengthAdjust="spacingAndGlyphs">{{ mark_word }}{{ mark_word }}{{ mark_word }}</textPath></text>
                     {%- endif -%}
                   </svg>
                 </div>
@@ -169,8 +170,9 @@
                   >
                 </div>
 
-                <button type="submit" class="mk-contact-send">
-                  {{ section.settings.button_label | default: 'Send' | escape }}
+                <button type="submit" class="mk-contact-send mk-motion">
+                  {% render 'mk-icon', name: 'mail', size: 22 %}
+                  <span>{{ section.settings.button_label | default: 'Send' | escape }}</span>
                 </button>
               </div>
             </div>
@@ -191,23 +193,12 @@
             {%- assign link_2_attrs = '' -%}
             {%- assign link_2_start = block.settings.link_2 | slice: 0, 4 -%}
             {%- if link_2_start == 'http' -%}{%- assign link_2_attrs = ' target="_blank" rel="noopener"' -%}{%- endif -%}
-            <li class="mk-contact-tag{% if block.settings.link != blank %} mk-contact-tag--link{% endif %}" {{ block.shopify_attributes }}>
+            <li class="mk-contact-tag mk-swing{% if block.settings.link != blank %} mk-contact-tag--link{% endif %}" {{ block.shopify_attributes }}>
               <span class="mk-contact-tag__string" aria-hidden="true"></span>
               <div class="mk-contact-tag__body">
                 {%- if block.settings.line_icon != blank and block.settings.line_icon != 'none' -%}
                   <span class="mk-contact-tag__icon" aria-hidden="true">
-                    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                      {%- case block.settings.line_icon -%}
-                        {%- when 'mail' -%}
-                          <rect x="4" y="7.5" width="24" height="18" rx="3.5"/><path d="m5.5 10 8.6 7a3 3 0 0 0 3.8 0l8.6-7"/>
-                        {%- when 'chat' -%}
-                          <path d="M16 5C9.4 5 4 9.6 4 15.4c0 3 1.5 5.7 3.8 7.6L6.6 28l5.2-2.6c1.300.3 2.700.5 4.200.5 6.6 0 12-4.6 12-10.5S22.6 5 16 5z"/><path d="M11 15.5h.01M16 15.5h.01M21 15.5h.01" stroke-width="3.2"/>
-                        {%- when 'pin' -%}
-                          <path d="M16 28.5s9.5-7.7 9.5-15.2a9.5 9.5 0 0 0-19 0c0 7.5 9.5 15.2 9.5 15.2z"/><circle cx="16" cy="13.2" r="3.4"/>
-                        {%- when 'clock' -%}
-                          <circle cx="16" cy="16" r="11.5"/><path d="M16 9.5V16l4.3 2.8"/>
-                      {%- endcase -%}
-                    </svg>
+                    {% render 'mk-icon', name: block.settings.line_icon, size: 32 %}
                   </span>
                 {%- elsif block.settings.icon != blank -%}
                   <span class="mk-contact-tag__icon" aria-hidden="true">{{ block.settings.icon | escape }}</span>
@@ -254,7 +245,7 @@
                     {%- if section.settings.open_label != blank -%}<span class="mk-contact-note__open">{{ section.settings.open_label | escape }}</span>{%- endif -%}
                     {%- if section.settings.close_label != blank -%}<span class="mk-contact-note__close">{{ section.settings.close_label | escape }}</span>{%- endif -%}
                     <span class="visually-hidden">{{ block.settings.heading | escape }}</span>
-                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="m3 5.5 5 5 5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    {% render 'mk-icon', name: 'chevron-down', size: 16 %}
                   </button>
                 </div>
                 {%- if block.settings.show_care_symbols -%}
@@ -330,7 +321,7 @@
   --mk-mint: #C8E6C9;
   --mk-lilac: #E1BEE7;
   color: var(--mk-ink);
-  background: var(--mk-cream);
+  background: #fff;
   letter-spacing: normal;
   overflow: hidden;
   overflow: clip;
@@ -344,7 +335,10 @@
 .mk-contact-desk {
   position: relative;
   padding: 3.2rem 0 0;
-  background: linear-gradient(var(--mk-lilac), var(--mk-lilac)) top / 100% calc(100% - 12rem) no-repeat;
+  --band: 12rem;
+  background:
+    radial-gradient(circle at 12px 0, #FFF0F5 11.5px, transparent 12px) left 0 bottom calc(var(--band) - 12px) / 24px 12px repeat-x,
+    linear-gradient(#FFF0F5, #FFF0F5) top / 100% calc(100% - var(--band)) no-repeat;
 }
 .mk-contact-head { position: relative; padding-bottom: 2.8rem; }
 .mk-contact-badge {
@@ -457,7 +451,7 @@
 .mk-contact-field input:hover,
 .mk-contact-field textarea:hover { border-color: var(--mk-ink); }
 .mk-contact-field input:focus,
-.mk-contact-field textarea:focus { border-color: var(--mk-deep); outline: 3px solid var(--mk-deep); outline-offset: 1px; box-shadow: none; }
+.mk-contact-field textarea:focus { border-color: var(--mk-violet); outline: 3px solid rgba(107, 63, 160, .3); outline-offset: 0; box-shadow: none; }
 .mk-contact-field input:user-invalid,
 .mk-contact-field textarea:user-invalid,
 .mk-contact-field [aria-invalid="true"] { border-color: var(--mk-deep); border-width: 2.5px; background-color: var(--mk-wash); }
@@ -479,10 +473,10 @@
   line-height: 1.3;
   letter-spacing: normal;
   cursor: pointer;
-  box-shadow: 0 4px 0 #8A0F40;
-  transition: transform .15s ease;
+  display: flex; align-items: center; justify-content: center; gap: .8rem;
+  transition: background-color var(--mk-fast) ease, transform var(--mk-fast) var(--mk-ease);
 }
-.mk-contact-send:active { transform: translateY(3px); }
+.mk-contact-send:active { transform: scale(.98); }
 
 /* ---------- Sent and error notes ---------- */
 .mk-contact-status {
@@ -508,10 +502,10 @@
 /* ---------- Swing tags (phone: lying on their side) ---------- */
 .mk-contact-tags-wrap { padding-top: 3.6rem; }
 .mk-contact-tags { display: grid; gap: 1.2rem; margin: 0; padding: 0; list-style: none; }
-.mk-contact-tag { position: relative; display: flex; --tint: var(--mk-blush); filter: drop-shadow(0 3px 5px rgba(61, 35, 85, .16)); }
-.mk-contact-tag:nth-child(4n+2) { --tint: var(--mk-mint); }
-.mk-contact-tag:nth-child(4n+3) { --tint: var(--mk-butter); }
-.mk-contact-tag:nth-child(4n+4) { --tint: var(--mk-lilac); }
+.mk-contact-tag { position: relative; display: flex; --tint: #FCE4EC; filter: drop-shadow(0 3px 5px rgba(61, 35, 85, .16)); }
+.mk-contact-tag:nth-child(4n+2) { --tint: #E6F2E6; }
+.mk-contact-tag:nth-child(4n+3) { --tint: #FFF3CC; }
+.mk-contact-tag:nth-child(4n+4) { --tint: #F1E6F6; }
 .mk-contact-tag::before {
   content: "";
   position: absolute;
@@ -551,14 +545,14 @@
 }
 
 /* ---------- Care label and measuring tape ---------- */
-.mk-contact-notes-band { margin-top: 4rem; background: var(--mk-wash); }
+.mk-contact-notes-band { margin-top: 4rem; }
 .mk-contact-notes {
   display: grid;
   gap: 2rem;
   padding-top: 3.2rem;
   padding-bottom: 5.6rem;
 }
-.mk-contact-note { position: relative; min-width: 0; border-radius: 1.2rem; background: #fff; box-shadow: 0 1px 2px rgba(61, 35, 85, .14), 0 12px 28px -14px rgba(61, 35, 85, .32); }
+.mk-contact-note { position: relative; min-width: 0; border-radius: 1.2rem; background: #fff; border: 1.5px solid var(--mk-line); }
 .mk-contact-note__inner { padding: 2.4rem 1.8rem; }
 .mk-contact-note__head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; }
 .mk-contact .mk-contact-note__head .mk-contact-h2 { font-size: 2rem; text-wrap: balance; }
@@ -621,7 +615,7 @@
 }
 
 @media screen and (min-width: 750px) {
-  .mk-contact-desk { padding-top: 4.8rem; background-size: 100% calc(100% - 18rem); }
+  .mk-contact-desk { padding-top: 4.8rem; --band: 18rem; }
   .mk-contact-head { padding-bottom: 4rem; }
   .mk-contact-card { padding: 1.4rem; }
   .mk-contact-card__paper { padding: 3.2rem 3rem 3.6rem; }
@@ -637,7 +631,7 @@
 
   .mk-contact-tags-wrap { padding-top: 5.6rem; }
   .mk-contact-tags { position: relative; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4rem 2.4rem; }
-  .mk-contact-tag { transform-origin: 50% -2.6rem; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+  .mk-contact-tag.mk-swing { transform-origin: 50% -2.6rem; }
   .mk-contact-tag::before {
     background: radial-gradient(circle at 50% 2.6rem, transparent .7rem, #fff .75rem 1.15rem, var(--tint) 1.2rem);
     clip-path: polygon(3.6rem 0, calc(100% - 3.6rem) 0, 100% 3.6rem, 100% 100%, 0 100%, 0 3.6rem);
@@ -671,12 +665,18 @@
 }
 
 @media (hover: hover) {
-  .mk-contact-send:hover { transform: translateY(-2px); }
-  .mk-contact-send:active { transform: translateY(3px); }
+  .mk-contact-send:hover { background: #A01249; }
   .mk-contact-tag__second:hover { background: var(--mk-violet); }
 }
-@media (hover: hover) and (min-width: 750px) {
-  .mk-contact-tag--link:hover { transform: rotate(-2.5deg); }
+@media (max-width: 749px) { .mk-contact .mk-contact-tag.mk-swing { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .mk-contact-tag.mk-swing:focus-within { transform: rotate(2.5deg); }
+  .mk-contact-stamp__paper { transition: transform var(--mk-mid) var(--mk-spring); }
+  .mk-contact-flight path:nth-child(n+2) { transition: transform var(--mk-mid) var(--mk-spring); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .mk-contact-post:hover .mk-contact-stamp__paper { transform: rotate(-4deg); }
+  .mk-contact:has(.mk-contact-send:hover) .mk-contact-flight path:nth-child(n+2) { transform: translate(4px, -3px); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -687,7 +687,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .mk-contact *, .mk-contact *::before, .mk-contact *::after { transition: none !important; }
-  .mk-contact-tag--link:hover { transform: none; }
 }
 @keyframes mk-contact-land { from { transform: translateY(40px) rotate(1deg); } }
 @keyframes mk-contact-stamp { from { opacity: 0; transform: rotate(12deg) scale(1.5); } }
@@ -779,7 +778,7 @@
       "type": "text",
       "id": "badge",
       "label": "Small badge",
-      "default": "WE'RE HERE TO HELP 💕"
+      "default": "We're here to help"
     },
     {
       "type": "text",
@@ -1021,7 +1020,7 @@
           "type": "text",
           "id": "heading",
           "label": "Heading",
-          "default": "📐 Size & Fit Guide"
+          "default": "Size & fit guide"
         },
         {
           "type": "richtext",

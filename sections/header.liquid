@@ -137,12 +137,12 @@
       <header-drawer data-breakpoint="{% if section.settings.menu_type_desktop == 'drawer' %}desktop{% else %}tablet{% endif %}">
         <details id="Details-menu-drawer-container" class="menu-drawer-container">
           <summary
-            class="header__icon header__icon--menu header__icon--summary link focus-inset"
+            class="header__icon header__icon--menu header__icon--summary mk-icon-hit link focus-inset"
             aria-label="{{ 'sections.header.menu' | t }}"
           >
             <span>
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" class="icon icon-hamburger" viewBox="0 0 18 16" width="18" height="16"><path fill="currentColor" d="M1 .5a.5.5 0 1 0 0 1h15.71a.5.5 0 0 0 0-1zM.5 8a.5.5 0 0 1 .5-.5h15.71a.5.5 0 0 1 0 1H1A.5.5 0 0 1 .5 8m0 7a.5.5 0 0 1 .5-.5h15.71a.5.5 0 0 1 0 1H1a.5.5 0 0 1-.5-.5"/></svg>
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" class="icon icon-close" viewBox="0 0 18 17" width="18" height="17"><path fill="currentColor" d="M.865 15.978a.5.5 0 0 0 .707.707l7.433-7.431 7.579 7.282a.501.501 0 0 0 .846-.37.5.5 0 0 0-.153-.351L9.712 8.546l7.417-7.416a.5.5 0 1 0-.707-.708L8.991 7.853 1.413.573a.5.5 0 1 0-.693.72l7.563 7.268z"/></svg>
+              {% render 'mk-icon', name: 'menu', size: 24, class: 'icon icon-hamburger' %}
+              {% render 'mk-icon', name: 'close', size: 24, class: 'icon icon-close' %}
             </span>
           </summary>
           <div id="menu-drawer" class="gradient menu-drawer motion-reduce color-{{ section.settings.menu_color_scheme }}">
@@ -160,7 +160,7 @@
                             >
                               {{ link.title | escape }}
                               <span class="svg-wrapper">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" class="icon icon-caret" viewBox="0 0 10 6" width="10" height="6"><path fill="currentColor" fill-rule="evenodd" d="M9.354.646a.5.5 0 0 0-.708 0L5 4.293 1.354.646a.5.5 0 0 0-.708.708l4 4a.5.5 0 0 0 .708 0l4-4a.5.5 0 0 0 0-.708" clip-rule="evenodd"/></svg>
+                                {% render 'mk-icon', name: 'chevron-right', size: 20 %}
                               </span>
                             </summary>
                             <div
@@ -169,8 +169,9 @@
                               tabindex="-1"
                             >
                               <div class="menu-drawer__inner-submenu">
-                                <button class="menu-drawer__close-button link link--text focus-inset" aria-expanded="true">
-                                  {{ link.title | escape }}
+                                <button type="button" class="menu-drawer__close-button mk-motion link link--text focus-inset" aria-expanded="true">
+                                  {% render 'mk-icon', name: 'arrow-left', size: 20 %}
+                                  <span>{{ link.title | escape }}</span>
                                 </button>
                                 <ul class="menu-drawer__menu list-menu" role="list" tabindex="-1">
                                   {%- for childlink in link.links -%}
@@ -179,6 +180,9 @@
                                         id="HeaderDrawer-{{ link.handle }}-{{ childlink.handle }}"
                                         href="{{ childlink.url }}"
                                         class="menu-drawer__menu-item link link--text list-menu__item focus-inset{% if childlink.current %} menu-drawer__menu-item--active{% endif %}"
+                                        {% if childlink.current %}
+                                          aria-current="page"
+                                        {% endif %}
                                       >
                                         {{ childlink.title | escape }}
                                       </a>
@@ -193,6 +197,9 @@
                             id="HeaderDrawer-{{ link.handle }}"
                             href="{{ link.url }}"
                             class="menu-drawer__menu-item list-menu__item link link--text focus-inset{% if link.current %} menu-drawer__menu-item--active{% endif %}"
+                            {% if link.current %}
+                              aria-current="page"
+                            {% endif %}
                           >
                             {{ link.title | escape }}
                           </a>
@@ -201,6 +208,20 @@
                     {%- endfor -%}
                   </ul>
                 </nav>
+                {%- if shop.customer_accounts_enabled -%}
+                  <a class="mkhead-drawer-account mk-motion" href="{%- if customer -%}{{ routes.account_url }}{%- else -%}{{ routes.account_login_url }}{%- endif -%}" rel="nofollow">
+                    {%- render 'mk-icon', name: 'user', size: 22 -%}
+                    <span>
+                      {%- liquid
+                        if customer
+                          echo 'customer.account_fallback' | t
+                        else
+                          echo 'customer.log_in' | t
+                        endif
+                      -%}
+                    </span>
+                  </a>
+                {%- endif -%}
               </div>
             </div>
           </div>
@@ -233,7 +254,7 @@
             }}
           </div>
         {%- else -%}
-          <img src="{{ 'logo.png' | asset_url }}" alt="Meeeku Kidswear" class="header__heading-logo" width="130" height="130" loading="eager">
+          <img src="{{ 'logo.png' | asset_url }}" alt="Meeeku Kidswear" class="header__heading-logo" width="130" height="125" loading="eager">
         {%- endif -%}
       </a>
       {%- if request.page_type == 'index' -%}
@@ -276,7 +297,7 @@
             }}
           </div>
         {%- else -%}
-          <img src="{{ 'logo.png' | asset_url }}" alt="Meeeku Kidswear" class="header__heading-logo" width="130" height="130" loading="eager">
+          <img src="{{ 'logo.png' | asset_url }}" alt="Meeeku Kidswear" class="header__heading-logo" width="130" height="125" loading="eager">
         {%- endif -%}
       </a>
       {%- if request.page_type == 'index' -%}
@@ -312,7 +333,7 @@
       {%- if shop.customer_accounts_enabled -%}
         <a
           href="{%- if customer -%}{{ routes.account_url }}{%- else -%}{{ routes.account_login_url }}{%- endif -%}"
-          class="header__icon header__icon--account link focus-inset{% if section.settings.menu != blank %} small-hide{% endif %}"
+          class="header__icon header__icon--account mk-icon-hit link focus-inset{% if section.settings.menu != blank %} small-hide{% endif %}"
           rel="nofollow"
         >
           {%- if section.settings.enable_customer_avatar -%}
@@ -320,11 +341,11 @@
               {%- if customer and customer.has_avatar? -%}
                 {{ customer | avatar }}
               {%- else -%}
-                <span class="svg-wrapper">{{ 'icon-account.svg' | inline_asset_content }}</span>
+                <span class="svg-wrapper">{% render 'mk-icon', name: 'user', size: 23 %}</span>
               {%- endif -%}
             </account-icon>
           {%- else -%}
-            <span class="svg-wrapper">{{ 'icon-account.svg' | inline_asset_content }}</span>
+            <span class="svg-wrapper">{% render 'mk-icon', name: 'user', size: 23 %}</span>
           {%- endif -%}
           <span class="visually-hidden">
             {%- liquid
@@ -345,15 +366,12 @@
         {%- endcase -%}
       {%- endfor -%}
 
-      <a href="{{ routes.cart_url }}" class="header__icon header__icon--cart link focus-inset" id="cart-icon-bubble" style="position: relative;">
-        {% if cart == empty %}
-          <span class="svg-wrapper">{{ 'icon-cart-empty.svg' | inline_asset_content }}</span>
-        {% else %}
-          <span class="svg-wrapper">{{ 'icon-cart.svg' | inline_asset_content }}</span>
-        {% endif %}
+      <a href="{{ routes.cart_url }}" class="header__icon header__icon--cart mk-icon-hit link focus-inset" id="cart-icon-bubble">
+        <span class="svg-wrapper">{% render 'mk-icon', name: 'bag', size: 24 %}</span>
         <span class="visually-hidden">{{ 'templates.cart.cart' | t }}</span>
-        <!-- Pink Cart Dot Indicator (No numbers!) -->
-        <span id="MeeekuCartDot" class="meeeku-cart-dot {% if cart != empty %}has-items{% endif %}"></span>
+        <span id="MeeekuCartDot" class="meeeku-cart-dot{% if cart != empty %} has-items{% endif %}">
+          {%- if cart.item_count > 99 -%}99+{%- elsif cart.item_count > 0 -%}{{ cart.item_count }}{%- endif -%}
+        </span>
       </a>
     </div>
   </header>

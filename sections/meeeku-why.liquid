@@ -1,0 +1,68 @@
+{% comment %}
+  Small "why Meeeku" cards with icons, and an optional Instagram link (Theme settings > Social media).
+{% endcomment %}
+{%- assign st = section.settings -%}
+{%- if section.blocks.size > 0 or request.design_mode -%}
+<div class="mk-section mk-why">
+  <div class="page-width">
+    <div class="mk-head">
+      {%- render 'mk-section-head', label: st.label, title: st.title -%}
+      {%- if st.show_instagram and settings.social_instagram_link != blank and st.instagram_label != blank -%}
+        <a class="mk-link mk-draw mk-motion" href="{{ settings.social_instagram_link }}" target="_blank" rel="noopener">{{ st.instagram_label | escape }} {% render 'mk-icon', name: 'arrow-right', size: 18 %}</a>
+      {%- endif -%}
+    </div>
+    <ul class="mk-why__list" role="list">
+      {%- for block in section.blocks -%}
+        <li class="mk-why__item mk-motion" {{ block.shopify_attributes }}>
+          <span class="mk-why__icon" aria-hidden="true"><span class="mk-why__shape mk-round mk-turn"></span>{% render 'mk-icon', name: block.settings.icon, size: 26 %}</span>
+          {%- if block.settings.title != blank -%}<h3 class="mk-why__title">{{ block.settings.title | escape }}</h3>{%- endif -%}
+          {%- if block.settings.text != blank -%}<p class="mk-why__text">{{ block.settings.text | escape }}</p>{%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</div>
+{%- endif -%}
+<style>
+.mk-why__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin: 0; padding: 0; list-style: none; }
+.mk-why__item { padding: 2rem 1.6rem; border: 1.5px dashed var(--mk-blush); border-radius: var(--mk-radius); background: #fff; }
+.mk-why__icon { position: relative; display: grid; place-items: center; width: 5.6rem; height: 5.6rem; color: var(--mk-ink); }
+.mk-why__icon > * { grid-area: 1 / 1; }
+.mk-why__icon .mk-i { position: relative; }
+.mk-why__shape { width: 100%; height: 100%; background: var(--mk-lilac); }
+.mk-why__item:nth-child(4n+2) .mk-why__shape { background: var(--mk-mint); }
+.mk-why__item:nth-child(4n+3) .mk-why__shape { background: var(--mk-butter); }
+.mk-why__item:nth-child(4n+4) .mk-why__shape { background: var(--mk-blush); }
+.mk-why__title { margin: 1.4rem 0 0; font-size: 1.7rem; font-weight: 800; line-height: 1.25; color: var(--mk-ink); }
+.mk-why__text { margin: 0.6rem 0 0; font-size: 1.4rem; line-height: 1.5; color: var(--mk-soft); }
+@media screen and (min-width: 990px) { .mk-why__list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; } .mk-why__item { padding: 2.4rem 2.2rem; } }
+</style>
+{% schema %}
+{
+  "name": "Meeeku Why Cards",
+  "tag": "section",
+  "class": "section",
+  "max_blocks": 8,
+  "settings": [
+    { "type": "text", "id": "label", "label": "Small label above heading", "default": "Why Meeeku" },
+    { "type": "text", "id": "title", "label": "Heading", "default": "Little things we care about" },
+    { "type": "checkbox", "id": "show_instagram", "label": "Show Instagram link", "info": "Uses the Instagram link in Theme settings > Social media.", "default": true },
+    { "type": "text", "id": "instagram_label", "label": "Instagram link text", "default": "Follow us on Instagram" }
+  ],
+  "blocks": [
+    {
+      "type": "card",
+      "name": "Card",
+      "settings": [
+        { "type": "select", "id": "icon", "label": "Icon", "default": "cotton", "options": [
+          { "value": "cotton", "label": "Cotton" }, { "value": "ruler", "label": "Ruler" }, { "value": "needle", "label": "Needle" },
+          { "value": "truck", "label": "Delivery" }, { "value": "gift", "label": "Gift" }, { "value": "heart", "label": "Heart" },
+          { "value": "wash", "label": "Washing" }, { "value": "chat", "label": "Chat" }, { "value": "leaf", "label": "Leaf" }, { "value": "tag", "label": "Tag" } ] },
+        { "type": "text", "id": "title", "label": "Title", "default": "Soft on skin" },
+        { "type": "textarea", "id": "text", "label": "Text" }
+      ]
+    }
+  ],
+  "presets": [ { "name": "Meeeku Why Cards" } ]
+}
+{% endschema %}

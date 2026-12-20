@@ -1,0 +1,19 @@
+{%- comment -%}
+  Section heading: small label, title and short text, left aligned. Empty parts disappear.
+  Accepts: label, title, text {String}; chips {String} texts separated by "|"; class {String} extra class for the row.
+{%- endcomment -%}
+{%- assign chip_list = chips | split: '|' -%}
+{%- if label != blank or title != blank or text != blank or chip_list.size > 0 -%}
+  <div class="mk-head__main" data-mk-rise>
+    {%- if label != blank -%}<p class="mk-label">{{ label | escape }}</p>{%- endif -%}
+    {%- if title != blank -%}<h2 class="mk-title">{{ title | escape }}</h2>{%- endif -%}
+    {%- if text != blank -%}<p class="mk-text">{{ text | escape }}</p>{%- endif -%}
+    {%- if chip_list.size > 0 -%}
+      <ul class="mk-head__chips" role="list">
+        {%- for chip in chip_list -%}
+          {%- if chip != blank -%}<li class="mk-chip">{{ chip | strip | escape }}</li>{%- endif -%}
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  </div>
+{%- endif -%}

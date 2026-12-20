@@ -15,21 +15,21 @@
           "type": "links",
           "settings": {
             "heading": "Shop Collections",
-            "label_1": "Boys Collection 👦 (In Stock)",
+            "label_1": "Boys Collection (In Stock)",
             "url_1": "/collections/all?category=boys",
-            "label_2": "Royal Indian Ethnic 👑 (In Stock)",
+            "label_2": "Royal Indian Ethnic (In Stock)",
             "url_2": "/collections/all?category=ethnic",
-            "label_3": "Nightwear & Sleepsuits 🌙 (In Stock)",
+            "label_3": "Nightwear & Sleepsuits (In Stock)",
             "url_3": "/collections/all?category=nightwear",
-            "label_4": "Cozy Winterwear ❄️ (In Stock)",
+            "label_4": "Cozy Winterwear (In Stock)",
             "url_4": "/collections/all?category=winterwear",
-            "label_5": "Festive Co-ords 🌸 (In Stock)",
+            "label_5": "Festive Co-ords (In Stock)",
             "url_5": "/collections/all?category=coords",
-            "label_6": "Everyday T-Shirts 👕 (In Stock)",
+            "label_6": "Everyday T-Shirts (In Stock)",
             "url_6": "/collections/all?category=tees",
-            "label_7": "2-Pack Pajamas 🧸 (In Stock)",
+            "label_7": "2-Pack Pajamas (In Stock)",
             "url_7": "/collections/all?category=pajamas",
-            "label_8": "Towels & Blankets 🛁 (In Stock)",
+            "label_8": "Towels & Blankets (In Stock)",
             "url_8": "/collections/all?category=towels"
           }
         },
@@ -52,12 +52,12 @@
         "newsletter": {
           "type": "newsletter",
           "settings": {
-            "heading": "Join Meeeku Family 💕",
+            "heading": "Join Meeeku Family",
             "text": "Subscribe for exclusive festive launches and special member offers!",
             "show_discount": true,
             "placeholder": "Enter your email...",
             "button_label": "Join",
-            "success_text": "Thanks for subscribing! 💕"
+            "success_text": "Thanks for subscribing!"
           }
         }
       },

@@ -1,4 +1,4 @@
-{{ 'customer.css' | asset_url | stylesheet_tag }}
+{{ 'mk-pages.css' | asset_url | stylesheet_tag }}
 
 {%- style -%}
   .section-{{ section.id }}-padding {
@@ -14,24 +14,22 @@
   }
 {%- endstyle -%}
 
-<div class="customer account section-{{ section.id }}-padding">
-  <div>
-    <h1 class="customer__title">{{ 'customer.account.title' | t }}</h1>
-    <a href="{{ routes.account_logout_url }}">
-      <span class="svg-wrapper">
-        {{- 'icon-account.svg' | inline_asset_content -}}
-      </span>
+<div class="mk-pg mk-section page-width section-{{ section.id }}-padding">
+  <div class="mk-head mk-acct__head">
+    <h1 class="mk-title">{{ 'customer.account.title' | t }}</h1>
+    <a class="mk-btn mk-btn--ghost" href="{{ routes.account_logout_url }}">
+      {%- render 'mk-icon', name: 'user', size: 20 %}
       {{ 'customer.log_out' | t }}
     </a>
   </div>
 
-  <div>
-    <div>
-      <h2>{{ 'customer.orders.title' | t }}</h2>
+  <div class="mk-acct">
+    <div class="mk-acct__main">
+      <h2 class="mk-title mk-title--sm">{{ 'customer.orders.title' | t }}</h2>
 
       {% paginate customer.orders by 20 %}
         {%- if customer.orders.size > 0 -%}
-          <table role="table" class="order-history">
+          <table role="table" class="mk-tbl mk-tbl--orders">
             <caption class="visually-hidden">
               {{ 'customer.orders.title' | t }}
             </caption>
@@ -87,65 +85,58 @@
             </tbody>
           </table>
         {%- else -%}
-          <p>{{ 'customer.orders.none' | t }}</p>
+          <div class="mk-empty">
+            <span class="mk-auth__disc mk-round" aria-hidden="true">{% render 'mk-icon', name: 'bag', size: 26 %}</span>
+            <p>{{ 'customer.orders.none' | t }}</p>
+            <a class="mk-btn mk-btn--go" href="{{ routes.all_products_collection_url }}">
+              {{- 'general.continue_shopping' | t }}
+              {% render 'mk-icon', name: 'arrow-right', size: 20 -%}
+            </a>
+          </div>
         {%- endif -%}
 
-        {%- if paginate.pages > 1 -%}
-          {%- if paginate.parts.size > 0 -%}
-            <nav class="pagination" role="navigation" aria-label="{{ 'general.pagination.label' | t }}">
-              <ul role="list">
-                {%- if paginate.previous -%}
-                  <li>
-                    <a href="{{ paginate.previous.url }}" aria-label="{{ 'general.pagination.previous' | t }}">
-                      <span class="svg-wrapper">
-                        {{- 'icon-caret.svg' | inline_asset_content -}}
-                      </span>
-                    </a>
-                  </li>
-                {%- endif -%}
-
-                {%- for part in paginate.parts -%}
-                  <li>
-                    {%- if part.is_link -%}
-                      <a href="{{ part.url }}" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">
-                        {{- part.title -}}
-                      </a>
-                    {%- else -%}
-                      {%- if part.title == paginate.current_page -%}
-                        <span aria-current="page" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">
-                          {{- part.title -}}
-                        </span>
-                      {%- else -%}
-                        <span>{{ part.title }}</span>
-                      {%- endif -%}
-                    {%- endif -%}
-                  </li>
-                {%- endfor -%}
-
-                {%- if paginate.next -%}
-                  <li>
-                    <a href="{{ paginate.next.url }}" aria-label="{{ 'general.pagination.next' | t }}">
-                      <span class="svg-wrapper">
-                        {{- 'icon-caret.svg' | inline_asset_content -}}
-                      </span>
-                    </a>
-                  </li>
-                {%- endif -%}
-              </ul>
-            </nav>
-          {%- endif -%}
+        {%- if paginate.pages > 1 and paginate.parts.size > 0 -%}
+          <nav class="mk-pager" role="navigation" aria-label="{{ 'general.pagination.label' | t }}">
+            <ul role="list">
+              {%- if paginate.previous -%}
+                <li>
+                  <a class="mk-icon-hit" href="{{ paginate.previous.url }}" aria-label="{{ 'general.pagination.previous' | t }}">
+                    {%- render 'mk-icon', name: 'chevron-left', size: 20 -%}
+                  </a>
+                </li>
+              {%- endif -%}
+              {%- for part in paginate.parts -%}
+                <li>
+                  {%- if part.is_link -%}
+                    <a href="{{ part.url }}" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">{{ part.title }}</a>
+                  {%- elsif part.title == paginate.current_page -%}
+                    <span aria-current="page" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">{{ part.title }}</span>
+                  {%- else -%}
+                    <span>{{ part.title }}</span>
+                  {%- endif -%}
+                </li>
+              {%- endfor -%}
+              {%- if paginate.next -%}
+                <li>
+                  <a class="mk-icon-hit" href="{{ paginate.next.url }}" aria-label="{{ 'general.pagination.next' | t }}">
+                    {%- render 'mk-icon', name: 'chevron-right', size: 20 -%}
+                  </a>
+                </li>
+              {%- endif -%}
+            </ul>
+          </nav>
         {%- endif -%}
       {% endpaginate %}
     </div>
 
-    <div>
-      <h2>{{ 'customer.account.details' | t }}</h2>
-
-      {{ customer.default_address | format_address }}
-
-      <a href="{{ routes.account_addresses_url }}">
-        {{ 'customer.account.view_addresses' | t }} ({{ customer.addresses_count }})
-      </a>
+    <div class="mk-acct__side">
+      <div class="mk-card mk-acct__card">
+        <h2 class="mk-title mk-title--sm">{{ 'customer.account.details' | t }}</h2>
+        {{ customer.default_address | format_address }}
+        <a class="mk-link" href="{{ routes.account_addresses_url }}">
+          {{- 'customer.account.view_addresses' | t }} ({{ customer.addresses_count }})
+        </a>
+      </div>
     </div>
   </div>
 </div>

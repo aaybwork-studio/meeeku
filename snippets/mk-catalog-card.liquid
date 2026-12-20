@@ -1,6 +1,7 @@
 {% comment %}
-  Product card for the catalog grid (sections/main-collection-product-grid.liquid).
-  Styles: assets/mk-catalog.css. Behaviour: assets/mk-catalog.js.
+  The one Meeeku product card: catalog, home page, related products and search.
+  Put it inside a root with class "mk-shop" that also renders snippets/mk-shelf-tools.liquid.
+  Styles: assets/mk-shelf.css. Behaviour: assets/mk-shelf.js.
   Title, price, photos, sizes and stock always come from Shopify.
 
   Accepts:
@@ -11,11 +12,21 @@
   - first: {Boolean} First card on the page.
   - quick_view_label, add_label, sold_out_label, from_label, sale_text, close_label: {String}
   - show_promo: {Boolean} Show the discount code reminder.
+  - custom_badge: {String} Badge text that replaces the automatic badge.
+  - attributes: {String} Extra attributes for the list item (block.shopify_attributes).
+  - sizes: {String} Image sizes attribute, when the card is not shown in the catalog grid.
 {% endcomment %}
 
 {%- liquid
   assign first_img = product.featured_media.preview_image | default: product.featured_image
   assign second_img = product.images[1] | default: first_img
+
+  assign add_text = add_label | strip_html | strip
+  assign add_first = add_text | slice: 0
+  if add_first == '+'
+    assign add_text = add_text | remove_first: '+' | strip
+  endif
+  assign img_sizes = sizes | default: '(min-width: 1200px) 290px, (min-width: 990px) 24vw, (min-width: 750px) 31vw, 46vw'
 
   assign size_index = 0
   for option_name in product.options
@@ -31,7 +42,6 @@
     assign default_only = true
   endif
 
-  assign sizes = ''
   assign open_sizes = '|'
   assign seen = '|'
   assign on_sale = false
@@ -72,6 +82,7 @@
   data-sale="{% if on_sale %}1{% else %}0{% endif %}"
   data-options="{{ product.options.size }}"
   data-variants="{{ variant_json | strip | escape }}"
+  {{ attributes }}
 >
   <div class="mk-cat-card{% unless product.available %} is-sold-out{% endunless %}">
     <div class="mk-cat-card__media">
@@ -80,7 +91,7 @@
           <img
             src="{{ first_img | image_url: width: 600 }}"
             srcset="{{ first_img | image_url: width: 240 }} 240w, {{ first_img | image_url: width: 360 }} 360w, {{ first_img | image_url: width: 480 }} 480w, {{ first_img | image_url: width: 600 }} 600w, {{ first_img | image_url: width: 900 }} 900w"
-            sizes="(min-width: 1200px) 290px, (min-width: 990px) 24vw, (min-width: 750px) 31vw, 46vw"
+            sizes="{{ img_sizes }}"
             alt=""
             width="600"
             height="750"
@@ -92,6 +103,8 @@
         {%- if second_img and second_img != first_img -%}
           <img
             src="{{ second_img | image_url: width: 600 }}"
+            srcset="{{ second_img | image_url: width: 360 }} 360w, {{ second_img | image_url: width: 600 }} 600w"
+            sizes="{{ img_sizes }}"
             alt=""
             width="600"
             height="750"
@@ -112,10 +125,10 @@
 
     <div class="mk-cat-card__body">
       <div class="mk-cat-card__badge">
-        {%- render 'meeeku-product-categories', product: product, mode: 'badge' -%}
+        {%- render 'meeeku-product-categories', product: product, mode: 'badge', custom_badge: custom_badge -%}
       </div>
       <h3 class="mk-cat-card__title">
-        <a href="{{ product.url }}">{{ product.title | escape }}</a>
+        <a href="{{ product.url }}"><span class="mk-draw">{{ product.title | escape }}</span></a>
       </h3>
       <p class="mk-cat-price" data-mk-card-price>
         {%- if product.price_varies and from_label != blank %}<span class="mk-cat-price__from">{{ from_label | escape }}</span>{% endif %}
@@ -157,15 +170,18 @@
 
       <div class="mk-cat-card__actions">
         {%- if quick_view_label != blank -%}
-          <button type="button" class="mk-cat-btn mk-cat-btn--ghost mk-cat-card__view" data-mk-view aria-haspopup="dialog" aria-label="{{ quick_view_label | escape }}: {{ product.title | escape }}">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <button type="button" class="mk-cat-btn mk-cat-btn--ghost mk-cat-card__view mk-motion" data-mk-view aria-haspopup="dialog" aria-label="{{ quick_view_label | escape }}: {{ product.title | escape }}">
+            {%- render 'mk-icon', name: 'eye', size: 20 -%}
             <span class="mk-cat-card__view-text">{{ quick_view_label | escape }}</span>
           </button>
         {%- endif -%}
         {%- if product.available -%}
-          <button type="button" class="mk-cat-btn mk-cat-btn--solid mk-cat-card__add" data-mk-add{% if product.variants.size > 1 %} aria-haspopup="true"{% endif %} aria-label="{{ add_label | strip_html | escape }}: {{ product.title | escape }}">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <span data-mk-add-text>{{ add_label | escape }}</span>
+          <button type="button" class="mk-cat-btn mk-cat-btn--solid mk-cat-card__add" data-mk-add{% if product.variants.size > 1 %} aria-haspopup="true"{% endif %} aria-label="{{ add_text | escape }}: {{ product.title | escape }}">
+            <span class="mk-cat-swap">
+              <span class="mk-cat-swap__from">{%- render 'mk-icon', name: 'plus', size: 18 -%}</span>
+              <span class="mk-cat-tick">{%- render 'mk-icon', name: 'check', size: 18 -%}</span>
+            </span>
+            <span data-mk-add-text>{{ add_text | escape }}</span>
           </button>
         {%- elsif sold_out_label != blank -%}
           <button type="button" class="mk-cat-btn mk-cat-card__add" disabled>{{ sold_out_label | escape }}</button>

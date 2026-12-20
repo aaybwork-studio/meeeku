@@ -103,51 +103,47 @@
     {%- endunless -%}
 
     {{ 'template-giftcard.css' | asset_url | stylesheet_tag }}
+    {{ 'mk-theme.css' | asset_url | stylesheet_tag }}
+    {{ 'mk-pages.css' | asset_url | stylesheet_tag }}
   </head>
 
-  <body class="gradient gift-card">
-    <header>
-      <div class="gift-card__price">
-        <h1>
-          {% if settings.currency_code_enabled %}
-            {{ gift_card.balance | money_with_currency }}
-          {% else %}
-            {{ gift_card.balance | money }}
-          {% endif %}
-        </h1>
-        {%- if gift_card.enabled == false or gift_card.expired -%}
-          <p class="badge badge--expired">{{ 'gift_cards.issued.expired' | t }}</p>
-        {%- endif -%}
-      </div>
-      {% if gift_card.expires_on %}
-        {%- assign gift_card_expiration_date = gift_card.expires_on | date: '%B %e, %Y' -%}
-        <p class="gift-card__text">
-          {{ 'gift_cards.issued.expiration_date' | t: expires_on: gift_card_expiration_date }}
-        </p>
-      {% endif %}
-    </header>
-
-    <main>
-      <div class="gift-card__image-wrapper">
+  <body class="gradient gift-card mk-gift">
+    <main class="mk-gift__tag">
+      <span class="mk-gift__hole" aria-hidden="true"></span>
+      <div class="mk-gift__logo">
         {%- if settings.logo != blank -%}
           {%- assign logo_alt = settings.logo.alt | default: shop.name | escape -%}
-          {{ settings.logo | image_url: width: 570 | image_tag: class: 'gift-card__image', alt: logo_alt }}
-        {%- else %}
+          {{ settings.logo | image_url: width: 570 | image_tag: alt: logo_alt }}
+        {%- else -%}
           <img
-            class="gift-card__image"
             src="{{ 'gift-card/card.svg' | shopify_asset_url }}"
             alt=""
             height="{{ 570 | divided_by: 1.5 }}"
             width="570"
             loading="eager"
           >
-        {%- endif %}
+        {%- endif -%}
       </div>
+      <h1>
+        {% if settings.currency_code_enabled %}
+          {{ gift_card.balance | money_with_currency }}
+        {% else %}
+          {{ gift_card.balance | money }}
+        {% endif %}
+      </h1>
       <h2>{{ shop.name }}</h2>
-      <div class="gift-card__text-wrapper">
-        <p class="gift-card__text">{{ 'gift_cards.issued.how_to_use_gift_card' | t }}</p>
-      </div>
+      {%- if gift_card.enabled == false or gift_card.expired -%}
+        <p class="mk-note mk-note--error mk-gift__expired">{{ 'gift_cards.issued.expired' | t }}</p>
+      {%- endif -%}
+      {%- if gift_card.expires_on -%}
+        {%- assign gift_card_expiration_date = gift_card.expires_on | date: '%B %e, %Y' -%}
+        <p class="mk-gift__soft">
+          {{ 'gift_cards.issued.expiration_date' | t: expires_on: gift_card_expiration_date }}
+        </p>
+      {%- endif -%}
+
       <p id="gift-card-code" class="gift-card__number">{{ gift_card.code | format_code }}</p>
+      <p class="mk-gift__soft mk-gift__how">{{ 'gift_cards.issued.how_to_use_gift_card' | t }}</p>
       <div class="gift-card__qr-code" data-identifier="{{ gift_card.qr_identifier }}"></div>
       {%- if gift_card.pass_url -%}
         <a href="{{ gift_card.pass_url }}" class="gift_card__apple-wallet no-print">
@@ -161,22 +157,23 @@
         </a>
       {%- endif -%}
       <div class="gift-card__buttons no-print">
-        <span class="gift-card__copy-success form__message" role="status"></span>
+        <span class="gift-card__copy-success" role="status"></span>
         <template>
-          <span class="svg-wrapper">
-            {{- 'icon-success.svg' | inline_asset_content -}}
-          </span>
+          {% render 'mk-icon', name: 'check', size: 20 %}
           {{ 'gift_cards.issued.copy_code_success' | t }}
         </template>
-        <button class="button gift-card__copy-button">{{ 'gift_cards.issued.copy_code' | t }}</button>
+        <button class="mk-btn mk-btn--go gift-card__copy-button">
+          {% render 'mk-icon', name: 'copy', size: 20 %}
+          {{ 'gift_cards.issued.copy_code' | t }}
+        </button>
         <a
           href="{{ shop.url }}"
-          class="button button--secondary"
+          class="mk-btn mk-btn--ghost"
           target="_blank"
           rel="noopener"
           aria-describedby="a11y-new-window-message"
         >
-          {{ 'gift_cards.issued.shop_link' | t }}
+          {{- 'gift_cards.issued.shop_link' | t -}}
         </a>
       </div>
     </main>

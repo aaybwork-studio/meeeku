@@ -3,13 +3,18 @@
     "main": {
       "type": "main-404",
       "settings": {
-        "badge": "🌸 Page Not Found",
+        "badge": "Page not found",
         "heading": "Oops! We couldn't find that page",
         "text": "The page you're looking for might have been moved, renamed, or is currently being updated.",
-        "button_1_label": "Explore Catalog ✨",
+        "button_1_label": "Explore catalog",
         "button_1_link": "shopify://collections/all",
-        "button_2_label": "Back to Home 🏠",
-        "button_2_link": "/"
+        "button_2_label": "Back to home",
+        "button_2_link": "/",
+        "show_search": true,
+        "search_label": "Search the shop",
+        "search_placeholder": "Try lehenga or nightsuit",
+        "categories_heading": "Or pick a category",
+        "category_count": 8
       }
     }
   },

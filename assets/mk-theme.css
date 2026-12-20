@@ -1,0 +1,122 @@
+/* Meeeku shared style. Loaded on every page after base.css.
+   Quiet by default: white pages, soft blush touches, colour only on small details. */
+
+:root {
+  --mk-ink: #3D2355;
+  --mk-violet: #6B3FA0;
+  --mk-pink: #FF6097;
+  --mk-deep: #C2185B;
+  --mk-blush: #F8BBD0;
+  --mk-line: #F3DCE6;
+  --mk-wash: #FFF7FA;
+  --mk-cream: #FFFDF7;
+  --mk-butter: #FFE082;
+  --mk-mint: #C8E6C9;
+  --mk-lilac: #E1BEE7;
+  --mk-soft: #6A5580;
+  --mk-radius: 2rem;
+  --mk-radius-sm: 1.2rem;
+  --mk-gap-section: clamp(4.8rem, 3rem + 4vw, 8.8rem);
+  --mk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mk-scallop: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M92.6 50.0A7.6 7.6 0 0 1 90.0 64.6A7.6 7.6 0 0 1 82.6 77.4A7.6 7.6 0 0 1 71.3 86.9A7.6 7.6 0 0 1 57.4 92.0A7.6 7.6 0 0 1 42.6 92.0A7.6 7.6 0 0 1 28.7 86.9A7.6 7.6 0 0 1 17.4 77.4A7.6 7.6 0 0 1 10.0 64.6A7.6 7.6 0 0 1 7.4 50.0A7.6 7.6 0 0 1 10.0 35.4A7.6 7.6 0 0 1 17.4 22.6A7.6 7.6 0 0 1 28.7 13.1A7.6 7.6 0 0 1 42.6 8.0A7.6 7.6 0 0 1 57.4 8.0A7.6 7.6 0 0 1 71.3 13.1A7.6 7.6 0 0 1 82.6 22.6A7.6 7.6 0 0 1 90.0 35.4A7.6 7.6 0 0 1 92.6 50.0Z'/%3E%3C/svg%3E");
+}
+
+/* Section spacing and heading: left aligned, optional small label and link */
+.mk-section { padding-block: calc(var(--mk-gap-section) / 2); color: var(--mk-ink); letter-spacing: 0; }
+.mk-section--wash { background: var(--mk-wash); }
+.mk-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.2rem 3rem; margin-bottom: clamp(2rem, 1.4rem + 1.4vw, 3.2rem); }
+.mk-head__main { max-width: 64rem; }
+.mk-label { display: block; margin: 0 0 0.6rem; font-size: 1.4rem; font-weight: 700; line-height: 1.3; color: var(--mk-deep); }
+.mk-title { margin: 0 !important; font-size: clamp(2.6rem, 2rem + 1.6vw, 3.8rem) !important; font-weight: 800 !important; line-height: 1.1 !important; letter-spacing: -0.02em; color: var(--mk-ink) !important; text-wrap: balance; }
+.mk-title--sm { font-size: clamp(2rem, 1.8rem + 0.6vw, 2.4rem) !important; }
+.mk-text { margin: 0.8rem 0 0; font-size: 1.6rem; line-height: 1.55; color: var(--mk-soft); text-wrap: pretty; }
+
+/* Buttons. Deep pink = go somewhere. Violet = bag and checkout. Ghost = everything else. */
+.mk-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.8rem;
+  min-height: 48px; padding: 1rem 2.6rem; border: 2px solid transparent; border-radius: 2.6rem;
+  font: inherit; font-size: 1.6rem; font-weight: 700; line-height: 1.15; letter-spacing: 0;
+  text-align: center; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.mk-btn--go { background: var(--mk-deep); border-color: var(--mk-deep); color: #fff; }
+.mk-btn--bag { background: var(--mk-violet); border-color: var(--mk-violet); color: #fff; }
+.mk-btn--ghost { background: #fff; border-color: var(--mk-blush); color: var(--mk-ink); }
+.mk-btn--block { width: 100%; }
+.mk-btn:active { transform: scale(0.98); }
+.mk-btn:disabled, .mk-btn[aria-disabled="true"] { background: #F1ECF4; border-color: #F1ECF4; color: #6A5C76; cursor: not-allowed; transform: none; }
+@media (hover: hover) {
+  .mk-btn--go:hover:not(:disabled) { background: #A01249; border-color: #A01249; color: #fff; }
+  .mk-btn--bag:hover:not(:disabled) { background: #573187; border-color: #573187; color: #fff; }
+  .mk-btn--ghost:hover:not(:disabled) { border-color: var(--mk-violet); color: var(--mk-violet); }
+}
+.mk-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 1.5rem; font-weight: 700; color: var(--mk-deep); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.4rem; }
+
+/* Surfaces and small pieces */
+.mk-card { background: #fff; border: 1.5px solid var(--mk-line); border-radius: var(--mk-radius); }
+.mk-chip { display: inline-flex; align-items: center; min-height: 2.8rem; padding: 0.4rem 1.1rem; border-radius: 1.4rem; background: var(--mk-wash); color: var(--mk-ink); font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
+.mk-round { -webkit-mask: var(--mk-scallop) center / 108% no-repeat; mask: var(--mk-scallop) center / 108% no-repeat; }
+.mk-scallop-top, .mk-scallop-bottom { position: relative; }
+.mk-scallop-top::before, .mk-scallop-bottom::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 12px; pointer-events: none;
+  background: radial-gradient(circle at 12px 0, #fff 11.5px, transparent 12px) 0 0 / 24px 12px repeat-x;
+}
+.mk-scallop-top::before { top: 0; }
+.mk-scallop-bottom::after { bottom: 0; transform: scaleY(-1); }
+
+/* Form fields */
+.mk-field { display: grid; gap: 0.6rem; }
+.mk-field > label, .mk-field__label { font-size: 1.5rem; font-weight: 700; color: var(--mk-ink); }
+.mk-input {
+  width: 100%; min-height: 48px; padding: 1.1rem 1.5rem; border: 1.5px solid #9A86AE; border-radius: var(--mk-radius-sm);
+  background: #fff; color: var(--mk-ink); font: inherit; font-size: 1.6rem; letter-spacing: 0;
+}
+.mk-input::placeholder { color: #75658A; opacity: 1; }
+.mk-input:focus { border-color: var(--mk-violet); outline: 3px solid rgba(107, 63, 160, 0.25); outline-offset: 0; }
+.mk-input[aria-invalid="true"] { border-color: #B3261E; }
+.mk-note { padding: 1.2rem 1.5rem; border-radius: var(--mk-radius-sm); font-size: 1.5rem; line-height: 1.5; background: var(--mk-wash); color: var(--mk-ink); }
+.mk-note--ok { background: #EAF5EA; color: #1B5E20; }
+.mk-note--error { background: #FDECEC; color: #9C1C1C; }
+
+.mk-section :is(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible { outline: 3px solid var(--mk-violet); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-section *, .mk-btn { animation: none !important; transition: none !important; }
+}
+
+/* ---------- Motion ----------
+   Small, quick and useful. Transform and opacity only. Hover effects only where a mouse exists.
+   Add the class; the parts inside (icons, photos, underline) respond by themselves. */
+:root { --mk-fast: 180ms; --mk-mid: 320ms; --mk-slow: 600ms; --mk-spring: cubic-bezier(0.34, 1.4, 0.64, 1); }
+.mk-i { flex-shrink: 0; overflow: visible; }
+.mk-i .mk-i__move { transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mk-btn, .mk-link, .mk-lift, .mk-icon-hit { transition: background-color var(--mk-fast) ease, border-color var(--mk-fast) ease, color var(--mk-fast) ease, transform var(--mk-fast) var(--mk-ease); }
+  .mk-i__move { transition: transform var(--mk-mid) var(--mk-spring); }
+  .mk-zoom img { transition: transform var(--mk-slow) var(--mk-ease); }
+  .mk-swing { transform-origin: 50% 0; transition: transform var(--mk-mid) var(--mk-spring); }
+  .mk-turn { transition: transform var(--mk-slow) var(--mk-ease); }
+  .mk-icon-hit:active { transform: scale(0.92); }
+  /* Bag count or badge: add .mk-bump for one beat when a value changes */
+  .mk-bump { animation: mk-bump 360ms var(--mk-spring); }
+  @keyframes mk-bump { 40% { transform: scale(1.25); } }
+
+  @media (hover: hover) and (pointer: fine) {
+    .mk-motion:hover .mk-i--arrow-right .mk-i__move, .mk-btn:hover .mk-i--arrow-right .mk-i__move, .mk-link:hover .mk-i--arrow-right .mk-i__move { transform: translateX(3px); }
+    .mk-motion:hover .mk-i--arrow-left .mk-i__move, .mk-btn:hover .mk-i--arrow-left .mk-i__move, .mk-link:hover .mk-i--arrow-left .mk-i__move { transform: translateX(-3px); }
+    :is(.mk-motion, .mk-btn, .mk-icon-hit):hover :is(.mk-i--bag, .mk-i--lock, .mk-i--trash, .mk-i--gift, .mk-i--pin, .mk-i--mail) .mk-i__move { transform: translateY(-1.5px); }
+    :is(.mk-motion, .mk-btn, .mk-icon-hit):hover .mk-i--truck .mk-i__move { transform: translateX(2px); }
+    :is(.mk-motion, .mk-btn, .mk-icon-hit):hover .mk-i--tag .mk-i__move { transform: rotate(-10deg); }
+    :is(.mk-motion, .mk-btn, .mk-icon-hit):hover .mk-i--copy .mk-i__move { transform: translate(-1.5px, -1.5px); }
+    :is(.mk-motion, .mk-btn, .mk-icon-hit):hover :is(.mk-i--eye, .mk-i--heart, .mk-i--zoom) .mk-i__move { transform: scale(1.14); }
+    .mk-zoom:hover img { transform: scale(1.035); }
+    .mk-motion:hover .mk-swing, .mk-swing:hover { transform: rotate(2.5deg); }
+    .mk-motion:hover .mk-turn { transform: rotate(15deg); }
+  }
+}
+
+/* Text link underline that draws in from the left */
+.mk-draw { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat; padding-bottom: 3px; }
+.mk-draw[aria-current="page"], .mk-draw.is-current { background-size: 100% 2px; }
+@media (hover: hover) { .mk-draw:hover { background-size: 100% 2px; } }
+@media (prefers-reduced-motion: no-preference) { .mk-draw { transition: background-size var(--mk-mid) var(--mk-ease), color var(--mk-fast) ease; } }

@@ -49,30 +49,16 @@
   assign empty_link = settings.empty_cart_button_link | default: routes.all_products_collection_url
 -%}
 
-<div class="page-width section-{{ section.id }}-padding meeeku-cart-page-container">
+<div class="page-width section-{{ section.id }}-padding mkbag-page">
 
-  <!-- Smart Meeeku Cart Container -->
-  <div id="MeeekuLocalCartWrapper" class="meeeku-cart-wrapper" style="display: none;">
-    
-    <!-- Cart Page Header -->
-    <div class="meeeku-cart-header">
-      <div style="display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap;">
-        <h1 class="meeeku-cart-title">
-          🛍️ Your Meeeku Shopping Bag
-        </h1>
-        <span id="MeeekuCartCountBadge" class="meeeku-cart-count-badge"></span>
-      </div>
-      <a href="{{ routes.all_products_collection_url }}" class="meeeku-cart-continue-link">
-        ← Continue Shopping
+  <!-- Bag with items. Painted by the shared cart script in snippets/cart-drawer.liquid. Styles: assets/mk-shell.css -->
+  <div id="MeeekuLocalCartWrapper" style="display: none;">
+
+    <div class="mkbag-page__head">
+      <h1 class="mk-title">Your Meeeku shopping bag <span id="MeeekuCartCountBadge" class="mkbag-page__count"></span></h1>
+      <a href="{{ routes.all_products_collection_url }}" class="mk-link">
+        {%- render 'mk-icon', name: 'arrow-left', size: 18 -%}&nbsp;Continue shopping
       </a>
-    </div>
-
-    <!-- Free Delivery Progress Bar (threshold and wording come from Theme settings > Cart & delivery) -->
-    <div id="MeeekuPageShippingProgress" style="display: none; background: #FFF5F8; border: 1.5px solid #F8BBD0; border-radius: 16px; padding: 1.4rem 1.8rem; margin-bottom: 2rem;">
-      <div id="MeeekuPageShippingMsg" style="font-size: 1.4rem; font-weight: 700; color: #3D2355; margin-bottom: 0.8rem; text-align: center; line-height: 1.4;"></div>
-      <div style="width: 100%; height: 12px; background: #FFE0EC; border-radius: 10px; overflow: hidden; position: relative;">
-        <div id="MeeekuPageShippingFill" style="display: block; width: 0%; height: 100%; background: linear-gradient(90deg, #FF6097, #6B3FA0); border-radius: 10px; transition: width 0.4s ease, background 0.4s ease;"></div>
-      </div>
     </div>
 
     {%- capture page_promo_cards -%}
@@ -88,7 +74,7 @@
         {%- assign card_desc = settings[k_desc] | strip -%}
         {%- if settings[k_enabled] and card_code != blank -%}
           <div class="meeeku-cart-discount-card" id="MeeekuPageCard-{{ card_code | upcase | escape }}" data-promo-code="{{ card_code | escape }}">
-            {%- if card_badge != blank -%}<div class="meeeku-cart-discount-badge" style="background: #FFE082; color: #E65100;">{{ card_badge | escape }}</div>{%- endif -%}
+            {%- if card_badge != blank -%}<div class="meeeku-cart-discount-badge">{{ card_badge | escape }}</div>{%- endif -%}
             <div class="meeeku-cart-discount-info">
               <div class="meeeku-cart-discount-code">{{ card_code | escape }}</div>
               {%- if card_desc != blank -%}<div class="meeeku-cart-discount-text">{{ card_desc | escape }}</div>{%- endif -%}
@@ -101,528 +87,102 @@
     {%- assign has_promo_cards = false -%}
     {%- if page_promo_cards contains 'meeeku-cart-discount-card' -%}{%- assign has_promo_cards = true -%}{%- endif -%}
 
-    <!-- Discount codes (cards come from Theme settings > Promotions) -->
-    <div id="MeeekuPageDiscountsBox" class="meeeku-cart-discounts-box">
-      {%- if has_promo_cards -%}
-        <div class="meeeku-cart-discounts-header">
-          <div style="display: flex; align-items: center; gap: 0.6rem;">
-            <span style="font-size: 1.6rem;">🏷️</span>
-            <span class="meeeku-cart-discounts-title">Available Discounts & Offers</span>
+
+    <div class="mkbag-page__grid">
+      <div class="mkbag-page__main">
+
+        <!-- Free delivery progress (threshold and wording come from Theme settings > Cart & delivery) -->
+        <div id="MeeekuPageShippingProgress" class="mkbag-ship" style="display: none;">
+          <div id="MeeekuPageShippingMsg" class="mkbag-ship__msg"></div>
+          <div class="mkbag-ship__track"><div id="MeeekuPageShippingFill" class="mkbag-ship__fill"></div></div>
+        </div>
+
+        <div id="MeeekuLocalCartList" class="mkbag-rows"></div>
+
+        <!-- Discount codes (tickets come from Theme settings > Promotions) -->
+        <div id="MeeekuPageDiscountsBox" class="mkbag-offers">
+          {%- if has_promo_cards -%}
+            <div class="mkbag-offers__head">
+              <h2 class="mkbag-offers__title">Available discounts and offers</h2>
+              <span class="mkbag-offers__sub">Tap to apply at checkout</span>
+            </div>
+            <div class="mkbag-offers__list" id="MeeekuPageDiscountsGrid">
+              {{ page_promo_cards }}
+            </div>
+          {%- endif -%}
+
+          <div class="mkbag-code">
+            <input type="text" class="mk-input" id="MeeekuPageCustomCodeInput" aria-label="Promo code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter promo code" onkeydown="if(event.key==='Enter'){event.preventDefault();meeekuApplyCustomCodeInput('MeeekuPageCustomCodeInput');}">
+            <button type="button" class="mk-btn mk-btn--ghost" onclick="meeekuApplyCustomCodeInput('MeeekuPageCustomCodeInput')">Apply code</button>
           </div>
-          <span class="meeeku-cart-discounts-sub">Tap to apply at checkout</span>
-        </div>
 
-        <div class="meeeku-page-discounts-grid" id="MeeekuPageDiscountsGrid">
-          {{ page_promo_cards }}
+          <div id="MeeekuPageDiscountAppliedAlert" class="meeeku-discount-applied-alert" style="display: none;">
+            <span id="MeeekuPageDiscountAppliedMsg"></span>
+            <button type="button" class="meeeku-discount-remove-btn" onclick="meeekuRemoveCartDiscount(event)">Remove</button>
+          </div>
         </div>
-      {%- endif -%}
-
-      <!-- Custom Shopify Discount Code Input -->
-      <div class="meeeku-custom-discount-row" style="display: flex; gap: 0.8rem; margin-top: {% if has_promo_cards %}1rem{% else %}0{% endif %};">
-        <input type="text" id="MeeekuPageCustomCodeInput" placeholder="{% if hint_code != blank %}Enter promo code (e.g. {{ hint_code | escape }})...{% else %}Enter promo code...{% endif %}" style="flex: 1; border: 1.5px solid #F8BBD0; border-radius: 12px; padding: 0.8rem 1.2rem; font-size: 1.35rem; color: #3D2355; background: #FFF; outline: none; font-family: inherit;" onkeydown="if(event.key==='Enter'){event.preventDefault();meeekuApplyCustomCodeInput('MeeekuPageCustomCodeInput');}">
-        <button type="button" onclick="meeekuApplyCustomCodeInput('MeeekuPageCustomCodeInput')" style="background: #6B3FA0; color: #FFF; border: none; border-radius: 12px; padding: 0.8rem 1.6rem; font-size: 1.3rem; font-weight: 700; cursor: pointer; white-space: nowrap;">Apply Code</button>
       </div>
 
-      <div id="MeeekuPageDiscountAppliedAlert" class="meeeku-discount-applied-alert" style="display: none;">
-        <span id="MeeekuPageDiscountAppliedMsg"></span>
-        <button type="button" class="meeeku-discount-remove-btn" onclick="meeekuRemoveCartDiscount(event)">Remove</button>
-      </div>
-    </div>
+      <div class="mkbag-page__side">
+        <div class="mkbag-lines">
+          <div class="mkbag-line"><span>Bag subtotal</span><span id="MeeekuPageSubtotal"></span></div>
+          <div id="MeeekuPageDiscountRow" class="mkbag-line" style="display: none;"><span id="MeeekuPageDiscountRowLabel"></span><span id="MeeekuPageDiscountRowVal" class="is-good"></span></div>
+          <div id="MeeekuPageGiftRow" class="mkbag-line" style="display: none;"><span>{{ settings.gift_label | escape }}</span><span class="is-good">Free</span></div>
+          <div class="mkbag-line"><span>Delivery charge</span><span id="MeeekuPageDeliveryFee"></span></div>
+        </div>
 
-    <!-- Product Rows Container -->
-    <div id="MeeekuLocalCartList" class="meeeku-cart-items-list"></div>
-
-    <!-- Order Summary & Checkout Section -->
-    <div class="meeeku-cart-summary-wrapper">
-      <div class="meeeku-cart-summary-grid">
-        
-        <!-- Left Column: Delivery note (Theme settings > Cart & delivery) -->
+        <!-- Delivery note (Theme settings > Cart & delivery) -->
         {%- if settings.delivery_note_title != blank or settings.delivery_note_text != blank -%}
-          <div class="meeeku-cart-shipping-box" id="MeeekuPageTrustShippingBox">
-            <div style="font-size: 2.4rem; flex-shrink: 0;">🚚</div>
+          <div class="mkbag-page__note" id="MeeekuPageTrustShippingBox">
+            {%- render 'mk-icon', name: 'truck', size: 24 -%}
             <div>
-              {%- if settings.delivery_note_title != blank -%}
-                <div id="MeeekuPageTrustTitle" style="color: #2E7D32; font-size: 1.35rem; font-weight: 800;">{{ settings.delivery_note_title | escape }}</div>
-              {%- endif -%}
-              {%- if settings.delivery_note_text != blank -%}
-                <div id="MeeekuPageTrustSubtitle" style="color: #555; font-size: 1.2rem; margin-top: 0.2rem;">{{ settings.delivery_note_text | escape }}</div>
-              {%- endif -%}
+              {%- if settings.delivery_note_title != blank -%}<b id="MeeekuPageTrustTitle">{{ settings.delivery_note_title | escape }}</b>{%- endif -%}
+              {%- if settings.delivery_note_text != blank -%}<span id="MeeekuPageTrustSubtitle">{{ settings.delivery_note_text | escape }}</span>{%- endif -%}
             </div>
           </div>
-        {%- else -%}
-          <div></div>
         {%- endif -%}
 
-        <!-- Right Column: Subtotal & Actions -->
-        <div class="meeeku-cart-checkout-box">
-          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 1.45rem; color: #666; margin-bottom: 0.5rem; width: 100%;">
-            <span>Bag Subtotal:</span>
-            <span id="MeeekuPageSubtotal" style="color: #3D2355; font-weight: 700; font-size: 1.55rem;"></span>
-          </div>
-          <div id="MeeekuPageDiscountRow" style="display: none; justify-content: space-between; align-items: center; font-size: 1.45rem; margin-bottom: 0.5rem; width: 100%; background: #E8F5E9; padding: 0.5rem 1rem; border-radius: 12px; border: 1px dashed #81C784;">
-            <span id="MeeekuPageDiscountRowLabel" style="color: #1B5E20; font-weight: 700;"></span>
-            <span id="MeeekuPageDiscountRowVal" style="font-weight: 800; font-size: 1.4rem; color: #2E7D32;"></span>
-          </div>
-          <div id="MeeekuPageGiftRow" style="display: none; justify-content: space-between; align-items: center; font-size: 1.45rem; margin-bottom: 0.5rem; width: 100%; background: #F3E5F5; padding: 0.5rem 1rem; border-radius: 12px; border: 1px dashed #CE93D8;">
-            <span style="color: #6A1B9A; font-weight: 700;">{{ settings.gift_label | escape }}</span>
-            <span style="font-weight: 800; font-size: 1.35rem; color: #2E7D32;">FREE ✨</span>
-          </div>
-          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 1.45rem; margin-bottom: 0.8rem; width: 100%;">
-            <span>Delivery Charge:</span>
-            <span id="MeeekuPageDeliveryFee" style="font-weight: 700; font-size: 1.45rem; color: #2E7D32;"></span>
-          </div>
-          <div class="meeeku-cart-subtotal-row" style="border-top: 1px solid #FFE0EC; padding-top: 0.8rem; width: 100%;">
-            <span style="font-size: 1.6rem; color: #3D2355; font-weight: 800;">Estimated Total:</span>
-            <span id="MeeekuLocalCartTotal" class="meeeku-cart-total-price"></span>
-          </div>
-
-          <div class="meeeku-cart-buttons-row">
-            <button type="button" class="button button--secondary meeeku-btn-clear" onclick="meeekuClearCart()">
-              Clear Bag
-            </button>
-            <button type="button" class="button button--primary meeeku-btn-checkout" onclick="meeekuProceedToCheckout(this)">
-              🔒 Checkout
-            </button>
-          </div>
+        <!-- Stays at the bottom of the screen on phones -->
+        <div class="mkbag-page__pay">
+          <div class="mkbag-total"><span>Estimated total</span><span id="MeeekuLocalCartTotal"></span></div>
+          <button type="button" class="mk-btn mk-btn--bag meeeku-btn-checkout" onclick="meeekuProceedToCheckout(this)">
+            {%- render 'mk-icon', name: 'lock', size: 20 -%}<span>Checkout</span>
+          </button>
         </div>
 
+        <button type="button" class="mk-link mk-motion mkbag-page__clear" onclick="meeekuClearCart()">
+          {%- render 'mk-icon', name: 'trash', size: 18 -%}Clear bag
+        </button>
       </div>
     </div>
-
   </div>
 
-  <!-- Empty State (wording from Theme settings > Cart & delivery) -->
-  <div id="MeeekuCartEmptyState" class="cart__warnings" style="display: block; text-align: center; padding: 5rem 1rem;">
-    <div style="font-size: 4.5rem; margin-bottom: 1.2rem;">🛍️</div>
+  {% if cart.item_count > 0 %}
+    <p id="MeeekuCartLoading" class="mkbag-page__loading" role="status">Loading your bag...</p>
+  {% endif %}
+
+  <!-- Empty state (wording from Theme settings > Cart & delivery) -->
+  <div id="MeeekuCartEmptyState" class="mkbag-empty"{% if cart.item_count > 0 %} style="display: none;"{% endif %}>
+    <div class="mkbag-empty__mark mk-round">{%- render 'mk-icon', name: 'bag', size: 40 -%}</div>
     {%- if settings.empty_cart_heading != blank -%}
-      <h2 class="cart__empty-text" style="color: #3D2355; font-size: 2.4rem; font-weight: 800; margin-bottom: 0.8rem;">{{ settings.empty_cart_heading | escape }}</h2>
+      <h1 class="mkbag-empty__title mk-title">{{ settings.empty_cart_heading | escape }}</h1>
     {%- endif -%}
     {%- if settings.empty_cart_text != blank -%}
-      <p style="font-size: 1.5rem; color: #777; margin-bottom: 1.6rem; max-width: 380px; margin-left: auto; margin-right: auto;">
-        {{ settings.empty_cart_text | escape }}
-      </p>
+      <p class="mkbag-empty__text">{{ settings.empty_cart_text | escape }}</p>
     {%- endif -%}
     {%- if hint_code != blank and hint_desc != blank -%}
-    <div style="background: #FFF3E0; border: 1.5px dashed #FFB74D; border-radius: 14px; padding: 1rem 1.6rem; margin-bottom: 2.2rem; max-width: 440px; margin-left: auto; margin-right: auto;">
-      <span style="font-size: 1.35rem; color: #E65100; font-weight: 700;">✨ Tip: <strong>{{ hint_desc | escape }}</strong> with code <strong style="text-decoration: underline;">{{ hint_code | escape }}</strong>!</span>
-    </div>
+      <p class="mkbag-empty__offer"><strong>{{ hint_desc | escape }}</strong> with code <strong>{{ hint_code | escape }}</strong></p>
     {%- endif -%}
     {%- if settings.empty_cart_button_label != blank -%}
-      <a href="{{ empty_link }}" class="button button--primary" style="background: #6B3FA0; border-color: #6B3FA0; border-radius: 30px; padding: 1.2rem 3rem; font-size: 1.5rem; font-weight: 700; text-decoration: none;">
-        {{ settings.empty_cart_button_label | escape }}
-      </a>
+      <a href="{{ empty_link }}" class="mk-btn mk-btn--go">{{ settings.empty_cart_button_label | escape }}</a>
     {%- endif -%}
   </div>
 
 </div>
 
-<style>
-.meeeku-cart-page-container {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
-}
-
-.meeeku-cart-wrapper {
-  background: #FFFDF7;
-  border: 2px solid #F8BBD0;
-  border-radius: 24px;
-  padding: 2.5rem;
-  box-shadow: 0 10px 30px rgba(107, 63, 160, 0.08);
-  margin-top: 1rem;
-}
-
-.meeeku-cart-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-bottom: 2px solid #FCE4EC;
-  padding-bottom: 1.8rem;
-  margin-bottom: 2.2rem;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.meeeku-cart-title {
-  color: #3D2355;
-  font-size: 2.4rem;
-  font-weight: 800;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-}
-
-.meeeku-cart-count-badge {
-  background: #EDE7F6;
-  color: #6B3FA0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  padding: 0.3rem 1rem;
-  border-radius: 20px;
-}
-
-.meeeku-cart-continue-link {
-  color: #6B3FA0;
-  font-size: 1.35rem;
-  font-weight: 700;
-  text-decoration: none;
-  border-bottom: 1.5px dashed #F8BBD0;
-  padding-bottom: 0.2rem;
-  transition: all 0.2s ease;
-}
-
-.meeeku-cart-continue-link:hover {
-  color: #FF6097;
-  border-color: #FF6097;
-}
-
-.meeeku-cart-items-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  margin-bottom: 2.5rem;
-}
-
-.meeeku-cart-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #FFF;
-  border: 1.5px solid #F8BBD0;
-  border-radius: 20px;
-  padding: 1.6rem 2rem;
-  box-shadow: 0 4px 14px rgba(107, 63, 160, 0.04);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.meeeku-cart-row:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(107, 63, 160, 0.08);
-}
-
-.meeeku-cart-row-left {
-  display: flex;
-  align-items: center;
-  gap: 1.8rem;
-  flex: 1;
-}
-
-.meeeku-cart-item-img {
-  width: 90px;
-  height: 110px;
-  object-fit: cover;
-  border-radius: 14px;
-  border: 1.5px solid #FFE0EC;
-  flex-shrink: 0;
-}
-
-.meeeku-cart-row-right {
-  display: flex;
-  align-items: center;
-  gap: 2.5rem;
-}
-
-.meeeku-cart-summary-wrapper {
-  border-top: 2px dashed #F8BBD0;
-  padding-top: 2.2rem;
-  margin-top: 1rem;
-}
-
-.meeeku-cart-summary-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2rem;
-  align-items: center;
-}
-
-.meeeku-cart-shipping-box {
-  display: flex;
-  align-items: center;
-  gap: 1.2rem;
-  background: #F1F8E9;
-  border: 1.5px solid #C8E6C9;
-  border-radius: 18px;
-  padding: 1.4rem 1.6rem;
-}
-
-.meeeku-cart-checkout-box {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1.2rem;
-}
-
-.meeeku-cart-subtotal-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 360px;
-}
-
-.meeeku-cart-total-price {
-  font-size: 2.5rem;
-  font-weight: 800;
-  color: #6B3FA0;
-}
-
-.meeeku-cart-buttons-row {
-  display: flex;
-  gap: 1rem;
-  width: 100%;
-  max-width: 360px;
-}
-
-.meeeku-btn-clear {
-  flex: 1;
-  border-radius: 30px;
-  padding: 1.1rem;
-  font-size: 1.35rem;
-  border-color: #F8BBD0;
-  color: #6B3FA0;
-  font-weight: 700;
-  background: #FFF;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.meeeku-btn-checkout {
-  flex: 2;
-  border-radius: 30px;
-  padding: 1.2rem 1.5rem;
-  font-size: 1.5rem;
-  font-weight: 800;
-  background: linear-gradient(135deg, #FF6097, #E91E63);
-  border: none;
-  box-shadow: 0 4px 16px rgba(255, 96, 151, 0.4);
-  color: #FFF;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-/* Meeeku Cart Page Discounts Styling */
-.meeeku-cart-discounts-box {
-  background: #FFF9FA;
-  border: 1.5px solid #F8BBD0;
-  border-radius: 18px;
-  padding: 1.4rem 1.8rem;
-  margin-bottom: 2rem;
-}
-.meeeku-cart-discounts-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.2rem;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.meeeku-cart-discounts-title {
-  font-size: 1.55rem;
-  font-weight: 800;
-  color: #3D2355;
-}
-.meeeku-cart-discounts-sub {
-  font-size: 1.25rem;
-  color: #FF6097;
-  font-weight: 700;
-}
-.meeeku-page-discounts-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.2rem;
-}
-.meeeku-cart-discount-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #FFFFFF;
-  border: 1.5px dashed #F8BBD0;
-  border-radius: 14px;
-  padding: 1rem 1.4rem;
-  cursor: pointer;
-  transition: all 0.25s ease;
-}
-.meeeku-cart-discount-card:hover {
-  border-color: #FF6097;
-  box-shadow: 0 4px 16px rgba(255, 96, 151, 0.18);
-  transform: translateY(-2px);
-}
-.meeeku-cart-discount-card.applied {
-  border-color: #2E7D32;
-  background: #F1F8E9;
-}
-.meeeku-cart-discount-badge {
-  background: #FFD54F;
-  color: #3D2355;
-  font-size: 1.15rem;
-  font-weight: 800;
-  padding: 0.3rem 0.75rem;
-  border-radius: 12px;
-  margin-right: 1rem;
-  white-space: nowrap;
-}
-.meeeku-cart-discount-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.meeeku-cart-discount-code {
-  font-size: 1.45rem;
-  font-weight: 800;
-  color: #3D2355;
-  letter-spacing: 0.05em;
-}
-.meeeku-cart-discount-text {
-  font-size: 1.2rem;
-  color: #666;
-  line-height: 1.35;
-}
-.meeeku-cart-discount-btn {
-  background: #FFF;
-  border: 1.5px solid #FF6097;
-  color: #FF6097;
-  font-size: 1.25rem;
-  font-weight: 800;
-  border-radius: 20px;
-  padding: 0.45rem 1.2rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-.meeeku-cart-discount-btn:hover,
-.meeeku-cart-discount-card.applied .meeeku-cart-discount-btn {
-  background: #2E7D32;
-  border-color: #2E7D32;
-  color: #FFF;
-}
-.meeeku-discount-applied-alert {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #E8F5E9;
-  border: 1px solid #A5D6A7;
-  border-radius: 12px;
-  padding: 0.8rem 1.4rem;
-  margin-top: 1.2rem;
-  font-size: 1.3rem;
-  color: #1B5E20;
-  font-weight: 700;
-}
-.meeeku-discount-remove-btn {
-  background: transparent;
-  border: none;
-  color: #C62828;
-  font-weight: 800;
-  cursor: pointer;
-  padding: 0.2rem 0.5rem;
-  font-size: 1.3rem;
-  text-decoration: underline;
-}
-
-@media screen and (max-width: 749px) {
-  .meeeku-cart-page-container {
-    padding-left: 1.2rem;
-    padding-right: 1.2rem;
-  }
-  .meeeku-cart-wrapper {
-    padding: 1.4rem 1.2rem;
-    border-radius: 18px;
-    margin-top: 0.5rem;
-  }
-  .meeeku-cart-title {
-    font-size: 1.9rem;
-  }
-  .meeeku-cart-header {
-    padding-bottom: 1.2rem;
-    margin-bottom: 1.5rem;
-  }
-  .meeeku-cart-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1.2rem;
-    padding: 1.2rem;
-    border-radius: 16px;
-  }
-  .meeeku-cart-row-left {
-    width: 100%;
-  }
-  .meeeku-cart-item-img {
-    width: 75px;
-    height: 92px;
-  }
-  .meeeku-cart-row-right {
-    width: 100%;
-    justify-content: space-between;
-    border-top: 1px dashed #FCE4EC;
-    padding-top: 0.9rem;
-  }
-  .meeeku-cart-summary-grid {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-  }
-  .meeeku-cart-checkout-box {
-    align-items: stretch;
-  }
-  .meeeku-cart-subtotal-row {
-    max-width: 100%;
-  }
-  .meeeku-cart-total-price {
-    font-size: 2.2rem;
-  }
-  .meeeku-cart-buttons-row {
-    max-width: 100%;
-  }
-  .meeeku-btn-checkout {
-    padding: 1.1rem;
-    font-size: 1.4rem;
-  }
-}
-</style>
 <script>
 (function () {
   function el(id) { return document.getElementById(id); }
-  function esc(v) { return typeof window.MeeekuEscape === 'function' ? window.MeeekuEscape(v) : String(v == null ? '' : v); }
-  function money(c) { return typeof window.MeeekuMoney === 'function' ? window.MeeekuMoney(c) : (Math.round(c) / 100).toFixed(2); }
-
-  function rowHtml(item) {
-    var key = esc(item.key);
-    var title = esc(item.product_title || item.title);
-    var img = item.image || (item.featured_image && item.featured_image.url) || '';
-    var imgHtml = img
-      ? '<img src="' + esc(img) + '" alt="' + title + '" class="meeeku-cart-item-img">'
-      : '<div class="meeeku-cart-item-img" style="background: #FFF0F5;"></div>';
-    var variant = item.variant_title ? [
-      '<div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.15rem;">',
-        '<span style="font-size: 1.2rem; color: #666; font-weight: 600;">Size:</span>',
-        '<span style="border: 1.5px solid #F8BBD0; background: #FFFDF7; color: #6B3FA0; font-weight: 700; font-size: 1.2rem; padding: 0.2rem 0.7rem; border-radius: 10px;">' + esc(item.variant_title) + '</span>',
-      '</div>'
-    ].join('') : '';
-    return [
-      '<div class="meeeku-cart-row">',
-        '<div class="meeeku-cart-row-left">',
-          imgHtml,
-          '<div style="display: flex; flex-direction: column; gap: 0.35rem; min-width: 0;">',
-            '<h3 style="margin: 0; color: #3D2355; font-size: 1.55rem; font-weight: 800; line-height: 1.3; word-break: break-word;">' + title + '</h3>',
-            variant,
-            '<div style="font-size: 1.25rem; color: #888; font-weight: 600;">',
-              'Unit Price: <span style="color: #6B3FA0; font-weight: 700;">' + esc(money(item.original_price)) + '</span>',
-            '</div>',
-          '</div>',
-        '</div>',
-        '<div class="meeeku-cart-row-right">',
-          '<div style="display: flex; align-items: center; background: #FFFDF7; border: 1.5px solid #F8BBD0; border-radius: 25px; padding: 0.3rem 0.8rem; box-shadow: 0 2px 6px rgba(107,63,160,0.05);">',
-            '<button type="button" data-meeeku-qty-key="' + key + '" data-meeeku-qty="' + (item.quantity - 1) + '" style="background: none; border: none; font-size: 1.7rem; font-weight: 800; color: #FF6097; cursor: pointer; padding: 0 0.4rem; line-height: 1;" title="Decrease quantity">−</button>',
-            '<span style="font-size: 1.4rem; font-weight: 800; padding: 0 0.8rem; color: #3D2355; min-width: 20px; text-align: center;">' + item.quantity + '</span>',
-            '<button type="button" data-meeeku-qty-key="' + key + '" data-meeeku-qty="' + (item.quantity + 1) + '" style="background: none; border: none; font-size: 1.7rem; font-weight: 800; color: #FF6097; cursor: pointer; padding: 0 0.4rem; line-height: 1;" title="Increase quantity">+</button>',
-          '</div>',
-          '<div style="font-size: 1.75rem; font-weight: 800; color: #3D2355; text-align: right;">' + esc(money(item.original_line_price)) + '</div>',
-          '<button type="button" data-meeeku-qty-key="' + key + '" data-meeeku-qty="0" style="background: #FFF0F5; border: 1.5px solid #F8BBD0; color: #C2185B; border-radius: 50%; width: 34px; height: 34px; cursor: pointer; font-size: 1.3rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; flex-shrink: 0;" title="Remove from bag">✕</button>',
-        '</div>',
-      '</div>'
-    ].join('');
-  }
 
   // Called by the shared cart engine (snippets/cart-drawer.liquid) whenever the Shopify cart changes.
   function renderMeeekuPageCartWithData(cart) {
@@ -630,20 +190,24 @@
     var emptyState = el('MeeekuCartEmptyState');
     var list = el('MeeekuLocalCartList');
     var badgeEl = el('MeeekuCartCountBadge');
+    var loading = el('MeeekuCartLoading');
     if (!wrapper || !emptyState || !list) return;
+    if (loading) loading.remove();
 
     var items = (cart && cart.items) ? cart.items : [];
     if (items.length === 0) {
+      emptyState.style.display = '';
+      window.meeekuSyncBagRows(list, []);
       wrapper.style.display = 'none';
-      emptyState.style.display = 'block';
       return;
     }
 
     emptyState.style.display = 'none';
     wrapper.style.display = 'block';
-    list.innerHTML = items.map(rowHtml).join('');
+    window.meeekuSyncBagRows(list, items);
     if (badgeEl) {
-      badgeEl.textContent = (cart.item_count || 0) + (cart.item_count === 1 ? ' Item' : ' Items');
+      var label = (cart.item_count || 0) + (cart.item_count === 1 ? ' item' : ' items');
+      if (badgeEl.textContent !== label) badgeEl.textContent = label;
     }
   }
   window.renderMeeekuPageCartWithData = renderMeeekuPageCartWithData;

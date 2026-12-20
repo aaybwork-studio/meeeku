@@ -1,141 +1,110 @@
 {% comment %}
-  Meeeku Everyday Basic T-Shirts lineup (products come from Shopify).
-  Shows the products of the chosen collection, or curated Product blocks, or (when neither is set)
+  Everyday T-shirts (products come from Shopify).
+  Shows curated Product blocks, or the products of the chosen collection, or (when neither is set)
   the products whose Theme settings > Product categories link name matches "Theme category link name".
+  Card: snippets/mk-catalog-card.liquid. Quick view and size picker: snippets/mk-shelf-tools.liquid.
 {% endcomment %}
 
-{% liquid
-  assign target_collection = section.settings.collection
-  assign limit = section.settings.products_to_show | default: 6
-  assign category_key = section.settings.category_key | handleize
+{%- liquid
+  assign st = section.settings
+  assign target_collection = st.collection
+  assign limit = st.products_to_show | default: 6
+  assign category_key = st.category_key | handleize
   assign key_needle = ' ' | append: category_key | append: ' '
   assign product_blocks = section.blocks | where: 'type', 'product'
-%}
+  assign img_sizes = '(min-width: 1200px) 350px, (min-width: 750px) 31vw, 46vw'
+  assign shown = 0
+-%}
 
 {%- capture cards_html -%}
-  {%- assign shown = 0 -%}
   {%- for block in product_blocks -%}
     {%- if block.settings.product != blank -%}
-      <div style="display: contents;" {{ block.shopify_attributes }}>
-        {% render 'meeeku-featured-card', product: block.settings.product, custom_badge: block.settings.custom_badge, block_id: block.id, quick_add_label: section.settings.quick_add_label %}
-      </div>
+      {%- render 'mk-catalog-card',
+        product: block.settings.product,
+        custom_badge: block.settings.custom_badge,
+        attributes: block.shopify_attributes,
+        sizes: img_sizes,
+        quick_view_label: st.quick_view_label,
+        add_label: st.quick_add_label,
+        sold_out_label: st.sold_out_label,
+        from_label: st.from_label,
+        sale_text: st.sale_badge_text
+      -%}
       {%- assign shown = shown | plus: 1 -%}
     {%- endif -%}
   {%- endfor -%}
   {%- if shown == 0 -%}
     {%- if target_collection != blank -%}
       {%- for prod in target_collection.products limit: limit -%}
-        {% render 'meeeku-featured-card', product: prod, quick_add_label: section.settings.quick_add_label %}
+        {%- render 'mk-catalog-card',
+          product: prod,
+          sizes: img_sizes,
+          quick_view_label: st.quick_view_label,
+          add_label: st.quick_add_label,
+          sold_out_label: st.sold_out_label,
+          from_label: st.from_label,
+          sale_text: st.sale_badge_text
+        -%}
         {%- assign shown = shown | plus: 1 -%}
       {%- endfor -%}
     {%- elsif category_key != blank -%}
       {%- paginate collections.all.products by 250 -%}
-      {%- for prod in collections.all.products -%}
-        {%- capture prod_keys -%}{%- render 'meeeku-product-categories', product: prod, mode: 'keys' -%}{%- endcapture -%}
-        {%- assign prod_keys_padded = ' ' | append: prod_keys | append: ' ' -%}
-        {%- if prod_keys_padded contains key_needle -%}
-          {% render 'meeeku-featured-card', product: prod, quick_add_label: section.settings.quick_add_label %}
-          {%- assign shown = shown | plus: 1 -%}
-          {%- if shown >= limit -%}{%- break -%}{%- endif -%}
-        {%- endif -%}
-      {%- endfor -%}
+        {%- for prod in collections.all.products -%}
+          {%- capture prod_keys -%}{%- render 'meeeku-product-categories', product: prod, mode: 'keys' -%}{%- endcapture -%}
+          {%- assign prod_keys_padded = prod_keys | strip_newlines | strip | prepend: ' ' | append: ' ' -%}
+          {%- if prod_keys_padded contains key_needle -%}
+            {%- render 'mk-catalog-card',
+              product: prod,
+              sizes: img_sizes,
+              quick_view_label: st.quick_view_label,
+              add_label: st.quick_add_label,
+              sold_out_label: st.sold_out_label,
+              from_label: st.from_label,
+              sale_text: st.sale_badge_text
+            -%}
+            {%- assign shown = shown | plus: 1 -%}
+            {%- if shown >= limit -%}{%- break -%}{%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
       {%- endpaginate -%}
     {%- endif -%}
   {%- endif -%}
 {%- endcapture -%}
 
 {%- if shown > 0 or request.design_mode -%}
-<div class="page-width meeeku-tees-section" id="MeeekuTees-{{ section.id }}" style="padding-top: 4.5rem; padding-bottom: 5.5rem;">
-
-  <!-- Section Header -->
-  <div class="text-center" style="margin-bottom: 3.5rem; text-align: center;">
-    {% if section.settings.badge != blank %}
-      <span class="meeeku-badge" style="background: #E8F5E9; color: #2E7D32; font-size: 1.25rem; padding: 0.4rem 1.4rem; font-weight: 700; border-radius: 20px; display: inline-block;">
-        {{ section.settings.badge }}
-      </span>
-    {% endif %}
-    {% if section.settings.title != blank %}
-      <h2 class="h1" style="color: #3D2355; margin-top: 1rem; font-size: 3.6rem; font-weight: 800; letter-spacing: -0.02em;">
-        {{ section.settings.title }}
-      </h2>
-    {% endif %}
-    {% if section.settings.subtitle != blank %}
-      <p style="color: #6B3FA0; font-size: 1.65rem; max-width: 680px; margin: 0.6rem auto 0; line-height: 1.5;">
-        {{ section.settings.subtitle }}
-      </p>
-    {% endif %}
-    {%- if section.settings.chip_1 != blank or section.settings.chip_2 != blank or section.settings.chip_3 != blank -%}
-    <div style="margin-top: 1.2rem; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
-      {%- if section.settings.chip_1 != blank -%}<span class="meeeku-badge" style="background: #EDE7F6; color: #512DA8; font-size: 1.2rem; padding: 0.35rem 1rem;">{{ section.settings.chip_1 }}</span>{%- endif -%}
-      {%- if section.settings.chip_2 != blank -%}<span class="meeeku-badge" style="background: #FFF3E0; color: #E65100; font-size: 1.2rem; padding: 0.35rem 1rem;">{{ section.settings.chip_2 }}</span>{%- endif -%}
-      {%- if section.settings.chip_3 != blank -%}<span class="meeeku-badge" style="background: #E0F7FA; color: #00838F; font-size: 1.2rem; padding: 0.35rem 1rem;">{{ section.settings.chip_3 }}</span>{%- endif -%}
+<div class="mk-section mk-shop mk-shelf" id="MeeekuTees-{{ section.id }}" data-mk-shelf data-root="{{ routes.root_url }}" style="--mk-cols: 3;">
+  {%- render 'mk-shelf-tools', st: st, uid: section.id -%}
+  <div class="page-width">
+    <div class="mk-head">
+      {%- assign chip_texts = st.chip_1 | append: '|' | append: st.chip_2 | append: '|' | append: st.chip_3 -%}
+      {%- render 'mk-section-head', label: st.badge, title: st.title, text: st.subtitle, chips: chip_texts -%}
     </div>
+
+    {%- if shown > 0 -%}
+      <ul class="mk-cat-grid" role="list" data-mk-grid data-mk-rise>{{ cards_html }}</ul>
+    {%- else -%}
+      <p class="mk-shelf__hint">Choose a collection, add product blocks, or set the theme category link name to show products here.</p>
+    {%- endif -%}
+
+    {%- if st.view_all_label != blank -%}
+      {%- liquid
+        assign cta_link = st.view_all_link
+        if cta_link == blank and target_collection != blank
+          assign cta_link = target_collection.url
+        elsif cta_link == blank
+          assign cta_link = routes.all_products_collection_url
+          if category_key != blank
+            assign cta_link = cta_link | append: '?category=' | append: category_key
+          endif
+        endif
+      -%}
+      <div class="mk-shelf__foot">
+        <a href="{{ cta_link }}" class="mk-btn mk-btn--go">{{ st.view_all_label | escape }} {% render 'mk-icon', name: 'arrow-right', size: 20 %}</a>
+      </div>
     {%- endif -%}
   </div>
-
-  <!-- Product Grid -->
-  {%- if shown > 0 -%}
-  <div class="meeeku-tees-grid">
-    {{ cards_html }}
-  </div>
-  {%- else -%}
-    <p style="text-align: center; color: #666; font-size: 1.5rem;">Choose a collection, add product blocks, or set the theme category link name to show products here.</p>
-  {%- endif -%}
-
-  <!-- View All CTA -->
-  {%- if section.settings.view_all_label != blank -%}
-  {%- liquid
-    assign cta_link = section.settings.view_all_link
-    if cta_link == blank and target_collection != blank
-      assign cta_link = target_collection.url
-    elsif cta_link == blank
-      assign cta_link = routes.all_products_collection_url
-      if category_key != blank
-        assign cta_link = cta_link | append: '?category=' | append: category_key
-      endif
-    endif
-  -%}
-  <div style="text-align: center; margin-top: 3.5rem;">
-    <a href="{{ cta_link }}" class="button button--primary meeeku-btn-pill" style="font-size: 1.5rem; padding: 1.2rem 3rem; background: #2E7D32; border-color: #2E7D32;">
-      {{ section.settings.view_all_label }}
-    </a>
-  </div>
-  {%- endif -%}
-
 </div>
 {%- endif -%}
-
-<style>
-.meeeku-tees-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2.2rem;
-}
-
-@media screen and (max-width: 890px) {
-  .meeeku-tees-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1.4rem;
-  }
-}
-
-@media screen and (max-width: 550px) {
-  .meeeku-tees-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1rem;
-  }
-  .meeeku-tees-section {
-    padding-top: 2.5rem !important;
-    padding-bottom: 3.5rem !important;
-  }
-  .meeeku-tees-section h2.h1 {
-    font-size: 2.4rem !important;
-  }
-  .meeeku-tees-section p {
-    font-size: 1.35rem !important;
-  }
-}
-</style>
 
 {% schema %}
 {
@@ -143,13 +112,45 @@
   "tag": "section",
   "class": "section",
   "settings": [
-    { "type": "text", "id": "badge", "label": "Small badge above heading", "default": "🌱 NEW ARRIVALS • 100% ORGANIC COTTON" },
-    { "type": "text", "id": "title", "label": "Heading", "default": "Everyday Storybook Cotton T-Shirts" },
-    { "type": "textarea", "id": "subtitle", "label": "Subheading", "default": "Ultra-soft, skin-safe basic tees tailored with gentle stretch, tagless comfort & playful hand-drawn prints. Built for zero-itch play from 0-6 Months to 2-3 Years." },
-    { "type": "text", "id": "chip_1", "label": "Feature chip 1", "default": "✨ 100% Pure Combed Cotton" },
-    { "type": "text", "id": "chip_2", "label": "Feature chip 2", "default": "☁️ Zero-Itch Soft Ribbing" },
-    { "type": "text", "id": "chip_3", "label": "Feature chip 3" },
-    { "type": "header", "content": "Products" },
+    {
+      "type": "text",
+      "id": "badge",
+      "label": "Small badge above heading",
+      "default": "New arrivals"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Heading",
+      "default": "Everyday Storybook Cotton T-Shirts"
+    },
+    {
+      "type": "textarea",
+      "id": "subtitle",
+      "label": "Subheading",
+      "default": "Soft, skin-safe cotton tees with playful prints, for little ones from 6 months to 4 years."
+    },
+    {
+      "type": "text",
+      "id": "chip_1",
+      "label": "Feature chip 1",
+      "default": "Soft cotton"
+    },
+    {
+      "type": "text",
+      "id": "chip_2",
+      "label": "Feature chip 2",
+      "default": "Easy everyday fit"
+    },
+    {
+      "type": "text",
+      "id": "chip_3",
+      "label": "Feature chip 3"
+    },
+    {
+      "type": "header",
+      "content": "Products"
+    },
     {
       "type": "collection",
       "id": "collection",
@@ -173,19 +174,107 @@
       "label": "Products to show"
     },
     {
-      "type": "text",
-      "id": "quick_add_label",
-      "label": "Quick add button text",
-      "info": "The price is added after this text.",
-      "default": "+ Quick Add"
+      "type": "header",
+      "content": "Button"
     },
-    { "type": "header", "content": "Button" },
-    { "type": "text", "id": "view_all_label", "label": "Button text", "default": "👕 Explore Full Everyday T-Shirts Collection →" },
+    {
+      "type": "text",
+      "id": "view_all_label",
+      "label": "Button text",
+      "default": "Explore all everyday T-shirts"
+    },
     {
       "type": "url",
       "id": "view_all_link",
       "label": "Button link",
       "info": "Leave empty to open the chosen collection, or the matching category on the catalog page."
+    },
+    {
+      "type": "header",
+      "content": "Product cards and quick view"
+    },
+    {
+      "type": "text",
+      "id": "quick_add_label",
+      "label": "Quick add button text",
+      "info": "Products with more than one size ask the shopper to choose a size first.",
+      "default": "Add"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_label",
+      "label": "Quick view button text",
+      "info": "Clear this to hide the button.",
+      "default": "Quick view"
+    },
+    {
+      "type": "text",
+      "id": "choose_size_label",
+      "label": "Choose a size title",
+      "default": "Choose a size"
+    },
+    {
+      "type": "text",
+      "id": "added_label",
+      "label": "Text after adding",
+      "default": "Added"
+    },
+    {
+      "type": "text",
+      "id": "sold_out_label",
+      "label": "Sold out button text",
+      "default": "Sold out"
+    },
+    {
+      "type": "text",
+      "id": "from_label",
+      "label": "Text before the price when sizes have different prices",
+      "default": "From"
+    },
+    {
+      "type": "text",
+      "id": "sale_badge_text",
+      "label": "Sale badge text",
+      "info": "[percent] is worked out from the compare-at price in Shopify. Clear this to hide the badge.",
+      "default": "[percent]% off"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_add_label",
+      "label": "Quick view: add button text",
+      "default": "Add to bag"
+    },
+    {
+      "type": "text",
+      "id": "choose_first_text",
+      "label": "Quick view: message when no size is chosen",
+      "info": "[options] is replaced by what is missing, for example size.",
+      "default": "Please choose: [options]"
+    },
+    {
+      "type": "text",
+      "id": "quantity_label",
+      "label": "Quick view: quantity label",
+      "info": "Read aloud by screen readers.",
+      "default": "Quantity"
+    },
+    {
+      "type": "text",
+      "id": "quick_view_details_label",
+      "label": "Quick view: link to the product page",
+      "default": "View full details"
+    },
+    {
+      "type": "text",
+      "id": "add_error_text",
+      "label": "Message when adding fails",
+      "default": "We could not add this to your bag. Please try again."
+    },
+    {
+      "type": "text",
+      "id": "quick_view_error_text",
+      "label": "Message when a product cannot load",
+      "default": "We could not load this product here. You can still open its page."
     }
   ],
   "blocks": [
@@ -193,7 +282,11 @@
       "type": "product",
       "name": "Curated product",
       "settings": [
-        { "type": "product", "id": "product", "label": "Product" },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product"
+        },
         {
           "type": "text",
           "id": "custom_badge",

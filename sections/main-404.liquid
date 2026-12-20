@@ -1,87 +1,116 @@
 {% comment %}
   Meeeku 404 page. All text and buttons are editable in the theme editor.
+  The category links come from Theme settings > Product categories.
 {% endcomment %}
 
-<div id="Meeeku404Screen" class="page-width" style="
-  min-height: 60vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 6rem 2rem;
-">
-  {%- if section.settings.badge != blank -%}
-    <span class="meeeku-badge meeeku-badge--ethnic" style="
-      font-size: 1.4rem;
-      padding: 0.5rem 1.6rem;
-      border-radius: 30px;
-      margin-bottom: 1.5rem;
-      display: inline-block;
-    ">
-      {{ section.settings.badge | escape }}
-    </span>
-  {%- endif -%}
+{{ 'mk-pages.css' | asset_url | stylesheet_tag }}
 
-  {%- if section.settings.heading != blank -%}
-    <h1 style="
-      color: #3D2355;
-      font-size: 3.6rem;
-      font-weight: 800;
-      margin: 1rem 0 1.5rem;
-      line-height: 1.2;
-    ">
-      {{ section.settings.heading | escape }}
-    </h1>
-  {%- endif -%}
+<div id="Meeeku404Screen" class="mk-pg mk-section mk-lost">
+  <div class="page-width mk-lost__in">
+    <div class="mk-lost__copy">
+      {%- if section.settings.badge != blank -%}
+        <span class="mk-label">{{ section.settings.badge | escape }}</span>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        <h1 class="mk-title">{{ section.settings.heading | escape }}</h1>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <p class="mk-text">{{ section.settings.text | escape }}</p>
+      {%- endif -%}
 
-  {%- if section.settings.text != blank -%}
-    <p style="
-      color: #666;
-      font-size: 1.6rem;
-      max-width: 500px;
-      margin: 0 auto 2.5rem;
-      line-height: 1.6;
-    ">
-      {{ section.settings.text | escape }}
-    </p>
-  {%- endif -%}
+      {%- if section.settings.show_search -%}
+        <form class="mk-lost__search" action="{{ routes.search_url }}" method="get" role="search">
+          {%- if section.settings.search_label != blank -%}
+            <label class="mk-field__label" for="Meeeku404Search">{{ section.settings.search_label | escape }}</label>
+          {%- endif -%}
+          <div class="mk-lost__bar">
+            <input
+              class="mk-input"
+              id="Meeeku404Search"
+              type="search"
+              name="q"
+              autocomplete="off"
+              {% if section.settings.search_label == blank %}aria-label="{{ 'general.search.search' | t }}"{% endif %}
+              {% if section.settings.search_placeholder != blank %}placeholder="{{ section.settings.search_placeholder | escape }}"{% endif %}
+            >
+            <input type="hidden" name="options[prefix]" value="last">
+            <button type="submit" class="mk-lost__go mk-icon-hit" aria-label="{{ 'general.search.search' | t }}">
+              {% render 'mk-icon', name: 'search', size: 22 %}
+            </button>
+          </div>
+        </form>
+      {%- endif -%}
 
-  <div style="display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap;">
-    {%- if section.settings.button_1_label != blank -%}
-      <a href="{{ section.settings.button_1_link | default: routes.all_products_collection_url }}" style="
-        display: inline-block;
-        background: #FF6097;
-        border: 2px solid #FF6097;
-        color: #FFF;
-        border-radius: 30px;
-        padding: 1.2rem 3rem;
-        font-size: 1.5rem;
-        font-weight: 700;
-        text-decoration: none;
-        box-shadow: 0 6px 20px rgba(255, 96, 151, 0.3);
-        transition: opacity 0.2s ease;
-      " onmouseover="this.style.opacity='0.88'" onmouseout="this.style.opacity='1'">
-        {{ section.settings.button_1_label | escape }}
-      </a>
-    {%- endif -%}
-    {%- if section.settings.button_2_label != blank -%}
-      <a href="{{ section.settings.button_2_link | default: routes.root_url }}" style="
-        display: inline-block;
-        background: #FFF0F5;
-        border: 2px solid #F8BBD0;
-        color: #6B3FA0;
-        border-radius: 30px;
-        padding: 1.2rem 3rem;
-        font-size: 1.5rem;
-        font-weight: 700;
-        text-decoration: none;
-        transition: background 0.2s ease;
-      " onmouseover="this.style.background='#F8BBD0'" onmouseout="this.style.background='#FFF0F5'">
-        {{ section.settings.button_2_label | escape }}
-      </a>
-    {%- endif -%}
+      {%- if section.settings.button_1_label != blank or section.settings.button_2_label != blank -%}
+        <div class="mk-actions">
+          {%- if section.settings.button_1_label != blank -%}
+            <a class="mk-btn mk-btn--go" href="{{ section.settings.button_1_link | default: routes.all_products_collection_url }}">
+              {{- section.settings.button_1_label | escape }}
+              {% render 'mk-icon', name: 'arrow-right', size: 20 -%}
+            </a>
+          {%- endif -%}
+          {%- if section.settings.button_2_label != blank -%}
+            <a class="mk-btn mk-btn--ghost" href="{{ section.settings.button_2_link | default: routes.root_url }}">
+              {{- section.settings.button_2_label | escape -}}
+            </a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <svg class="mk-lost__art" viewBox="0 0 420 340" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M22 268c46 30 92 24 116-10 26-38 0-84-34-74-36 10-26 72 22 84 66 16 112-34 146-88 18-28 34-58 54-81" stroke="#FF6097" stroke-width="3"/>
+      <g class="mk-lost__needle">
+        <path d="M352 64c9-9 22-12 27-7s2 18-7 27L214 250c-6 6-30 26-34 22s16-28 22-34z" fill="#fff" stroke="#3D2355" stroke-width="3"/>
+        <path d="m344 92 18-19" stroke="#3D2355" stroke-width="5"/>
+      </g>
+      <path d="M326 99c8-9 17-17 27-17 14 0 22 10 20 24-2 16-18 26-18 44 0 12 8 20 20 24" stroke="#FF6097" stroke-width="3"/>
+      <g stroke="#3D2355" stroke-width="3">
+        <circle cx="318" cy="262" r="34" fill="#FFF0F5"/>
+        <circle cx="318" cy="262" r="25" stroke-width="1.75"/>
+        <path d="M310 254h.01M326 254h.01M310 270h.01M326 270h.01" stroke-width="7"/>
+      </g>
+      <path d="M60 110h.01M84 96h.01M108 84h.01M134 76h.01M160 70h.01M188 66h.01" stroke="#F8BBD0" stroke-width="6"/>
+    </svg>
   </div>
+
+  {%- if section.settings.category_count > 0 -%}
+    {%- capture category_links -%}
+      {%- assign shown = 0 -%}
+      {%- for i in (1..16) -%}
+        {%- liquid
+          assign prefix = 'category_' | append: i | append: '_'
+          assign k_name = prefix | append: 'name'
+          assign k_key = prefix | append: 'key'
+          if settings[k_name] == blank or settings[k_key] == blank
+            continue
+          endif
+          if shown >= section.settings.category_count
+            break
+          endif
+          assign shown = shown | plus: 1
+          assign cat_key = settings[k_key] | handleize
+
+          # Same rule as the catalog: leave out a first "word" that is only an emoji.
+          assign cat_name = settings[k_name] | strip
+          assign first_word = cat_name | split: ' ' | first
+          assign first_plain = first_word | handleize
+          if first_plain == blank
+            assign cat_name = cat_name | remove_first: first_word | strip
+          endif
+        -%}
+        <li><a class="mk-pill" href="{{ routes.all_products_collection_url }}?category={{ cat_key }}">{{ cat_name | escape }}</a></li>
+      {%- endfor -%}
+    {%- endcapture -%}
+    {%- if category_links contains '<li>' -%}
+      <nav class="page-width mk-lost__cats" {% if section.settings.categories_heading != blank %}aria-labelledby="Meeeku404Cats"{% else %}aria-label="Categories"{% endif %}>
+        {%- if section.settings.categories_heading != blank -%}
+          <h2 class="mk-title mk-title--sm" id="Meeeku404Cats">{{ section.settings.categories_heading | escape }}</h2>
+        {%- endif -%}
+        <ul role="list">{{ category_links }}</ul>
+      </nav>
+    {%- endif -%}
+  {%- endif -%}
 </div>
 
 {% schema %}
@@ -94,7 +123,7 @@
       "type": "text",
       "id": "badge",
       "label": "Small label above the heading",
-      "default": "🌸 Page Not Found"
+      "default": "Page not found"
     },
     {
       "type": "text",
@@ -116,7 +145,7 @@
       "type": "text",
       "id": "button_1_label",
       "label": "Button text",
-      "default": "Explore Catalog ✨"
+      "default": "Explore catalog"
     },
     {
       "type": "url",
@@ -131,12 +160,55 @@
       "type": "text",
       "id": "button_2_label",
       "label": "Button text",
-      "default": "Back to Home 🏠"
+      "default": "Back to home"
     },
     {
       "type": "url",
       "id": "button_2_link",
       "label": "Button link"
+    },
+    {
+      "type": "header",
+      "content": "Search box"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_search",
+      "label": "Show a search box",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "search_label",
+      "label": "Text above the search box",
+      "default": "Search the shop"
+    },
+    {
+      "type": "text",
+      "id": "search_placeholder",
+      "label": "Hint inside the search box",
+      "default": "Try lehenga or nightsuit"
+    },
+    {
+      "type": "header",
+      "content": "Category links",
+      "info": "Names and order come from Theme settings > Product categories."
+    },
+    {
+      "type": "text",
+      "id": "categories_heading",
+      "label": "Heading",
+      "default": "Or pick a category"
+    },
+    {
+      "type": "range",
+      "id": "category_count",
+      "label": "Number of categories to show",
+      "info": "Set to 0 to hide them.",
+      "min": 0,
+      "max": 16,
+      "step": 1,
+      "default": 8
     }
   ],
   "presets": [

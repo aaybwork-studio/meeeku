@@ -1,6 +1,6 @@
 {% comment %}
   Meeeku 4-column footer. Every column is a block that the client can edit, reorder or remove in the theme editor.
-  The look (grid, colours, spacing) lives in assets/base.css (.meeeku-footer-*).
+  The look (grid, colours, spacing) lives in assets/mk-shell.css (.meeeku-footer-*).
 {% endcomment %}
 
 {%- liquid
@@ -13,17 +13,7 @@
   endif
 -%}
 
-{%- if block_total > 0 and block_total < 4 -%}
-  {%- style -%}
-    @media screen and (min-width: 990px) {
-      .meeeku-footer-grid[data-footer-columns="{{ block_total }}"] {
-        grid-template-columns: repeat({{ block_total }}, 1fr) !important;
-      }
-    }
-  {%- endstyle -%}
-{%- endif -%}
-
-<footer class="meeeku-footer-wrapper">
+<footer class="meeeku-footer-wrapper mk-scallop-top">
   <div class="page-width">
 
     <!-- TOP SECTION: balanced grid (one column per block) -->
@@ -35,9 +25,9 @@
             {%- assign footer_logo = block.settings.logo | default: settings.logo -%}
             <div class="meeeku-footer-col" {{ block.shopify_attributes }}>
               {%- if footer_logo != blank -%}
-                <img src="{{ footer_logo | image_url: width: 400 }}" alt="{{ footer_logo.alt | default: shop.name | escape }}" class="meeeku-footer-logo" width="120" height="45" loading="lazy">
+                <img src="{{ footer_logo | image_url: width: 400 }}" alt="{{ footer_logo.alt | default: shop.name | escape }}" class="meeeku-footer-logo" width="140" height="135" loading="lazy">
               {%- else -%}
-                <img src="{{ 'logo.png' | asset_url }}" alt="{{ shop.name | escape }}" class="meeeku-footer-logo" width="120" height="45" loading="lazy">
+                <img src="{{ 'logo.png' | asset_url }}" alt="{{ shop.name | escape }}" class="meeeku-footer-logo" width="140" height="135" loading="lazy">
               {%- endif -%}
               {%- if block.settings.text != blank -%}
                 <p class="meeeku-footer-tagline">{{ block.settings.text | escape }}</p>
@@ -47,12 +37,20 @@
           {%- when 'links' -%}
             <div class="meeeku-footer-col" {{ block.shopify_attributes }}>
               {%- if block.settings.heading != blank -%}
-                <h4 class="meeeku-footer-heading">{{ block.settings.heading | escape }}</h4>
+                <h2 class="meeeku-footer-heading">{{ block.settings.heading | escape }}</h2>
               {%- endif -%}
-              <ul class="meeeku-footer-links">
+              {%- liquid
+                assign link_count = 0
+                if block.settings.menu != blank and block.settings.menu.links.size > 0
+                  assign link_count = block.settings.menu.links.size
+                elsif block.settings.label_6 != blank
+                  assign link_count = 6
+                endif
+              -%}
+              <ul class="meeeku-footer-links{% if link_count > 5 %} meeeku-footer-links--long{% endif %}" role="list">
                 {%- if block.settings.menu != blank and block.settings.menu.links.size > 0 -%}
                   {%- for link in block.settings.menu.links -%}
-                    <li><a href="{{ link.url }}">{{ link.title | escape }}</a></li>
+                    <li><a href="{{ link.url }}"><span class="mk-draw">{{ link.title | escape }}</span></a></li>
                   {%- endfor -%}
                 {%- else -%}
                   {%- for i in (1..8) -%}
@@ -62,7 +60,7 @@
                     {%- assign link_url = block.settings[url_key] -%}
                     {%- if link_label != blank -%}
                       {%- if link_url != blank -%}
-                        <li><a href="{{ link_url }}">{{ link_label | escape }}</a></li>
+                        <li><a href="{{ link_url }}"><span class="mk-draw">{{ link_label | escape }}</span></a></li>
                       {%- else -%}
                         <li>{{ link_label | escape }}</li>
                       {%- endif -%}
@@ -75,24 +73,26 @@
           {%- when 'newsletter' -%}
             <div class="meeeku-footer-col" {{ block.shopify_attributes }}>
               {%- if block.settings.heading != blank -%}
-                <h4 class="meeeku-footer-heading">{{ block.settings.heading | escape }}</h4>
+                <h2 class="meeeku-footer-heading">{{ block.settings.heading | escape }}</h2>
               {%- endif -%}
               {%- if block.settings.show_discount and promo_live -%}
-                <p class="meeeku-footer-subtext">Get {{ promo_desc | escape }} with code <strong style="color: #FF6097;">{{ promo_code | escape }}</strong>!</p>
+                <p class="meeeku-footer-subtext">Get {{ promo_desc | escape }} with code <strong>{{ promo_code | escape }}</strong>!</p>
               {%- elsif block.settings.text != blank -%}
                 <p class="meeeku-footer-subtext">{{ block.settings.text | escape }}</p>
               {%- endif -%}
               {%- form 'customer', id: 'MeeekuFooterForm', class: 'meeeku-footer-form' -%}
                 {%- if form.posted_successfully? and block.settings.success_text != blank -%}
-                  <p class="meeeku-footer-subtext" role="status" style="color: #2E7D32; font-weight: 700;">{{ block.settings.success_text | escape }}</p>
+                  <div class="mk-note mk-note--ok" role="status">{{ block.settings.success_text | escape }}</div>
                 {%- endif -%}
                 {%- if form.errors -%}
-                  <p class="meeeku-footer-subtext" role="alert" style="color: #C62828; font-weight: 700;">{{ form.errors | default_errors }}</p>
+                  <div class="mk-note mk-note--error" role="alert" id="MeeekuFooterFormError">{{ form.errors | default_errors }}</div>
                 {%- endif -%}
                 <input type="hidden" name="contact[tags]" value="newsletter">
                 <div class="meeeku-footer-input-group">
-                  <input type="email" name="contact[email]" placeholder="{{ block.settings.placeholder | escape }}" aria-label="{{ block.settings.placeholder | default: block.settings.heading | escape }}" required class="meeeku-footer-input">
-                  <button type="submit" class="button button--primary meeeku-footer-btn">{{ block.settings.button_label | escape }}</button>
+                  <input type="email" name="contact[email]" placeholder="{{ block.settings.placeholder | escape }}" aria-label="{{ block.settings.placeholder | default: block.settings.heading | escape }}" autocomplete="email" required class="mk-input meeeku-footer-input"{% if form.errors %} aria-invalid="true" aria-describedby="MeeekuFooterFormError"{% endif %}>
+                  {%- if block.settings.button_label != blank -%}
+                    <button type="submit" class="mk-btn mk-btn--go meeeku-footer-btn">{{ block.settings.button_label | escape }}</button>
+                  {%- endif -%}
                 </div>
               {%- endform -%}
             </div>
@@ -112,8 +112,7 @@
         {%- if section.settings.show_policies and shop.policies.size > 0 -%}
           <div class="meeeku-footer-legal">
             {%- for policy in shop.policies -%}
-              {%- unless forloop.first -%}<span style="margin: 0 0.4rem;">•</span>{%- endunless -%}
-              <a href="{{ policy.url }}">{{ policy.title | escape }}</a>
+              <a class="mk-draw" href="{{ policy.url }}">{{ policy.title | escape }}</a>
             {%- endfor -%}
           </div>
         {%- endif -%}

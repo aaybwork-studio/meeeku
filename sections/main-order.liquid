@@ -1,4 +1,4 @@
-{{ 'customer.css' | asset_url | stylesheet_tag }}
+{{ 'mk-pages.css' | asset_url | stylesheet_tag }}
 
 {%- style -%}
   .section-{{ section.id }}-padding {
@@ -14,24 +14,29 @@
   }
 {%- endstyle -%}
 
-<div class="customer order section-{{ section.id }}-padding">
-  <div>
-    <h1 class="customer__title">{{ 'customer.account.title' | t }}</h1>
-    <a href="{{ routes.account_url }}">{{ 'customer.account.return' | t }}</a>
-  </div>
-
-  <div>
-    <div>
-      <h2>{{ 'customer.order.title' | t: name: order.name }}</h2>
+<div class="mk-pg mk-section page-width section-{{ section.id }}-padding">
+  <a class="mk-link mk-back" href="{{ routes.account_url }}">
+    {%- render 'mk-icon', name: 'arrow-left', size: 20 %}
+    {{ 'customer.account.return' | t }}
+  </a>
+  <div class="mk-head mk-acct__head">
+    <div class="mk-head__main">
+      <h1 class="mk-title">{{ 'customer.order.title' | t: name: order.name }}</h1>
       {%- assign order_date = order.created_at | time_tag: format: 'date_at_time' -%}
-      <p>{{ 'customer.order.date_html' | t: date: order_date }}</p>
-      {%- if order.cancelled -%}
-        {%- assign cancelled_at = order.cancelled_at | time_tag: format: 'date_at_time' -%}
-        <p>{{ 'customer.order.cancelled_html' | t: date: cancelled_at }}</p>
-        <p>{{ 'customer.order.cancelled_reason' | t: reason: order.cancel_reason_label }}</p>
-      {%- endif -%}
+      <p class="mk-text">{{ 'customer.order.date_html' | t: date: order_date }}</p>
+    </div>
+  </div>
+  {%- if order.cancelled -%}
+    {%- assign cancelled_at = order.cancelled_at | time_tag: format: 'date_at_time' -%}
+    <div class="mk-note mk-note--error mk-order__cancelled">
+      <p>{{ 'customer.order.cancelled_html' | t: date: cancelled_at }}</p>
+      <p>{{ 'customer.order.cancelled_reason' | t: reason: order.cancel_reason_label }}</p>
+    </div>
+  {%- endif -%}
 
-      <table role="table" class="order-details">
+  <div class="mk-acct">
+    <div class="mk-acct__main">
+      <table role="table" class="mk-tbl mk-tbl--order">
         <caption class="visually-hidden">
           {{ 'customer.order.title' | t: name: order.name }}
         </caption>
@@ -56,13 +61,13 @@
               >
                 <div>
                   {%- if line_item.url != blank -%}
-                    <a href="{{ line_item.url }}">{{ line_item.title | escape }}</a>
+                    <a class="mk-tbl__name" href="{{ line_item.url }}">{{ line_item.title | escape }}</a>
                   {%- else -%}
-                    <p>{{ line_item.title | escape }}</p>
+                    <p class="mk-tbl__name">{{ line_item.title | escape }}</p>
                   {%- endif -%}
                   {%- assign property_size = line_item.properties | size -%}
                   {%- unless line_item.selling_plan_allocation == null and property_size == 0 -%}
-                    <div class="properties">
+                    <div class="mk-tbl__meta">
                       {%- unless line_item.product.has_only_default_variant -%}
                         <span>
                           {{ line_item.variant.title | escape }}
@@ -92,12 +97,10 @@
                   {%- endunless -%}
 
                   {%- if line_item.line_level_discount_allocations != blank -%}
-                    <ul role="list" aria-label="{{ 'customer.order.discount' | t }}">
+                    <ul class="mk-tbl__offers" role="list" aria-label="{{ 'customer.order.discount' | t }}">
                       {%- for discount_allocation in line_item.line_level_discount_allocations -%}
                         <li>
-                          <span class="svg-wrapper">
-                            {{- 'icon-discount.svg' | inline_asset_content -}}
-                          </span>
+                          {%- render 'mk-icon', name: 'tag', size: 16 -%}
                           {{- discount_allocation.discount_application.title | escape }} (-
                           {{- discount_allocation.amount | money -}}
                           )
@@ -107,7 +110,7 @@
                   {%- endif -%}
 
                   {%- if line_item.fulfillment -%}
-                    <div class="fulfillment">
+                    <div class="mk-tbl__meta">
                       {%- assign created_at = line_item.fulfillment.created_at | time_tag: format: 'date' -%}
                       <span>{{ 'customer.order.fulfilled_at_html' | t: date: created_at }}</span>
 
@@ -218,30 +221,26 @@
             </td>
           </tr>
           {%- if order.cart_level_discount_applications != blank -%}
-            <tr role="row">
-              {%- for discount_application in order.cart_level_discount_applications -%}
+            {%- for discount_application in order.cart_level_discount_applications -%}
+              <tr role="row">
                 <td id="RowDiscount" role="rowheader" scope="row" colspan="4">
                   {{ 'customer.order.discount' | t }}
-                  <span class="cart-discount">
-                    <span class="svg-wrapper">
-                      {{- 'icon-discount.svg' | inline_asset_content -}}
-                    </span>
+                  <span class="mk-tbl__offer">
+                    {%- render 'mk-icon', name: 'tag', size: 16 -%}
                     {{- discount_application.title | escape -}}
                   </span>
                 </td>
                 <td headers="RowDiscount" role="cell" data-label="{{ 'customer.order.discount' | t }}">
                   <div>
                     <span>-{{ discount_application.total_allocated_amount | money }}</span>
-                    <span class="cart-discount">
-                      <span class="svg-wrapper">
-                        {{- 'icon-discount.svg' | inline_asset_content -}}
-                      </span>
+                    <span class="mk-tbl__offer">
+                      {%- render 'mk-icon', name: 'tag', size: 16 -%}
                       {{- discount_application.title | escape -}}
                     </span>
                   </div>
                 </td>
-              {%- endfor -%}
-            </tr>
+              </tr>
+            {%- endfor -%}
           {%- endif -%}
           {%- for shipping_method in order.shipping_methods -%}
             <tr role="row">
@@ -295,7 +294,7 @@
               </td>
             </tr>
           {%- endif -%}
-          <tr role="row">
+          <tr class="mk-tbl__total" role="row">
             <td id="RowTotal" role="rowheader" scope="row" colspan="3">{{ 'customer.order.total' | t }}</td>
             <td headers="RowTotal" role="cell" colspan="2" data-label="{{ 'customer.order.total' | t }}">
               {{ order.total_net_amount | money_with_currency }}
@@ -304,20 +303,20 @@
         </tfoot>
       </table>
     </div>
-    <div>
-      <div>
-        <h2>{{ 'customer.order.billing_address' | t }}</h2>
-        <p>
-          <strong>{{ 'customer.order.payment_status' | t }}:</strong>
-          {{ order.financial_status_label }}
+    <div class="mk-acct__side">
+      <div class="mk-card mk-acct__card">
+        <h2 class="mk-title mk-title--sm">{{ 'customer.order.billing_address' | t }}</h2>
+        <p class="mk-acct__status">
+          <span>{{ 'customer.order.payment_status' | t }}</span>
+          <strong class="mk-chip">{{ order.financial_status_label }}</strong>
         </p>
         {{ order.billing_address | format_address }}
       </div>
-      <div>
-        <h2>{{ 'customer.order.shipping_address' | t }}</h2>
-        <p>
-          <strong>{{ 'customer.order.fulfillment_status' | t }}:</strong>
-          {{ order.fulfillment_status_label }}
+      <div class="mk-card mk-acct__card">
+        <h2 class="mk-title mk-title--sm">{{ 'customer.order.shipping_address' | t }}</h2>
+        <p class="mk-acct__status">
+          <span>{{ 'customer.order.fulfillment_status' | t }}</span>
+          <strong class="mk-chip">{{ order.fulfillment_status_label }}</strong>
         </p>
         {{ order.shipping_address | format_address }}
       </div>

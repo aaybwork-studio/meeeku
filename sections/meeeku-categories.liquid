@@ -1,335 +1,179 @@
 {% comment %}
-  Meeeku Luxury Bento Category Grid (Shopify OS 2.0 CMS Connected)
-  Add, remove and reorder category cards in the theme editor. A card can take its title, text, link and picture from a chosen collection.
+  Category cards: one large picture card and smaller ones beside it.
+  Add, remove and reorder cards in the theme editor. A card can take its title, text, link and picture from a chosen collection.
 {% endcomment %}
 
-{% liquid
-  assign badge = section.settings.badge
-  assign title = section.settings.title
-  assign subtitle = section.settings.subtitle
-  assign block_count = section.blocks.size
-%}
+{%- liquid
+  assign st = section.settings
+  assign hero_count = 0
+  assign sub_count = 0
+  for block in section.blocks
+    if block.type == 'hero_card'
+      assign hero_count = hero_count | plus: 1
+    else
+      assign sub_count = sub_count | plus: 1
+    endif
+  endfor
+  assign sub_index = 0
+-%}
 
-{%- if block_count > 0 or request.design_mode -%}
-<div class="page-width meeeku-categories-section" id="MeeekuCategories-{{ section.id }}">
-  {%- if badge != blank or title != blank or subtitle != blank -%}
-  <div style="text-align: center; margin-bottom: 3.5rem; width: 100%;">
-    {% if badge != blank %}
-      <span class="meeeku-badge meeeku-badge--ethnic" style="font-size: 1.25rem; padding: 0.4rem 1.4rem; display: inline-block; margin-bottom: 0.5rem;">
-        {{ badge }}
-      </span>
-    {% endif %}
-    {% if title != blank %}
-      <h2 class="h1" style="color: #3D2355; margin: 0.6rem auto; font-size: 3.6rem; font-weight: 800; text-align: center;">
-        {{ title }}
-      </h2>
-    {% endif %}
-    {% if subtitle != blank %}
-      <p style="color: #6B3FA0; font-size: 1.65rem; max-width: 650px; margin: 0.5rem auto 0; text-align: center; line-height: 1.5;">
-        {{ subtitle }}
-      </p>
-    {% endif %}
-  </div>
-  {%- endif -%}
+{%- if section.blocks.size > 0 or request.design_mode -%}
+<div class="mk-section mk-bento" id="MeeekuCategories-{{ section.id }}">
+  <div class="page-width">
+    <div class="mk-head">
+      {%- render 'mk-section-head', label: st.badge, title: st.title, text: st.subtitle -%}
+    </div>
 
-  <div class="meeeku-bento-grid">
-    {% if block_count == 0 %}
-      <p style="grid-column: 1 / -1; text-align: center; color: #666; font-size: 1.5rem;">Add a category card to get started.</p>
-    {% endif %}
-    {% for block in section.blocks %}
-        {% case block.type %}
-          {% when 'hero_card' %}
-            {% liquid
-              assign col = block.settings.collection
-              assign card_link = block.settings.link | default: col.url | default: routes.all_products_collection_url
-              assign card_img = block.settings.image | default: col.image
-              assign card_title = block.settings.title | default: col.title
-              assign card_desc = block.settings.description | default: col.description
-              assign card_badge = block.settings.badge_text
-              assign card_tag = block.settings.tag
-              assign card_btn = block.settings.button_label
-              assign default_asset = ''
-              if block.settings.default_image == 'lehenga'
-                assign default_asset = 'meeeku_prod_yellow_lehenga.jpg'
-              endif
-            %}
-            <a href="{{ card_link }}" class="meeeku-bento-card meeeku-bento-card--hero" {{ block.shopify_attributes }}>
-              <div class="meeeku-bento-card__media">
-                {% if card_img != blank %}
-                  <img src="{{ card_img | image_url: width: 800 }}" alt="{{ card_title | escape }}" class="meeeku-bento-img" width="800" height="900" loading="eager">
-                {% elsif default_asset != blank %}
-                  <img src="{{ default_asset | asset_url }}" alt="{{ card_title | escape }}" class="meeeku-bento-img" width="800" height="900" loading="eager">
-                {% endif %}
-                {% if card_badge != blank %}
-                  <span class="meeeku-badge meeeku-badge--overlay-hero">{{ card_badge }}</span>
-                {% endif %}
-              </div>
-              <div class="meeeku-bento-card__content">
-                {% if card_tag != blank %}<div class="meeeku-bento-tag">{{ card_tag }}</div>{% endif %}
-                {% if card_title != blank %}<h3>{{ card_title }}</h3>{% endif %}
-                {% if card_desc != blank %}<p>{{ card_desc }}</p>{% endif %}
-                {% if card_btn != blank %}
-                  <span class="button button--primary meeeku-bento-btn">
-                    {{ card_btn }}
-                  </span>
-                {% endif %}
-              </div>
-            </a>
+    {%- if section.blocks.size == 0 -%}
+      <p class="mk-note">Add a category card to get started.</p>
+    {%- endif -%}
 
-          {% when 'category_card' %}
-            {% liquid
-              assign col = block.settings.collection
-              assign card_link = block.settings.link | default: col.url | default: routes.all_products_collection_url
-              assign card_img = block.settings.image | default: col.image
-              assign card_title = block.settings.title | default: col.title
-              assign card_desc = block.settings.description | default: col.description
-              assign card_badge = block.settings.badge_text
-              assign card_btn = block.settings.button_label
-              assign card_type = block.settings.card_type | default: 'tees'
-              assign default_asset = 'meeeku_prod_bunny_tee.jpg'
-              if card_type == 'coords'
-                assign default_asset = 'meeeku_prod_vanilla_cream_coord.jpg'
-              elsif card_type == 'boys'
-                assign default_asset = 'placeholder_boys_teaser.jpg'
-              elsif card_type == 'dresses'
-                assign default_asset = 'placeholder_ethnic_1.jpg'
-              endif
-            %}
-            <a href="{{ card_link }}" class="meeeku-bento-card meeeku-bento-card--sub meeeku-bento-card--{{ card_type }}" {{ block.shopify_attributes }}>
-              <div class="meeeku-bento-card__media">
-                {% if card_img != blank %}
-                  <img src="{{ card_img | image_url: width: 600 }}" alt="{{ card_title | escape }}" class="meeeku-bento-img" width="500" height="600" loading="lazy">
-                {% else %}
-                  <img src="{{ default_asset | asset_url }}" alt="{{ card_title | escape }}" class="meeeku-bento-img" width="500" height="600" loading="lazy">
-                {% endif %}
-                {% if card_badge != blank %}
-                  <span class="meeeku-badge meeeku-badge--overlay-sub" style="background: {{ block.settings.badge_bg | default: '#E8F5E9' }}; color: {{ block.settings.badge_color | default: '#2E7D32' }};">
-                    {{ card_badge }}
-                  </span>
-                {% endif %}
-              </div>
-              <div class="meeeku-bento-card__content">
-                {% if card_title != blank %}<h3>{{ card_title }}</h3>{% endif %}
-                {% if card_desc != blank %}<p>{{ card_desc }}</p>{% endif %}
-                {% if card_btn != blank %}
-                  <span class="button button--primary meeeku-bento-btn-sub" style="background: {{ block.settings.button_bg | default: '#2E7D32' }}; border-color: {{ block.settings.button_bg | default: '#2E7D32' }}; color: {{ block.settings.button_color | default: '#FFF' }};">
-                    {{ card_btn }}
-                  </span>
-                {% endif %}
-              </div>
-            </a>
-        {% endcase %}
-    {% endfor %}
+    <div class="mk-bento__grid{% if hero_count > 0 %} has-hero{% endif %} has-{{ sub_count }}">
+      {%- for block in section.blocks -%}
+        {%- liquid
+          assign bs = block.settings
+          assign col = bs.collection
+          assign card_link = bs.link | default: col.url | default: routes.all_products_collection_url
+          assign card_img = bs.image | default: col.image
+          assign card_title = bs.title | default: col.title
+          assign card_text = bs.description
+          if card_text == blank
+            assign card_text = col.description | strip_html | strip | truncate: 140
+          endif
+
+          assign default_asset = ''
+          assign card_class = 'mk-bento__card--sub'
+          assign img_sizes = '(min-width: 990px) 280px, 46vw'
+          if block.type == 'hero_card'
+            assign card_class = 'mk-bento__card--hero'
+            assign img_sizes = '(min-width: 1200px) 540px, (min-width: 750px) 48vw, 94vw'
+            if bs.default_image == 'lehenga'
+              assign default_asset = 'meeeku_prod_yellow_lehenga.jpg'
+            elsif bs.default_image == 'lehenga_worn'
+              assign default_asset = 'meeeku_prod_yellow_lehenga_model.jpg'
+            endif
+          else
+            assign sub_index = sub_index | plus: 1
+            assign default_asset = 'meeeku_prod_bunny_tee.jpg'
+            if bs.card_type == 'coords'
+              assign default_asset = 'meeeku_prod_vanilla_cream_coord.jpg'
+            elsif bs.card_type == 'boys'
+              assign default_asset = 'placeholder_boys_teaser.jpg'
+            elsif bs.card_type == 'dresses'
+              assign default_asset = 'placeholder_ethnic_1.jpg'
+            endif
+            if sub_index == 3 and sub_count == 3
+              assign card_class = 'mk-bento__card--sub mk-bento__card--wide'
+            endif
+          endif
+        -%}
+        <article class="mk-bento__card {{ card_class }} mk-motion" {{ block.shopify_attributes }}>
+          {%- if card_img != blank or default_asset != blank -%}
+            <div class="mk-bento__photo">
+              {%- if card_img != blank -%}
+                <img
+                  src="{{ card_img | image_url: width: 900 }}"
+                  srcset="{{ card_img | image_url: width: 360 }} 360w, {{ card_img | image_url: width: 600 }} 600w, {{ card_img | image_url: width: 900 }} 900w, {{ card_img | image_url: width: 1200 }} 1200w"
+                  sizes="{{ img_sizes }}"
+                  alt="" width="900" height="{{ 900 | divided_by: card_img.aspect_ratio | round }}" loading="lazy"
+                >
+              {%- else -%}
+                <img src="{{ default_asset | asset_url }}" alt="" width="900" height="1200" loading="lazy">
+              {%- endif -%}
+              {%- if bs.badge_text != blank -%}
+                <span class="mk-bento__badge"{% if block.type == 'category_card' %} style="background: {{ bs.badge_bg | default: '#FFFFFF' }}; color: {{ bs.badge_color | default: '#3D2355' }};"{% endif %}>{{ bs.badge_text | escape }}</span>
+              {%- endif -%}
+            </div>
+          {%- endif -%}
+          <div class="mk-bento__body">
+            {%- if bs.tag != blank -%}<p class="mk-label">{{ bs.tag | escape }}</p>{%- endif -%}
+            {%- if card_title != blank -%}
+              <h3 class="mk-bento__title"><a class="mk-bento__link" href="{{ card_link }}"><span class="mk-draw">{{ card_title | escape }}</span></a></h3>
+            {%- endif -%}
+            {%- if card_text != blank -%}<p class="mk-bento__text">{{ card_text | escape }}</p>{%- endif -%}
+            {%- if bs.button_label != blank -%}
+              <p class="mk-bento__go">
+                {%- if card_title == blank -%}<a class="mk-bento__link" href="{{ card_link }}">{{ bs.button_label | escape }}</a>{%- else -%}<span>{{ bs.button_label | escape }}</span>{%- endif -%}
+                <span class="mk-bento__seal" aria-hidden="true"{% if block.type == 'category_card' %} style="--seal: {{ bs.button_bg | default: '#C2185B' }}; --seal-ink: {{ bs.button_color | default: '#FFFFFF' }};"{% endif %}>
+                  <span class="mk-bento__disc mk-turn mk-round"></span>
+                  {%- render 'mk-icon', name: 'arrow-right', size: 18 -%}
+                </span>
+              </p>
+            {%- elsif card_title == blank -%}
+              <a class="mk-bento__link" href="{{ card_link }}" aria-label="{{ bs.badge_text | default: 'Shop this category' | escape }}"></a>
+            {%- endif -%}
+          </div>
+        </article>
+      {%- endfor -%}
+    </div>
   </div>
 </div>
 {%- endif -%}
 
 <style>
-.meeeku-categories-section {
-  padding-top: 4rem;
-  padding-bottom: 5rem;
-}
-.meeeku-bento-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2.2rem;
-}
-.meeeku-bento-card {
-  text-decoration: none !important;
-  color: inherit !important;
-  background: #FFFDF7;
-  border-radius: 28px;
-  overflow: hidden;
-  box-shadow: 0 10px 30px rgba(107, 63, 160, 0.07);
-  border: 2px solid #F8BBD0;
-  transition: transform 0.35s ease, box-shadow 0.35s ease;
-  display: flex;
-  flex-direction: column;
-  cursor: pointer;
-  position: relative;
-}
-.meeeku-bento-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 18px 45px rgba(107, 63, 160, 0.16);
-}
-.meeeku-bento-card--hero {
-  grid-column: span 3;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  background: linear-gradient(135deg, #FFFDF7 0%, #FFF5F8 100%);
-  border: 2.5px solid #FF6097;
-}
-.meeeku-bento-card--hero .meeeku-bento-card__media {
-  height: 420px;
-  position: relative;
-  overflow: hidden;
-}
-.meeeku-bento-card--hero .meeeku-bento-card__content {
-  padding: 3.5rem;
-  text-align: left;
-}
-.meeeku-bento-tag {
-  display: inline-block;
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #FF6097;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 0.8rem;
-}
-.meeeku-bento-card--hero h3 {
-  color: #3D2355;
-  font-size: 3.2rem;
-  font-weight: 800;
-  margin-bottom: 1.2rem;
-  line-height: 1.25;
-}
-.meeeku-bento-card--hero p {
-  color: #555;
-  font-size: 1.6rem;
-  line-height: 1.6;
-  margin-bottom: 2.2rem;
-}
-.meeeku-bento-btn {
-  border-radius: 30px !important;
-  font-size: 1.55rem !important;
-  padding: 1.2rem 2.8rem !important;
-  font-weight: 700 !important;
-}
+.mk-bento__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+.mk-bento__card--sub:not(.mk-bento__card--wide) .mk-bento__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.mk-bento__card { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1.5px solid var(--mk-line); border-radius: var(--mk-radius); background: #fff; color: var(--mk-ink); transition: border-color var(--mk-fast) ease; }
+.mk-bento__card:hover { border-color: var(--mk-blush); }
+.mk-bento__photo { position: relative; overflow: hidden; aspect-ratio: 1; background: var(--mk-wash); }
+.mk-bento__photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.mk-bento__badge { position: absolute; top: 1rem; left: 1rem; max-width: calc(100% - 2rem); padding: 0.5rem 1.1rem; border-radius: 1.4rem; background: #fff; color: var(--mk-ink); font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
+.mk-bento__body { display: flex; flex-direction: column; flex: 1; align-items: flex-start; padding: 1.4rem 1.4rem 1.6rem; }
+.mk-bento__title { margin: 0; font-size: 1.8rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+.mk-bento__link { color: var(--mk-ink); text-decoration: none; }
+/* the link covers the whole card */
+.mk-bento__link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: var(--mk-radius); }
+.mk-section .mk-bento__link:focus-visible { outline: none; }
+.mk-bento__link:focus-visible::after { outline: 3px solid var(--mk-violet); outline-offset: -3px; }
+.mk-bento__text { margin: 0.6rem 0 0; font-size: 1.4rem; line-height: 1.5; color: var(--mk-soft); text-wrap: pretty; }
+.mk-bento__go { display: flex; align-items: center; gap: 1rem; margin: auto 0 0; padding-top: 1.2rem; font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.mk-bento__seal { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 3.8rem; height: 3.8rem; color: var(--seal-ink, #fff); }
+.mk-bento__seal > * { grid-area: 1 / 1; }
+.mk-bento__disc { width: 100%; height: 100%; background: var(--seal, var(--mk-deep)); }
+.mk-bento__seal .mk-i { position: relative; }
 
-.meeeku-bento-card--sub {
-  border: 2px dashed #B39DDB;
-  background: #FCF9FF;
-}
-.meeeku-bento-card--coords { border-color: #80CBC4; background: #F4FBFB; }
-.meeeku-bento-card--nightsuits { border-color: #CE93D8; background: #FAFAFE; }
-.meeeku-bento-card--boys { border-color: #FFE082; background: #FFFDF5; }
-.meeeku-bento-card--dresses { border-color: #80DEEA; background: #F0FDFE; }
+.mk-bento__card--hero { grid-column: 1 / -1; }
+.mk-bento__card--hero .mk-bento__photo { aspect-ratio: 5 / 6; }
+.mk-bento__card--hero img { object-position: 50% 20%; }
+.mk-bento__card--hero .mk-bento__title { font-size: clamp(2.4rem, 2rem + 1.2vw, 3.2rem); line-height: 1.12; }
+.mk-bento__card--hero .mk-bento__text { max-width: 52ch; font-size: 1.6rem; }
+.mk-bento__card--wide { grid-column: 1 / -1; flex-direction: row; align-items: stretch; }
+.mk-bento__card--wide .mk-bento__photo { flex: 0 0 46%; aspect-ratio: auto; min-height: 16rem; }
+.mk-bento__card--wide .mk-bento__body { justify-content: center; }
+.mk-bento__card--wide .mk-bento__go { margin-top: 0; }
 
-.meeeku-bento-card--sub .meeeku-bento-card__media {
-  height: 280px;
-  position: relative;
-  overflow: hidden;
+@media screen and (min-width: 750px) {
+  .mk-bento__grid { gap: 3.2rem 2rem; }
+  .mk-bento__title { font-size: 2rem; }
+  .mk-bento__text { font-size: 1.5rem; }
+  .mk-bento__card--hero { flex-direction: row; }
+  .mk-bento__body { padding: 2rem 2.2rem 2.2rem; }
+  .mk-bento__card--hero .mk-bento__photo { flex: 0 0 calc(50% - 1rem); }
+  .mk-bento__card--hero .mk-bento__body { justify-content: center; }
+  .mk-bento__card--hero .mk-bento__go { margin-top: 0; padding-top: 2rem; }
+  .mk-bento__card--wide .mk-bento__photo { flex-basis: calc(50% - 1rem); }
 }
-.meeeku-bento-card--sub .meeeku-bento-card__content {
-  padding: 2.2rem 1.8rem;
-  text-align: center;
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+@media screen and (min-width: 990px) {
+  .mk-bento__grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2rem; }
+  .mk-bento__card--sub { grid-column: span 3; }
+  .mk-bento__card--wide { grid-column: 7 / -1; }
+  .has-1 .mk-bento__card--sub { grid-column: span 6; }
+  .has-2:not(.has-hero) .mk-bento__card--sub { grid-column: span 6; }
+  .has-3:not(.has-hero) .mk-bento__card--sub { grid-column: span 4; flex-direction: column; }
+  .has-3:not(.has-hero) .mk-bento__card--wide .mk-bento__photo { flex: none; }
+  .mk-bento__card--hero { grid-column: 1 / 7; grid-row: 1 / span 2; flex-direction: column; }
+  .has-0 .mk-bento__card--hero, .has-1 .mk-bento__card--hero, .has-2 .mk-bento__card--hero { grid-row: 1; }
+  .mk-bento__card--hero .mk-bento__photo { flex: 1 1 auto; min-height: 44rem; aspect-ratio: auto; }
+  .mk-bento__card--hero .mk-bento__body { flex: none; }
 }
-.meeeku-bento-card--sub h3 {
-  color: #3D2355;
-  font-size: 2.2rem;
-  font-weight: 800;
-  margin-bottom: 0.6rem;
+@media (prefers-reduced-motion: no-preference) {
+  .mk-bento__photo img { transition: transform var(--mk-slow) var(--mk-ease); }
 }
-.meeeku-bento-card--sub p {
-  color: #666;
-  font-size: 1.45rem;
-  line-height: 1.5;
-  margin-bottom: 1.8rem;
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .mk-bento__card:hover .mk-bento__photo img { transform: scale(1.035); }
 }
-.meeeku-bento-btn-sub {
-  border-radius: 30px !important;
-  font-size: 1.35rem !important;
-  padding: 1rem 1.8rem !important;
-  font-weight: 700 !important;
-  width: 100%;
-}
-.meeeku-bento-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-  transition: transform 0.5s ease;
-}
-.meeeku-bento-card:hover .meeeku-bento-img {
-  transform: scale(1.06);
-}
-.meeeku-badge--overlay-hero {
-  position: absolute;
-  top: 1.5rem;
-  left: 1.5rem;
-  z-index: 2;
-  background: linear-gradient(135deg, #FF6097, #E91E63);
-  color: #FFF;
-  font-weight: 800;
-  padding: 0.5rem 1.4rem;
-  border-radius: 30px;
-  font-size: 1.15rem;
-  box-shadow: 0 4px 14px rgba(255, 96, 151, 0.4);
-}
-.meeeku-badge--overlay-sub {
-  position: absolute;
-  top: 1.2rem;
-  left: 1.2rem;
-  z-index: 2;
-  font-weight: 800;
-  padding: 0.4rem 1.1rem;
-  border-radius: 30px;
-  font-size: 1.1rem;
-}
-
-@media screen and (min-width: 750px) and (max-width: 989px) {
-  .meeeku-bento-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 2rem;
-  }
-  .meeeku-bento-card--hero {
-    grid-column: span 2;
-    grid-template-columns: 1fr 1fr;
-  }
-  .meeeku-bento-card--hero .meeeku-bento-card__media {
-    height: 340px;
-  }
-  .meeeku-bento-card--hero .meeeku-bento-card__content {
-    padding: 2.5rem;
-  }
-}
-
-@media screen and (max-width: 749px) {
-  .meeeku-categories-section {
-    padding-top: 2.5rem;
-    padding-bottom: 3.5rem;
-  }
-  .meeeku-bento-grid {
-    grid-template-columns: 1fr;
-    gap: 1.8rem;
-  }
-  .meeeku-bento-card--hero {
-    grid-column: span 1;
-    grid-template-columns: 1fr;
-  }
-  .meeeku-bento-card--hero .meeeku-bento-card__media {
-    height: 260px;
-  }
-  .meeeku-bento-card--hero .meeeku-bento-card__content {
-    padding: 2rem 1.6rem;
-  }
-  .meeeku-bento-card--hero h3 {
-    font-size: 2.2rem;
-  }
-  .meeeku-bento-card--hero p {
-    font-size: 1.4rem;
-    margin-bottom: 1.5rem;
-  }
-  .meeeku-bento-card--sub .meeeku-bento-card__media {
-    height: 220px;
-  }
-  .meeeku-bento-card--sub .meeeku-bento-card__content {
-    padding: 1.8rem 1.4rem;
-  }
-  .meeeku-bento-card--sub h3 {
-    font-size: 1.9rem;
-  }
-  .meeeku-bento-card--sub p {
-    font-size: 1.35rem;
-    margin-bottom: 1.4rem;
-  }
-}
+@media (hover: hover) { .mk-bento__card:hover .mk-draw { background-size: 100% 2px; } }
+.mk-bento__link:focus-visible .mk-draw { background-size: 100% 2px; }
 </style>
 
 {% schema %}
@@ -354,7 +198,7 @@
       "type": "textarea",
       "id": "subtitle",
       "label": "Subheading",
-      "default": "100% Soft Cotton Muslin Lining • Zero-Itch Guarantee • Handcrafted for Little Princesses (0-6Y)"
+      "default": "Zero-itch guarantee, handcrafted for little ones. Sizes from 0-3 months to 7-8 years."
     }
   ],
   "blocks": [
@@ -380,8 +224,18 @@
           "id": "default_image",
           "label": "Built-in picture (used until you upload an image)",
           "options": [
-            { "value": "none", "label": "None" },
-            { "value": "lehenga", "label": "Yellow lehenga" }
+            {
+              "value": "none",
+              "label": "None"
+            },
+            {
+              "value": "lehenga",
+              "label": "Yellow lehenga"
+            },
+            {
+              "value": "lehenga_worn",
+              "label": "Yellow lehenga, worn"
+            }
           ],
           "default": "none"
         },
@@ -389,7 +243,7 @@
           "type": "text",
           "id": "badge_text",
           "label": "Badge text",
-          "default": "👑 IN STOCK • ETHNIC WEAR"
+          "default": "In stock: ethnic wear"
         },
         {
           "type": "text",
@@ -408,13 +262,14 @@
           "id": "description",
           "label": "Description",
           "info": "If empty, the collection description is used.",
-          "default": "Vibrant Chanderi, Phulkari, Jacquard & Zardozi Lehengas crafted with 100% soft skin-safe muslin cotton linings for itch-free twirling all day."
+          "default": "Vibrant Chanderi, Phulkari, Jacquard & Zardozi lehengas, with soft skin-safe cotton linings on selected styles for itch-free twirling."
         },
         {
           "type": "text",
           "id": "button_label",
-          "label": "Button text",
-          "default": "Explore Royal Lehengas 👑"
+          "label": "Link text",
+          "default": "Explore Royal Lehengas",
+          "info": "Shown next to the round arrow. The whole card is the link."
         },
         {
           "type": "url",
@@ -442,14 +297,29 @@
         {
           "type": "select",
           "id": "card_type",
-          "label": "Card colour theme and built-in picture",
-          "info": "The built-in picture is used until you upload a card image or pick a collection with an image.",
+          "label": "Built-in picture",
+          "info": "Used until you upload a card image or pick a collection with an image.",
           "options": [
-            { "value": "tees", "label": "T-Shirts (Green)" },
-            { "value": "coords", "label": "Co-ord Sets (Teal)" },
-            { "value": "boys", "label": "Boys Line (Amber)" },
-            { "value": "dresses", "label": "Western Dresses (Cyan)" },
-            { "value": "nightsuits", "label": "Nightsuits (Purple)" }
+            {
+              "value": "tees",
+              "label": "T-Shirts (Green)"
+            },
+            {
+              "value": "coords",
+              "label": "Co-ord Sets (Teal)"
+            },
+            {
+              "value": "boys",
+              "label": "Boys Line (Amber)"
+            },
+            {
+              "value": "dresses",
+              "label": "Western Dresses (Cyan)"
+            },
+            {
+              "value": "nightsuits",
+              "label": "Nightsuits (Purple)"
+            }
           ],
           "default": "tees"
         },
@@ -457,7 +327,7 @@
           "type": "text",
           "id": "badge_text",
           "label": "Badge text",
-          "default": "👕 IN STOCK • EVERYDAY WEAR"
+          "default": "In stock: everyday wear"
         },
         {
           "type": "color",
@@ -483,24 +353,25 @@
           "id": "description",
           "label": "Description",
           "info": "If empty, the collection description is used.",
-          "default": "Ultra-soft, skin-safe pure combed cotton tees with playful hand-drawn prints. Sizes 0-6M to 2-3Y."
+          "default": "Ultra-soft, skin-safe cotton tees with playful prints. Sizes 6-12M to 3-4Y."
         },
         {
           "type": "text",
           "id": "button_label",
-          "label": "Button text",
-          "default": "Shop Basic Tees 👕"
+          "label": "Link text",
+          "default": "Shop Basic Tees",
+          "info": "Shown next to the round arrow. The whole card is the link."
         },
         {
           "type": "color",
           "id": "button_bg",
-          "label": "Button background colour",
+          "label": "Arrow background colour",
           "default": "#2E7D32"
         },
         {
           "type": "color",
           "id": "button_color",
-          "label": "Button text colour",
+          "label": "Arrow colour",
           "default": "#FFFFFF"
         },
         {
@@ -520,9 +391,9 @@
           "type": "hero_card",
           "settings": {
             "title": "Royal Indian Ethnic Lehengas",
-            "badge_text": "👑 IN STOCK • ETHNIC WEAR",
+            "badge_text": "In stock: ethnic wear",
             "tag": "Featured Collection",
-            "button_label": "Explore Royal Lehengas 👑",
+            "button_label": "Explore Royal Lehengas",
             "link": "/collections/all?category=ethnic"
           }
         },
@@ -531,10 +402,10 @@
           "settings": {
             "card_type": "tees",
             "title": "Everyday Cotton T-Shirts",
-            "badge_text": "👕 IN STOCK • EVERYDAY WEAR",
+            "badge_text": "In stock: everyday wear",
             "badge_bg": "#E8F5E9",
             "badge_color": "#2E7D32",
-            "button_label": "Shop Basic Tees 👕",
+            "button_label": "Shop Basic Tees",
             "button_bg": "#2E7D32",
             "link": "/collections/all?category=tees"
           }
@@ -544,10 +415,10 @@
           "settings": {
             "card_type": "coords",
             "title": "2-Piece Cotton Co-ord Sets",
-            "badge_text": "🌸 IN STOCK • 2-PIECE SETS",
+            "badge_text": "In stock: 2-piece sets",
             "badge_bg": "#E0F2F1",
             "badge_color": "#00695C",
-            "button_label": "Shop Co-ords 🌸",
+            "button_label": "Shop Co-ords",
             "button_bg": "#00695C",
             "link": "/collections/all?category=coords"
           }
@@ -557,10 +428,10 @@
           "settings": {
             "card_type": "boys",
             "title": "Boys Collection",
-            "badge_text": "👦 IN STOCK • BOYS WEAR",
+            "badge_text": "In stock: boys wear",
             "badge_bg": "#FFF8E1",
-            "badge_color": "#F57F17",
-            "button_label": "Shop Boys Line 👦",
+            "badge_color": "#8A4B00",
+            "button_label": "Shop Boys Line",
             "button_bg": "#F57F17",
             "link": "/collections/all?category=boys"
           }

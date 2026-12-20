@@ -1,0 +1,35 @@
+{% comment %}
+  Everything a product shelf needs besides its cards: quick view window, texts, icons, styles and script.
+  Render it first inside a root with class "mk-shop mk-shelf" and data-mk-shelf.
+
+  Accepts:
+  - st: section.settings with the "Product cards and quick view" settings
+  - uid: section.id
+{% endcomment %}
+
+{{ 'mk-shelf.css' | asset_url | stylesheet_tag }}
+<script>
+  (function (s) {
+    var root = s.closest('[data-mk-shelf]');
+    if (root) { root.classList.add('mk-js'); }
+  })(document.currentScript);
+</script>
+{%- render 'mk-quick-view',
+  add_text: st.quick_view_add_label,
+  details_text: st.quick_view_details_label,
+  quantity_text: st.quantity_label,
+  error_text: st.quick_view_error_text,
+  uid: uid
+-%}
+{%- render 'mk-shop-icons' -%}
+<script type="application/json" data-mk-strings>
+  {
+    "chooseSize": {{ st.choose_size_label | json }},
+    "chooseFirst": {{ st.choose_first_text | json }},
+    "add": {{ st.quick_view_add_label | json }},
+    "added": {{ st.added_label | json }},
+    "soldOut": {{ st.sold_out_label | json }},
+    "addError": {{ st.add_error_text | json }}
+  }
+</script>
+<script src="{{ 'mk-shelf.js' | asset_url }}" defer="defer"></script>

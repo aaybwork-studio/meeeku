@@ -1,24 +1,19 @@
-{{ 'section-blog-post.css' | asset_url | stylesheet_tag }}
+{{ 'mk-pages.css' | asset_url | stylesheet_tag }}
 
-<article class="article-template">
+<article class="mk-pg mk-section mk-article">
   {%- for block in section.blocks -%}
     {%- case block.type -%}
       {%- when '@app' -%}
-        <div class="page-width page-width--narrow">
+        <div class="page-width"><div class="mk-read">
           {% render block %}
-        </div>
+        </div></div>
       {%- when 'featured_image' -%}
         {%- if article.image -%}
           <div
-            class="article-template__hero-container{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}"
+            class="page-width mk-article__hero mk-article__hero--{{ block.settings.image_height }}{% if article.image.aspect_ratio < 1 %} mk-article__hero--tall{% endif %}"
+            style="--ar: {{ article.image.aspect_ratio | default: 1.5 }};"
             {{ block.shopify_attributes }}
           >
-            <div
-              class="article-template__hero-{{ block.settings.image_height }} media"
-              {% if block.settings.image_height == 'adapt' and article.image %}
-                style="padding-bottom: {{ 1 | divided_by: article.image.aspect_ratio | times: 100 }}%;"
-              {% endif %}
-            >
               <img
                 srcset="
                   {% if article.image.width >= 350 %}{{ article.image | image_url: width: 350 }} 350w,{% endif %}
@@ -37,252 +32,237 @@
                 height="{{ article.image.height }}"
                 alt="{{ article.image.alt | escape }}"
               >
-            </div>
           </div>
         {%- endif -%}
 
       {%- when 'title' -%}
         <header
-          class="page-width page-width--narrow{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}"
+          class="page-width mk-article__head"
           {{ block.shopify_attributes }}
         >
-          <h1
-            class="article-template__title"
-          >
-            {{ article.title | escape }}
-          </h1>
-          {%- if block.settings.blog_show_date -%}
-            <span class="circle-divider caption-with-letter-spacing">
-              {{- article.published_at | time_tag: format: 'date' -}}
-            </span>
-          {%- endif -%}
-          {%- if block.settings.blog_show_author -%}
-            <span class="caption-with-letter-spacing">
-              <span>{{ article.author }}</span>
-            </span>
-          {%- endif -%}
+          <div class="mk-read">
+            <h1 class="mk-title">{{ article.title | escape }}</h1>
+            {%- if block.settings.blog_show_date or block.settings.blog_show_author -%}
+              <p class="mk-post__meta">
+                {%- if block.settings.blog_show_date %}<span>{{ article.published_at | time_tag: format: 'date' }}</span>{% endif -%}
+                {%- if block.settings.blog_show_author %}<span>{{ article.author | escape }}</span>{% endif -%}
+              </p>
+            {%- endif -%}
+          </div>
         </header>
 
       {%- when 'content' -%}
         <div
-          class="article-template__content page-width page-width--narrow rte{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}"
+          class="page-width mk-article__body"
           {{ block.shopify_attributes }}
         >
-          {{ article.content }}
+          <div class="mk-read mk-prose rte">{{ article.content }}</div>
         </div>
 
       {%- when 'share' -%}
         <div
-          class="article-template__social-sharing page-width page-width--narrow{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}"
+          class="page-width mk-article__share"
           {{ block.shopify_attributes }}
         >
           {% assign share_url = request.origin | append: article.url %}
-          {% render 'share-button', block: block, share_link: share_url %}
+          <div class="mk-read">{% render 'share-button', block: block, share_link: share_url %}</div>
         </div>
     {%- endcase -%}
   {%- endfor -%}
 
-  <div class="article-template__back element-margin-top center{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
-    <a href="{{ blog.url }}" class="article-template__link link animate-arrow">
-      <span class="icon-wrap">
-        <span class="svg-wrapper">
-          {{- 'icon-arrow.svg' | inline_asset_content -}}
-        </span>
-      </span>
-      {{ 'blogs.article.back_to_blog' | t: title: blog.title | escape }}
-    </a>
+  <div class="page-width{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}">
+    <div class="mk-read mk-article__back">
+      <a href="{{ blog.url }}" class="mk-link">
+        {%- render 'mk-icon', name: 'arrow-left', size: 20 %}
+        {{ 'blogs.article.back_to_blog' | t: title: blog.title | escape }}
+      </a>
+    </div>
   </div>
   {%- if blog.comments_enabled? -%}
-    <div class="article-template__comment-wrapper background-secondary">
+    <div class="mk-comments">
       <div
         id="comments"
-        class="page-width page-width--narrow{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}"
+        class="page-width{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}"
       >
+        <div class="mk-read">
         {%- if article.comments_count > 0 -%}
           {%- assign anchorId = '#Comments-' | append: article.id -%}
 
-          <h2 id="Comments-{{ article.id }}" tabindex="-1">
+          <h2 class="mk-title mk-title--sm" id="Comments-{{ article.id }}" tabindex="-1">
             {{ 'blogs.article.comments' | t: count: article.comments_count }}
           </h2>
           {% paginate article.comments by 5 %}
-            <div class="article-template__comments">
+            <div class="mk-comments__list">
               {%- if comment.status == 'pending' and comment.content -%}
-                <article id="{{ comment.id }}" class="article-template__comments-comment">
+                <article id="{{ comment.id }}" class="mk-comment">
                   {{ comment.content }}
-                  <footer class="right">
-                    <span class="circle-divider caption-with-letter-spacing">{{ comment.author }}</span>
-                  </footer>
+                  <footer class="mk-post__meta"><span>{{ comment.author }}</span></footer>
                 </article>
               {%- endif -%}
 
               {%- for comment in article.comments -%}
-                <article id="{{ comment.id }}" class="article-template__comments-comment">
+                <article id="{{ comment.id }}" class="mk-comment">
                   {{ comment.content }}
-                  <footer class="right">
-                    <span class="circle-divider caption-with-letter-spacing">{{ comment.author }}</span
-                    ><span class="caption-with-letter-spacing">
-                      {{- comment.created_at | time_tag: format: 'date' -}}
-                    </span>
+                  <footer class="mk-post__meta">
+                    <span>{{ comment.author }}</span><span>{{ comment.created_at | time_tag: format: 'date' }}</span>
                   </footer>
                 </article>
               {%- endfor -%}
-              {% render 'pagination', paginate: paginate, anchor: anchorId %}
+              {%- if paginate.pages > 1 and paginate.parts.size > 0 -%}
+                <nav class="mk-pager" role="navigation" aria-label="{{ 'general.pagination.label' | t }}">
+                  <ul role="list">
+                    {%- if paginate.previous -%}
+                      <li>
+                        <a class="mk-icon-hit" href="{{ paginate.previous.url }}{{ anchorId }}" aria-label="{{ 'general.pagination.previous' | t }}">
+                          {%- render 'mk-icon', name: 'chevron-left', size: 20 -%}
+                        </a>
+                      </li>
+                    {%- endif -%}
+                    {%- for part in paginate.parts -%}
+                      <li>
+                        {%- if part.is_link -%}
+                          <a href="{{ part.url }}{{ anchorId }}" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">{{ part.title }}</a>
+                        {%- elsif part.title == paginate.current_page -%}
+                          <span aria-current="page" aria-label="{{ 'general.pagination.page' | t: number: part.title }}">{{ part.title }}</span>
+                        {%- else -%}
+                          <span>{{ part.title }}</span>
+                        {%- endif -%}
+                      </li>
+                    {%- endfor -%}
+                    {%- if paginate.next -%}
+                      <li>
+                        <a class="mk-icon-hit" href="{{ paginate.next.url }}{{ anchorId }}" aria-label="{{ 'general.pagination.next' | t }}">
+                          {%- render 'mk-icon', name: 'chevron-right', size: 20 -%}
+                        </a>
+                      </li>
+                    {%- endif -%}
+                  </ul>
+                </nav>
+              {%- endif -%}
             </div>
           {% endpaginate %}
         {%- endif -%}
-        {% form 'new_comment', article %}
+        {% form 'new_comment', article, class: 'mk-form mk-comments__form' %}
           {%- liquid
             assign post_message = 'blogs.article.success'
             if blog.moderated? and comment.status == 'unapproved'
               assign post_message = 'blogs.article.success_moderated'
             endif
           -%}
-          <h2>{{ 'blogs.article.comment_form_title' | t }}</h2>
+          <h2 class="mk-title mk-title--sm">{{ 'blogs.article.comment_form_title' | t }}</h2>
           {%- if form.errors -%}
-            <div class="form__message" role="alert">
-              <h3 class="form-status caption-large text-body" tabindex="-1" autofocus>
-                <span class="svg-wrapper">
-                  {{- 'icon-error.svg' | inline_asset_content -}}
-                </span>
-                {{ 'templates.contact.form.error_heading' | t }}
-              </h3>
-            </div>
-            <ul class="form-status-list caption-large">
+            <div class="mk-note mk-note--error mk-errors" role="alert">
+              {% render 'mk-icon', name: 'info', size: 22 %}
+              <div>
+                <h3 tabindex="-1" autofocus>{{ 'templates.contact.form.error_heading' | t }}</h3>
+                <ul>
               {%- for field in form.errors -%}
                 <li>
-                  <a href="#CommentForm-{{ field }}" class="link">
+                  <a href="#CommentForm-{{ field }}">
                     {%- if form.errors.translated_fields[field] contains 'author' -%}
                       {{ 'blogs.article.name' | t }}
                     {%- elsif form.errors.translated_fields[field] contains 'body' -%}
                       {{ 'blogs.article.message' | t }}
                     {%- else -%}
                       {{ form.errors.translated_fields[field] }}
-                    {%- endif -%}
+                    {%- endif %}
                     {{ form.errors.messages[field] }}
                   </a>
                 </li>
               {%- endfor -%}
-            </ul>
+                </ul>
+              </div>
+            </div>
           {%- elsif form.posted_successfully? -%}
-            <div class="form-status-list form__message" role="status">
-              <h3 class="form-status" tabindex="-1" autofocus>
-                <span class="svg-wrapper">
-                  {{- 'icon-success.svg' | inline_asset_content -}}
-                </span>
-                {{ post_message | t }}
-              </h3>
+            <div class="mk-note mk-note--ok mk-errors" role="status">
+              {% render 'mk-icon', name: 'check', size: 22 %}
+              <h3 tabindex="-1" autofocus>{{ post_message | t }}</h3>
             </div>
           {%- endif -%}
 
-          <div
-            {% if blog.moderated? == false %}
-              class="article-template__comments-fields"
-            {% endif %}
-          >
-            <div class="article-template__comment-fields">
-              <div class="field field--with-error">
+          <div class="mk-form__pair">
+              <div class="mk-field">
+                <label for="CommentForm-author">
+                  {{- 'blogs.article.name' | t }} <span aria-hidden="true">*</span>
+                </label>
                 <input
+                  class="mk-input"
                   type="text"
-                  name="comment[author]"
-                  id="CommentForm-author"
-                  class="field__input"
                   autocomplete="name"
                   value="{{ form.author }}"
+                  name="comment[author]"
+                  id="CommentForm-author"
                   aria-required="true"
                   required
                   {% if form.errors contains 'author' %}
                     aria-invalid="true"
                     aria-describedby="CommentForm-author-error"
                   {% endif %}
-                  placeholder="{{ 'blogs.article.name' | t }}"
-                >
-                <label class="field__label" for="CommentForm-author">
-                  {{- 'blogs.article.name' | t }}
-                  <span aria-hidden="true">*</span></label
                 >
                 {%- if form.errors contains 'author' -%}
-                  <small id="CommentForm-author-error">
-                    <span class="form__message">
-                      <span class="svg-wrapper">
-                        {{- 'icon-error.svg' | inline_asset_content -}}
-                      </span>
-                      {{- 'blogs.article.name' | t }}
-                      {{ form.errors.messages.author }}.</span
-                    >
-                  </small>
+                  <p id="CommentForm-author-error" class="mk-field__error">
+                    {%- render 'mk-icon', name: 'info', size: 18 %}
+                    <span>{{ 'blogs.article.name' | t }} {{ form.errors.messages.author }}.</span>
+                  </p>
                 {%- endif -%}
               </div>
-              <div class="field field--with-error">
+              <div class="mk-field">
+                <label for="CommentForm-email">
+                  {{- 'blogs.article.email' | t }} <span aria-hidden="true">*</span>
+                </label>
                 <input
+                  class="mk-input"
                   type="email"
-                  name="comment[email]"
-                  id="CommentForm-email"
                   autocomplete="email"
-                  class="field__input"
                   value="{{ form.email }}"
                   autocorrect="off"
                   autocapitalize="off"
+                  name="comment[email]"
+                  id="CommentForm-email"
                   aria-required="true"
                   required
                   {% if form.errors contains 'email' %}
                     aria-invalid="true"
                     aria-describedby="CommentForm-email-error"
                   {% endif %}
-                  placeholder="{{ 'blogs.article.email' | t }}"
-                >
-                <label class="field__label" for="CommentForm-email">
-                  {{- 'blogs.article.email' | t }}
-                  <span aria-hidden="true">*</span></label
                 >
                 {%- if form.errors contains 'email' -%}
-                  <small id="CommentForm-email-error">
-                    <span class="form__message">
-                      <span class="svg-wrapper">
-                        {{- 'icon-error.svg' | inline_asset_content -}}
-                      </span>
-                      {{- 'blogs.article.email' | t }}
-                      {{ form.errors.messages.email }}.</span
-                    >
-                  </small>
+                  <p id="CommentForm-email-error" class="mk-field__error">
+                    {%- render 'mk-icon', name: 'info', size: 18 %}
+                    <span>{{ 'blogs.article.email' | t }} {{ form.errors.messages.email }}.</span>
+                  </p>
                 {%- endif -%}
               </div>
-            </div>
-            <div class="field field--with-error">
+          </div>
+            <div class="mk-field">
+              <label for="CommentForm-body">
+                {{- 'blogs.article.message' | t }} <span aria-hidden="true">*</span>
+              </label>
               <textarea
+                class="mk-input"
                 rows="5"
                 name="comment[body]"
                 id="CommentForm-body"
-                class="text-area field__input"
                 aria-required="true"
                 required
                 {% if form.errors contains 'body' %}
                   aria-invalid="true"
                   aria-describedby="CommentForm-body-error"
                 {% endif %}
-                placeholder="{{ 'blogs.article.message' | t }}"
               >{{ form.body }}</textarea>
-              <label class="form__label field__label" for="CommentForm-body">
-                {{- 'blogs.article.message' | t }}
-                <span aria-hidden="true">*</span></label
-              >
+              {%- if form.errors contains 'body' -%}
+                <p id="CommentForm-body-error" class="mk-field__error">
+                  {%- render 'mk-icon', name: 'info', size: 18 %}
+                  <span>{{ 'blogs.article.message' | t }} {{ form.errors.messages.body }}.</span>
+                </p>
+              {%- endif -%}
             </div>
-            {%- if form.errors contains 'body' -%}
-              <small id="CommentForm-body-error">
-                <span class="form__message">
-                  <span class="svg-wrapper">
-                    {{- 'icon-error.svg' | inline_asset_content -}}
-                  </span>
-                  {{- 'blogs.article.message' | t }}
-                  {{ form.errors.messages.body }}.</span
-                >
-              </small>
-            {%- endif -%}
-          </div>
           {%- if blog.moderated? -%}
-            <p class="article-template__comment-warning caption">{{ 'blogs.article.moderated' | t }}</p>
+            <p class="mk-comments__note">{{ 'blogs.article.moderated' | t }}</p>
           {%- endif -%}
-          <input type="submit" class="button" value="{{ 'blogs.article.post' | t }}">
+          <input type="submit" class="mk-btn mk-btn--go" value="{{ 'blogs.article.post' | t }}">
         {% endform %}
+        </div>
       </div>
     </div>
   {%- endif -%}

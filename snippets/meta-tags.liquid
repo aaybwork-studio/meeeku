@@ -3,6 +3,43 @@
   assign og_url = canonical_url | default: request.origin
   assign og_type = 'website'
   assign og_description = page_description | default: shop.description | default: shop.name
+  assign share_image = page_image
+
+  comment
+    Fallback summaries, built only from Shopify data, for pages without a search description of their own.
+    A description typed in Shopify (Search engine listing) always wins.
+  endcomment
+  assign fallback_description = ''
+  if page_description == blank
+    if request.page_type == 'product'
+      assign fallback_description = product.description | replace: '<', ' <' | strip_html | strip_newlines | strip | truncate: 155
+      if fallback_description.size < 50
+        assign product_price = product.price | money | strip_html
+        assign fallback_description = product.title | append: ' at ' | append: shop.name | append: '. Price ' | append: product_price | append: '.'
+        if product.type != blank
+          assign fallback_description = fallback_description | append: ' Shop ' | append: product.type | append: ' online.'
+        endif
+      endif
+    elsif request.page_type == 'collection'
+      assign fallback_description = collection.description | strip_html | strip_newlines | strip | truncate: 155
+      if fallback_description == blank
+        assign fallback_description = 'Shop ' | append: collection.products_count | append: ' styles at ' | append: shop.name | append: '. Filter by age, category and price.'
+      endif
+    elsif request.page_type == 'page'
+      assign fallback_description = page.content | strip_html | strip_newlines | strip | truncate: 155
+    endif
+    if fallback_description != blank
+      assign og_description = fallback_description
+    endif
+  endif
+
+  if request.page_type == 'collection'
+    if collection.image
+      assign share_image = collection.image
+    elsif collection.products.first.featured_image
+      assign share_image = collection.products.first.featured_image
+    endif
+  endif
 
   if request.page_type == 'product'
     assign og_type = 'product'
@@ -19,11 +56,16 @@
 <meta property="og:type" content="{{ og_type }}">
 <meta property="og:description" content="{{ og_description | escape }}">
 
-{%- if page_image -%}
-  <meta property="og:image" content="http:{{ page_image | image_url }}">
-  <meta property="og:image:secure_url" content="https:{{ page_image | image_url }}">
-  <meta property="og:image:width" content="{{ page_image.width }}">
-  <meta property="og:image:height" content="{{ page_image.height }}">
+{%- if fallback_description != blank -%}
+  <meta name="description" content="{{ fallback_description | escape }}">
+{%- endif -%}
+
+{%- if share_image -%}
+  <meta property="og:image" content="https:{{ share_image | image_url: width: 1200 }}">
+  <meta property="og:image:secure_url" content="https:{{ share_image | image_url: width: 1200 }}">
+  {%- if share_image.alt != blank %}
+  <meta property="og:image:alt" content="{{ share_image.alt | escape }}">
+  {%- endif -%}
 {%- endif -%}
 
 {%- if request.page_type == 'product' -%}
@@ -37,3 +79,21 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ og_title | escape }}">
 <meta name="twitter:description" content="{{ og_description | escape }}">
+
+{%- comment -%} Product details for Google: price, stock and photos in search results. {%- endcomment -%}
+{%- if request.page_type == 'product' -%}
+  <script type="application/ld+json">
+    {{ product | structured_data }}
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": {{ shop.name | json }}, "item": {{ request.origin | append: routes.root_url | json }} },
+        { "@type": "ListItem", "position": 2, "name": {{ collections.all.title | default: 'Products' | json }}, "item": {{ request.origin | append: routes.all_products_collection_url | json }} },
+        { "@type": "ListItem", "position": 3, "name": {{ product.title | json }} }
+      ]
+    }
+  </script>
+{%- endif -%}

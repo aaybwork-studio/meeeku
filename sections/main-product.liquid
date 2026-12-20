@@ -1,6 +1,7 @@
 {% comment %}
   Meeeku product page. Everything (title, price, photos, sizes, description) comes from the Shopify product.
   Size guides, trust badges and accordions are blocks the shop owner edits in the theme editor.
+  Styles: assets/mk-product.css. Behaviour: assets/mk-product.js.
 {% endcomment %}
 
 {%- liquid
@@ -11,11 +12,29 @@
     assign show_size_selector = false
   endif
 
-  assign has_discount = false
-  assign savings = 0
-  if current_variant.compare_at_price > current_variant.price
-    assign has_discount = true
-    assign savings = current_variant.compare_at_price | minus: current_variant.price | times: 100 | divided_by: current_variant.compare_at_price
+  # Sizes are chosen by the shopper, unless a ?variant= link or a single available combination decides it
+  assign needs_choice = false
+  if product.selected_variant == blank and product.variants.size > 1
+    assign needs_choice = true
+  endif
+
+  # Until then the price shown is the lowest one that can be bought
+  assign price_variant = current_variant
+  if needs_choice
+    assign featured_img = product.featured_image
+    for variant in product.variants
+      if variant.available == current_variant.available and variant.price < price_variant.price
+        assign price_variant = variant
+      endif
+    endfor
+  endif
+
+  assign save_label = ''
+  if price_variant.compare_at_price > price_variant.price
+    assign savings = price_variant.compare_at_price | minus: price_variant.price | times: 100 | divided_by: price_variant.compare_at_price
+    if savings > 0
+      assign save_label = section.settings.save_text | replace: '[percent]', savings
+    endif
   endif
 
   assign rating_meta = product.metafields.reviews.rating.value
@@ -62,527 +81,534 @@
       assign guide_block_id = block.id
     endif
   endfor
+
+  # Trust badges can also look at the description
+  assign description_words = product.description | newline_to_br | replace: '<', ' <' | strip_html | strip_newlines | downcase | replace: '-', ' ' | replace: ',', ' ' | replace: '(', ' ' | replace: '/', ' '
+  assign badge_haystack = haystack | append: ' | ' | append: description_words
+
+  # Short text before the first list goes next to the price, the rest goes under "Details". Nothing is left out.
+  assign description_html = product.description
+  if description_html == blank
+    assign description_html = section.settings.fallback_description
+  endif
+  assign intro_html = ''
+  assign details_html = description_html
+  if description_html contains '<ul'
+    assign first_part = description_html | split: '<ul' | first
+    unless first_part contains '<div' or first_part contains '<span' or first_part contains '<table' or first_part contains '<section' or first_part contains '<ol'
+      assign first_length = first_part | strip_html | strip | size
+      if first_length > 0 and first_length <= 360
+        assign intro_html = first_part
+        assign details_html = description_html | remove_first: first_part
+      endif
+    endunless
+  else
+    assign all_length = description_html | strip_html | strip | size
+    if all_length <= 360
+      assign intro_html = description_html
+      assign details_html = ''
+    endif
+  endif
+
+  # The photo frame follows the shape of the photos, within limits
+  assign ratio_min = 9
+  assign ratio_max = 0
+  assign tall_photos = 0
+  for img in product.images
+    if img.aspect_ratio < ratio_min
+      assign ratio_min = img.aspect_ratio
+    endif
+    if img.aspect_ratio > ratio_max
+      assign ratio_max = img.aspect_ratio
+    endif
+    if img.aspect_ratio < 0.95
+      assign tall_photos = tall_photos | plus: 2
+    endif
+  endfor
+  assign frame_ratio = ratio_min
+  if ratio_min < 0.9 and ratio_max > 1.1
+    assign frame_ratio = 1
+    if tall_photos >= product.images.size
+      assign frame_ratio = 0.8
+    endif
+  endif
+  if frame_ratio < 0.75 or product.images.size == 0
+    assign frame_ratio = 0.75
+  elsif frame_ratio > 1.3333
+    assign frame_ratio = 1.3333
+  endif
+
+  assign first_index = 0
+  for img in product.images
+    if img.src == featured_img.src
+      assign first_index = forloop.index0
+      break
+    endif
+  endfor
+
+  assign collection_url = routes.all_products_collection_url
+  if collection.url != blank
+    assign collection_url = collection.url
+  endif
 -%}
 
-<product-info id="MainProduct-{{ section.id }}" class="product-info page-width meeeku-pdp-container" data-section="{{ section.id }}" data-product-id="{{ product.id }}" data-title="{{ product.title | escape }}" data-handle="{{ product.handle | escape }}" style="display: block; padding-top: 2rem; padding-bottom: 5rem;">
+{{ 'mk-product.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'mk-product.js' | asset_url }}" defer="defer"></script>
 
-  <div class="meeeku-pdp-layout">
-    <!-- LEFT COLUMN: Image Gallery -->
-    <div class="meeeku-pdp-gallery-col">
-      <div class="meeeku-pdp-gallery-wrapper">
-        <div class="meeeku-pdp-thumbs-list" id="MeeekuPdpThumbsList" style="{% if product.images.size <= 1 %}display: none;{% endif %}">
-          {% if product.images.size > 1 %}
-            {% for img in product.images %}
-              <div class="meeeku-pdp-thumb-item {% if img.src == featured_img.src %}active{% endif %}"
-                   data-img="{{ img | image_url: width: 900 }}">
-                <img src="{{ img | image_url: width: 160 }}" alt="{{ img.alt | default: product.title | escape }}" width="75" height="95" loading="lazy">
-                <span>View {{ forloop.index }}</span>
-              </div>
-            {% endfor %}
-          {% endif %}
-        </div>
+{%- capture add_inner -%}
+  <span class="mk-pdp-add__text" data-mk-add-text>
+    {%- if add_label != blank -%}{{ add_label | escape }}{%- else -%}{{ price_variant.price | money }}{%- endif -%}
+  </span>
+  <span class="mk-pdp-add__wait" aria-hidden="true"><i></i></span>
+  <span class="mk-pdp-add__done" aria-hidden="true">{% render 'mk-icon', name: 'check', size: 22 %}{{ section.settings.added_label | escape }}</span>
+{%- endcapture -%}
 
-        <div class="meeeku-pdp-hero-image">
-          {% if featured_img %}
-            <img id="MeeekuMainPdpImage"
-                 src="{{ featured_img | image_url: width: 900 }}"
-                 alt="{{ featured_img.alt | default: product.title | escape }}"
-                 width="600"
-                 height="750"
-                 loading="eager">
-          {% else %}
-            {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
-          {% endif %}
+{%- capture guide_button -%}
+  {%- if guide_block_id != blank -%}
+    <button type="button" class="mk-pdp-guide-btn" data-mk-guide-open aria-haspopup="dialog">
+      {% render 'mk-icon', name: 'ruler', size: 20 %}
+      <span>
+        {%- if section.settings.guide_label != blank -%}
+          {{ section.settings.guide_label | escape }}
+        {%- else -%}
+          {%- for block in section.blocks -%}{%- if block.id == guide_block_id -%}{{ block.settings.heading | escape }}{%- endif -%}{%- endfor -%}
+        {%- endif -%}
+      </span>
+    </button>
+  {%- endif -%}
+{%- endcapture -%}
+
+{%- capture details_block -%}
+  {%- if details_html != blank -%}
+    <details class="mk-pdp-fold" open>
+      <summary>{{ section.settings.details_heading | default: product.title | escape }}{% render 'mk-icon', name: 'chevron-down', size: 20 %}</summary>
+      <div class="mk-pdp-fold__body mk-pdp-copy"{% if intro_html == blank %} id="MeeekuPdpDescription"{% endif %} data-mk-copy>{{ details_html }}</div>
+    </details>
+  {%- endif -%}
+{%- endcapture -%}
+
+<product-info id="MainProduct-{{ section.id }}" class="mk-pdp mk-section page-width" data-mk-pdp data-section="{{ section.id }}" data-product-id="{{ product.id }}" data-title="{{ product.title | escape }}" data-handle="{{ product.handle | escape }}" data-root="{{ routes.root_url }}">
+
+  {%- if section.settings.back_label != blank -%}
+    <a class="mk-pdp-back mk-motion" href="{{ collection_url }}" data-mk-back>
+      {% render 'mk-icon', name: 'arrow-left', size: 20 %}
+      <span class="mk-draw">{{ section.settings.back_label | escape }}</span>
+    </a>
+  {%- endif -%}
+
+  <div class="mk-pdp-layout">
+    <div class="mk-pdp-gallery{% if product.images.size > 1 %} mk-pdp-gallery--many{% endif %}" data-mk-gallery style="--ratio: {{ frame_ratio }}; --i: {{ first_index }};">
+      {%- if product.images.size > 1 -%}
+        <div class="mk-pdp-thumbs" data-mk-thumbs>
+          <div class="mk-pdp-thumbs__list" id="MeeekuPdpThumbsList">
+            {%- for img in product.images -%}
+              <button type="button" class="mk-pdp-thumb" data-mk-thumb aria-label="Show photo {{ forloop.index }} of {{ product.images.size }}"{% if forloop.index0 == first_index %} aria-current="true"{% endif %}>
+                <img src="{{ img | image_url: width: 180 }}" alt="" width="90" height="112" loading="lazy">
+              </button>
+            {%- endfor -%}
+            <span class="mk-pdp-thumbs__ring" aria-hidden="true"></span>
+          </div>
         </div>
+      {%- endif -%}
+
+      <div class="mk-pdp-stage mk-motion" role="group" aria-label="Product photos">
+        <div class="mk-pdp-track" data-mk-track>
+          {%- for img in product.images -%}
+            {%- liquid
+              # Almost the shape of the frame: fill it (the full-screen view always shows the whole photo). Anything else is shown whole.
+              assign shape = img.aspect_ratio | divided_by: frame_ratio
+              assign is_near = false
+              if shape > 0.92 and shape < 1.09
+                assign is_near = true
+              endif
+            -%}
+            <a class="mk-pdp-slide{% if forloop.index0 == first_index %} is-active{% endif %}{% if is_near %} is-near{% endif %}" data-mk-slide href="{{ img | image_url: width: 2000 }}" aria-label="Open photo {{ forloop.index }} of {{ product.images.size }} full screen">
+              <img {% if forloop.index0 == first_index %}id="MeeekuMainPdpImage" fetchpriority="high" loading="eager"{% else %}loading="lazy"{% endif %}
+                   src="{{ img | image_url: width: 900 }}"
+                   srcset="{{ img | image_url: width: 480 }} 480w, {{ img | image_url: width: 720 }} 720w, {{ img | image_url: width: 900 }} 900w, {{ img | image_url: width: 1200 }} 1200w"
+                   sizes="(min-width: 990px) 560px, (min-width: 750px) 45vw, calc(100vw - 30px)"
+                   alt="{{ img.alt | default: product.title | escape }}"
+                   width="{{ img.width }}" height="{{ img.height }}">
+            </a>
+          {%- else -%}
+            <span class="mk-pdp-slide is-active">{{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}</span>
+          {%- endfor -%}
+        </div>
+        {%- if product.images.size > 0 -%}
+          <span class="mk-pdp-zoom" aria-hidden="true">{% render 'mk-icon', name: 'zoom', size: 20 %}</span>
+        {%- endif -%}
+        {%- if product.images.size > 1 -%}
+          <button type="button" class="mk-pdp-arrow mk-pdp-arrow--prev mk-icon-hit" data-mk-prev aria-label="Previous photo">{% render 'mk-icon', name: 'chevron-left', size: 22 %}</button>
+          <button type="button" class="mk-pdp-arrow mk-pdp-arrow--next mk-icon-hit" data-mk-next aria-label="Next photo">{% render 'mk-icon', name: 'chevron-right', size: 22 %}</button>
+        {%- endif -%}
       </div>
+
+      {%- if product.images.size > 1 -%}
+        <div class="mk-pdp-pos">
+          {%- if product.images.size <= 10 -%}
+            <span class="mk-pdp-pos__dots" aria-hidden="true">
+              {%- for img in product.images -%}<i{% if forloop.index0 == first_index %} class="is-on"{% endif %}></i>{%- endfor -%}
+            </span>
+          {%- endif -%}
+          <span class="mk-pdp-pos__count" data-mk-count>{{ first_index | plus: 1 }} / {{ product.images.size }}</span>
+        </div>
+      {%- endif -%}
     </div>
 
-    <!-- RIGHT COLUMN: Product Info & Form -->
-    <div class="meeeku-pdp-info-col">
-      {% render 'meeeku-product-categories', product: product, mode: 'badge', style: 'display: inline-block; margin-bottom: 0.8rem;' %}
-      <h1 class="meeeku-pdp-title" id="MeeekuPdpTitle">{{ product.title | escape }}</h1>
+    <div class="mk-pdp-info">
+      <div class="mk-pdp-badge">{% render 'meeeku-product-categories', product: product, mode: 'badge' %}</div>
+      <h1 class="mk-pdp-title" id="MeeekuPdpTitle">{{ product.title | escape }}</h1>
 
       {%- if rating_meta != blank and rating_meta.rating != blank -%}
-        <div style="display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.2rem;">
-          <span style="color: #FFB300; font-size: 1.5rem;">{% for i in (1..rating_stars_n) %}⭐{% endfor %}</span>
-          <span style="font-weight: 700; color: #FF6097; font-size: 1.35rem;">{{ rating_meta.rating }}{% if rating_count_meta != blank %} ({{ rating_count_meta }} reviews){% endif %}</span>
+        <div class="mk-pdp-rating">
+          <span class="mk-pdp-rating__stars" aria-hidden="true">{% for i in (1..rating_stars_n) %}{% render 'mk-icon', name: 'star', size: 18 %}{% endfor %}</span>
+          <span>{{ rating_meta.rating }}{% if rating_count_meta != blank %} ({{ rating_count_meta }} reviews){% endif %}</span>
         </div>
       {%- elsif section.settings.show_rating and section.settings.rating_text != blank -%}
-        <div style="display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.2rem;">
-          <span style="color: #FFB300; font-size: 1.5rem;">{% for i in (1..section.settings.rating_stars) %}⭐{% endfor %}</span>
-          <span style="font-weight: 700; color: #FF6097; font-size: 1.35rem;">{{ section.settings.rating_text | escape }}</span>
+        <div class="mk-pdp-rating">
+          <span class="mk-pdp-rating__stars" aria-hidden="true">{% for i in (1..section.settings.rating_stars) %}{% render 'mk-icon', name: 'star', size: 18 %}{% endfor %}</span>
+          <span>{{ section.settings.rating_text | escape }}</span>
         </div>
       {%- endif -%}
 
-      <div style="margin-bottom: 1.5rem; display: flex; align-items: baseline; gap: 1rem;">
-        <span class="meeeku-pdp-price" id="MeeekuDisplayPriceText">{{ current_variant.price | money }}</span>
-        <span style="font-size: 1.6rem; color: #888; text-decoration: line-through; {% unless has_discount %}display:none;{% endunless %}" id="MeeekuDisplayMrpText">{{ current_variant.compare_at_price | money }}</span>
-        <span class="meeeku-badge" id="MeeekuDisplayDiscountBadge" style="background: #E8F5E9; color: #2E7D32; font-size: 1.1rem; padding: 0.2rem 0.8rem; {% unless has_discount %}display:none;{% endunless %}">SAVE {{ savings }}%</span>
+      <div class="mk-pdp-price" data-mk-price>
+        <span class="mk-pdp-price__from" data-mk-from{% unless needs_choice and product.price_varies %} hidden{% endunless %}>{{ section.settings.from_text | escape }}</span>
+        <span class="mk-pdp-price__now" id="MeeekuDisplayPriceText">{{ price_variant.price | money }}</span>
+        <span class="mk-pdp-price__was" data-mk-was{% unless price_variant.compare_at_price > price_variant.price %} hidden{% endunless %}><span class="visually-hidden">Regular price</span> <s id="MeeekuDisplayMrpText">{{ price_variant.compare_at_price | money }}</s></span>
+        <span class="mk-pdp-price__save" id="MeeekuDisplayDiscountBadge"{% if save_label == blank %} hidden{% endif %}>{{ save_label | escape }}</span>
       </div>
 
-      {%- liquid
-        assign description_html = product.description
-        if description_html == blank
-          assign description_html = section.settings.fallback_description
-        endif
-      -%}
-      {%- if description_html != blank -%}
-        <div id="MeeekuPdpDescription" style="color: #555; font-size: 1.45rem; line-height: 1.6; margin-bottom: 1.8rem;">
-          {{ description_html }}
+      {%- if intro_html != blank -%}
+        <div class="mk-pdp-intro mk-pdp-copy" id="MeeekuPdpDescription">{{ intro_html }}</div>
+      {%- endif -%}
+
+      {% form 'product', product, id: 'MeeekuPdpNativeForm', class: 'mk-pdp-form', novalidate: 'novalidate' %}
+        <input type="hidden" name="id" id="MeeekuVariantIdInput" value="{{ current_variant.id }}"{% if needs_choice %} disabled{% endif %}>
+        {%- if needs_choice -%}
+          <noscript>
+            <style>.mk-pdp-options { display: none; }</style>
+            <select class="mk-input" name="id" aria-label="{{ section.settings.size_label | default: product.options.first | escape }}">
+              {%- for variant in product.variants -%}
+                <option value="{{ variant.id }}"{% unless variant.available %} disabled{% endunless %}>{{ variant.title | escape }}</option>
+              {%- endfor -%}
+            </select>
+          </noscript>
+        {%- endif -%}
+
+        {%- assign guide_placed = false -%}
+        {%- if show_size_selector -%}
+          <div class="mk-pdp-options" id="MeeekuPdpSizeGrid" data-mk-options>
+            {%- for option in product.options_with_values -%}
+              {%- assign option_index = forloop.index0 -%}
+              {%- assign option_name = option.name | strip -%}
+              {%- assign option_down = option_name | downcase -%}
+              {%- assign is_size = false -%}
+              {%- if option_down contains 'size' or option_down contains 'age' -%}{%- assign is_size = true -%}{%- endif -%}
+              <div class="mk-pdp-option" role="radiogroup" aria-labelledby="MkOption-{{ section.id }}-{{ forloop.index }}" data-mk-option data-name="{{ option_down | escape }}"{% if is_size %} data-size{% endif %}>
+                <div class="mk-pdp-option__head">
+                  <span class="mk-pdp-option__label" id="MkOption-{{ section.id }}-{{ forloop.index }}">
+                    {%- if is_size and section.settings.size_label != blank -%}
+                      <span{% if guide_placed == false %} id="MeeekuPdpSizeLabel"{% endif %}>{{ section.settings.size_label | escape }}</span>
+                    {%- else -%}
+                      <span>{{ option_name | escape }}</span>
+                    {%- endif -%}
+                    <span class="mk-pdp-option__picked" data-mk-picked></span>
+                  </span>
+                  {%- if is_size and guide_placed == false -%}
+                    {{ guide_button }}
+                    {%- assign guide_placed = true -%}
+                  {%- endif -%}
+                </div>
+                <div class="mk-pdp-values" data-mk-values>
+                  {%- for value in option.values -%}
+                    {%- liquid
+                      assign value_text = value | append: ''
+                      assign value_open = false
+                      for variant in product.variants
+                        if variant.available and variant.options[option_index] == value_text
+                          assign value_open = true
+                          break
+                        endif
+                      endfor
+                      assign value_checked = false
+                      if option.values.size == 1
+                        assign value_checked = true
+                      elsif needs_choice == false and current_variant.options[option_index] == value_text
+                        assign value_checked = true
+                      endif
+                    -%}
+                    <label class="mk-pdp-value{% unless value_open %} is-out{% endunless %}">
+                      <input type="radio" name="mk-option-{{ section.id }}-{{ option_index }}" value="{{ value_text | escape }}" autocomplete="off"{% if value_checked %} checked{% endif %}{% unless value_open %} disabled{% endunless %}>
+                      <span>
+                        {%- if value.swatch.color -%}<i class="mk-pdp-value__dot" style="background: {{ value.swatch.color }}"></i>{%- endif -%}
+                        {{- value_text | escape -}}
+                        <span class="visually-hidden" data-mk-out>{% unless value_open %}, {{ section.settings.sold_out_label | default: 'Sold out' | escape }}{% endunless %}</span>
+                      </span>
+                    </label>
+                  {%- endfor -%}
+                </div>
+              </div>
+            {%- endfor -%}
+          </div>
+          <script>
+          // Sizes run smallest to largest, whatever order they were typed in. Same size reader as the catalog grid.
+          (function () {
+            function range(text) {
+              var s = String(text == null ? '' : text).toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-');
+              var unit = '(?:(months?|mos?|m|years?|yrs?|y)(?![a-z]))?';
+              var num = '(\\d+(?:\\.\\d+)?)';
+              var m = new RegExp(num + '\\s*' + unit + '\\s*(?:-|\\bto\\b)\\s*' + num + '\\s*' + unit).exec(s);
+              function factor(u) { return /^m/.test(u) ? 1 : 12; }
+              if (m) {
+                var u1 = m[2] || m[4] || 'y', u2 = m[4] || m[2] || 'y';
+                var from = parseFloat(m[1]) * factor(u1), to = parseFloat(m[3]) * factor(u2);
+                return to < from ? null : { from: from, to: to };
+              }
+              m = new RegExp(num + '\\s*(months?|mos?|m|years?|yrs?|y)(?![a-z])').exec(s);
+              if (!m) { return null; }
+              var n = parseFloat(m[1]) * factor(m[2]);
+              return { from: n, to: n + factor(m[2]) };
+            }
+            window.mkPdpSortSizes = function (root) {
+              root.querySelectorAll('[data-mk-option][data-size] [data-mk-values]').forEach(function (list) {
+                var rows = Array.prototype.map.call(list.children, function (el) { return { el: el, r: range(el.querySelector('input').value) }; });
+                if (!rows.every(function (x) { return x.r; })) { return; }
+                rows.sort(function (a, b) { return a.r.from - b.r.from || a.r.to - b.r.to; }).forEach(function (x) { list.appendChild(x.el); });
+              });
+            };
+            var here = document.currentScript && document.currentScript.parentNode;
+            if (here) { window.mkPdpSortSizes(here); }
+          })();
+          </script>
+        {%- endif -%}
+        {%- unless guide_placed -%}{{ guide_button }}{%- endunless -%}
+
+        <p class="mk-pdp-error" role="alert" data-mk-error></p>
+
+        <div class="mk-pdp-buy">
+          <div class="mk-pdp-qty" data-mk-qty role="group" aria-label="{{ section.settings.quantity_label | default: 'Quantity' | escape }}">
+            {%- if section.settings.quantity_label != blank -%}<span class="mk-pdp-qty__label" aria-hidden="true">{{ section.settings.quantity_label | escape }}</span>{%- endif -%}
+            <div class="mk-pdp-qty__box">
+              <button type="button" class="mk-icon-hit" data-mk-minus aria-label="One less">{% render 'mk-icon', name: 'minus', size: 18 %}</button>
+              <input type="number" name="quantity" value="1" min="1" max="99" step="1" inputmode="numeric" autocomplete="off" aria-label="{{ section.settings.quantity_label | default: 'Quantity' | escape }}">
+              <button type="button" class="mk-icon-hit" data-mk-plus aria-label="One more">{% render 'mk-icon', name: 'plus', size: 18 %}</button>
+            </div>
+          </div>
+          <button type="submit" name="add" id="MeeekuAddBtn" class="mk-btn mk-btn--bag mk-pdp-add" data-mk-add{% unless current_variant.available %} disabled{% endunless %}>{{ add_inner }}</button>
+          {%- if section.settings.show_buy_now and buy_label != blank -%}
+            <button type="button" id="MeeekuBuyNowBtn" class="mk-btn mk-btn--ghost mk-pdp-now"{% unless current_variant.available %} hidden{% endunless %}>{{ buy_label | escape }}</button>
+          {%- endif -%}
+        </div>
+        {%- if section.settings.sold_out_note != blank -%}
+          <p class="mk-note mk-pdp-soldout" data-mk-soldout{% if current_variant.available %} hidden{% endif %}>{{ section.settings.sold_out_note | escape }}</p>
+        {%- endif -%}
+      {% endform %}
+
+      {%- assign show_note = false -%}
+      {%- if section.settings.show_delivery_note and settings.delivery_note_text != blank -%}{%- assign show_note = true -%}{%- endif -%}
+      {%- assign show_returns = false -%}
+      {%- if section.settings.returns_label != blank and shop.refund_policy.url != blank -%}{%- assign show_returns = true -%}{%- endif -%}
+      {%- if show_note or show_returns -%}
+        <div class="mk-pdp-delivery">
+          {% render 'mk-icon', name: 'truck', size: 22 %}
+          <p>
+            {%- if show_note -%}<span>{{ settings.delivery_note_text | escape }}</span>{%- endif -%}
+            {%- if show_returns %} <a href="{{ shop.refund_policy.url }}">{{ section.settings.returns_label | escape }}</a>{%- endif -%}
+          </p>
         </div>
       {%- endif -%}
 
-      {% form 'product', product, id: 'MeeekuPdpNativeForm', class: 'meeeku-pdp-form' %}
-        <input type="hidden" name="id" id="MeeekuVariantIdInput" value="{{ current_variant.id }}">
-
-        {%- if show_size_selector -%}
-          <!-- Size Selector -->
-          <div style="margin-bottom: 1.8rem;">
-            {%- if section.settings.size_label != blank -%}
-              <label id="MeeekuPdpSizeLabel" style="font-weight: 700; color: #3D2355; font-size: 1.45rem; display: block; margin-bottom: 0.8rem;">
-                {{ section.settings.size_label | escape }}
-              </label>
-            {%- endif -%}
-            <div class="meeeku-pdp-size-grid" id="MeeekuPdpSizeGrid">
-              {%- for variant in product.variants -%}
-                {%- assign variant_savings = 0 -%}
-                {%- if variant.compare_at_price > variant.price -%}
-                  {%- assign variant_savings = variant.compare_at_price | minus: variant.price | times: 100 | divided_by: variant.compare_at_price -%}
-                {%- endif -%}
-                <button type="button"
-                        class="meeeku-size-btn{% if variant.id == current_variant.id %} active{% endif %}{% unless variant.available %} sold-out{% endunless %}"
-                        data-variant-id="{{ variant.id }}"
-                        data-price="{{ variant.price | money | escape }}"
-                        data-compare-price="{% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | money | escape }}{% endif %}"
-                        data-available="{{ variant.available }}"
-                        data-savings="{{ variant_savings }}"
-                        {% if variant.featured_image %}data-image="{{ variant.featured_image | image_url: width: 900 }}"{% endif %}>
-                  {{ variant.title | escape }}
-                </button>
-              {%- endfor -%}
-            </div>
-          </div>
-        {%- endif -%}
-
-        <!-- Add to Cart & Buy It Now CTAs -->
-        <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem;">
-          <button type="submit" name="add" id="MeeekuAddBtn" class="meeeku-btn-primary" style="width: 100%; text-align: center; font-size: 1.5rem; padding: 1.2rem; cursor: pointer;"{% unless current_variant.available %} disabled{% endunless %}>
-            <span class="meeeku-btn-idle"{% unless current_variant.available %} hidden{% endunless %}>{% if add_label != blank %}{{ add_label | escape }} — {% endif %}<span id="MeeekuBtnPriceLabel">{{ current_variant.price | money }}</span></span>
-            <span class="meeeku-btn-state"{% if current_variant.available %} hidden{% endif %}>{% unless current_variant.available %}Sold out{% endunless %}</span>
-          </button>
-          {%- if section.settings.show_buy_now and buy_label != blank -%}
-            <button type="button" id="MeeekuBuyNowBtn" class="meeeku-btn-secondary" style="width: 100%; text-align: center; font-size: 1.5rem; padding: 1.2rem; cursor: pointer;"{% unless current_variant.available %} disabled{% endunless %}>
-              <span class="meeeku-btn-idle"{% unless current_variant.available %} hidden{% endunless %}>{{ buy_label | escape }}</span>
-              <span class="meeeku-btn-state"{% if current_variant.available %} hidden{% endif %}>{% unless current_variant.available %}Sold out{% endunless %}</span>
-            </button>
-          {%- endif -%}
-        </div>
-      {% endform %}
-
+      {%- assign details_placed = false -%}
       {%- for block in section.blocks -%}
         {%- case block.type -%}
           {%- when 'trust_badges' -%}
-            <div class="meeeku-trust-badges" {{ block.shopify_attributes }}>
-              {%- for i in (1..4) -%}
-                {%- assign icon_key = 'icon_' | append: i -%}
-                {%- assign text_key = 'text_' | append: i -%}
-                {%- assign badge_icon = block.settings[icon_key] -%}
-                {%- assign badge_text = block.settings[text_key] -%}
-                {%- if badge_text != blank -%}
-                  <div class="meeeku-trust-badge">
-                    {%- if badge_icon != blank -%}<span class="meeeku-trust-badge__icon">{{ badge_icon | escape }}</span>{%- endif -%}
-                    <span class="meeeku-trust-badge__text">{{ badge_text | escape }}</span>
-                  </div>
-                {%- endif -%}
-              {%- endfor -%}
-            </div>
+            {%- liquid
+              assign badge_words = block.settings.words | strip
+              assign badges_match = true
+              if badge_words != blank
+        assign badges_match = false
+        assign word_list = badge_words | downcase | replace: '-', ' ' | split: ','
+        for word in word_list
+          assign w = word | strip
+          if w == blank
+            continue
+          endif
+          assign needle = w | prepend: ' '
+          if badge_haystack contains needle
+            assign badges_match = true
+            break
+          endif
+        endfor
+              endif
+        assign badges_hidden = false
+        assign word_list = block.settings.exclude | downcase | replace: '-', ' ' | split: ','
+        for word in word_list
+          assign w = word | strip
+          if w == blank
+            continue
+          endif
+          assign needle = w | prepend: ' '
+          if badge_haystack contains needle
+            assign badges_hidden = true
+            break
+          endif
+        endfor
+              if badges_hidden
+                assign badges_match = false
+              endif
+            -%}
+            {%- if badges_match -%}
+              <ul class="mk-pdp-trust" role="list" {{ block.shopify_attributes }}>
+                {%- for i in (1..4) -%}
+                  {%- assign icon_key = 'icon_' | append: i -%}
+                  {%- assign line_key = 'line_icon_' | append: i -%}
+                  {%- assign text_key = 'text_' | append: i -%}
+                  {%- assign badge_icon = block.settings[icon_key] -%}
+                  {%- assign line_icon = block.settings[line_key] | default: 'none' -%}
+                  {%- assign badge_text = block.settings[text_key] -%}
+                  {%- if badge_text != blank -%}
+                    <li>
+                      {%- if line_icon != 'none' -%}
+                        {% render 'mk-icon', name: line_icon, size: 22 %}
+                      {%- elsif badge_icon != blank -%}
+                        <span class="mk-pdp-trust__emoji" aria-hidden="true">{{ badge_icon | escape }}</span>
+                      {%- endif -%}
+                      <span>{{ badge_text | escape }}</span>
+                    </li>
+                  {%- endif -%}
+                {%- endfor -%}
+              </ul>
+            {%- elsif request.design_mode -%}
+              <p class="mk-pdp-hint" {{ block.shopify_attributes }}>Trust badges: hidden on this product by the "Which products" words.</p>
+            {%- endif -%}
 
           {%- when 'size_guide' -%}
-            {%- if block.id == guide_block_id -%}
-              {%- assign guide_cols = block.settings.columns | split: '|' -%}
-              {%- assign guide_rows = block.settings.rows | newline_to_br | split: '<br />' -%}
-              <div class="meeeku-size-guide-inline" {{ block.shopify_attributes }} style="margin-top: 2rem; background: #FFFDF7; border: 1.5px solid #F8BBD0; border-radius: 20px; padding: 1.8rem;">
-                {%- if block.settings.heading != blank -%}
-                  <h3 style="color: #3D2355; font-size: 1.5rem; font-weight: 800; margin-bottom: 1rem;">{{ block.settings.heading | escape }}</h3>
-                {%- endif -%}
-                <div style="overflow-x: auto;">
-                  <table style="width: 100%; border-collapse: collapse; font-size: 1.25rem;">
-                    {%- if guide_cols.size > 0 -%}
-                      <thead>
-                        <tr style="background: #F8BBD0; color: #3D2355;">
-                          {%- for col in guide_cols -%}
-                            <th style="padding: 0.6rem 0.8rem; text-align: {% if forloop.first %}left{% else %}center{% endif %};">{{ col | strip | escape }}</th>
-                          {%- endfor -%}
-                        </tr>
-                      </thead>
-                    {%- endif -%}
-                    <tbody>
-                      {%- assign guide_row_index = 0 -%}
-                      {%- for row in guide_rows -%}
-                        {%- assign row_clean = row | strip -%}
-                        {%- if row_clean == blank -%}{%- continue -%}{%- endif -%}
-                        {%- assign cells = row_clean | split: '|' -%}
-                        {%- assign guide_row_index = guide_row_index | plus: 1 -%}
-                        {%- assign row_mod = guide_row_index | modulo: 2 -%}
-                        <tr{% if row_mod == 0 %} style="background: #FFF9F4;"{% endif %}>
-                          {%- for cell in cells -%}
-                            {%- if forloop.first -%}
-                              <td style="padding: 0.5rem 0.8rem;">{{ cell | strip | escape }}</td>
-                            {%- else -%}
-                              <td style="text-align:center;">{{ cell | strip | escape }}</td>
-                            {%- endif -%}
-                          {%- endfor -%}
-                        </tr>
-                      {%- endfor -%}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            {%- elsif request.design_mode -%}
-              <p {{ block.shopify_attributes }} style="margin-top: 1rem; font-size: 1.2rem; color: #999;">{{ block.settings.heading | escape }}: {% if block.settings.words != blank %}shown only on products matching: {{ block.settings.words | escape }}{% else %}shown when no other guide matches{% endif %}</p>
+            {%- if block.id != guide_block_id and request.design_mode -%}
+              <p class="mk-pdp-hint" {{ block.shopify_attributes }}>{{ block.settings.heading | escape }}: {% if block.settings.words != blank %}shown only on products matching: {{ block.settings.words | escape }}{% else %}shown when no other guide matches{% endif %}</p>
             {%- endif -%}
 
           {%- when 'accordion' -%}
+            {%- unless details_placed -%}{{ details_block }}{%- assign details_placed = true -%}{%- endunless -%}
             {%- if block.settings.heading != blank or block.settings.content != blank -%}
-              <details class="meeeku-pdp-accordion" {{ block.shopify_attributes }}>
-                <summary>{{ block.settings.heading | escape }}</summary>
-                <div class="meeeku-pdp-accordion__body">{{ block.settings.content }}</div>
+              <details class="mk-pdp-fold" {{ block.shopify_attributes }}>
+                <summary>{{ block.settings.heading | escape }}{% render 'mk-icon', name: 'chevron-down', size: 20 %}</summary>
+                <div class="mk-pdp-fold__body mk-pdp-copy">{{ block.settings.content }}</div>
               </details>
             {%- endif -%}
 
           {%- when '@app' -%}
-            <div {{ block.shopify_attributes }}>{% render block %}</div>
+            {%- unless details_placed -%}{{ details_block }}{%- assign details_placed = true -%}{%- endunless -%}
+            <div class="mk-pdp-app" {{ block.shopify_attributes }}>{% render block %}</div>
         {%- endcase -%}
       {%- endfor -%}
-
+      {%- unless details_placed -%}{{ details_block }}{%- endunless -%}
     </div>
   </div>
+
+  <div class="mk-pdp-bar" data-mk-bar inert>
+    <div class="mk-pdp-bar__info">
+      <span class="mk-pdp-bar__price" data-mk-bar-price>{{ price_variant.price | money }}</span>
+      <span class="mk-pdp-bar__pick" data-mk-bar-pick>{{ product.title | escape }}</span>
+    </div>
+    <button type="button" class="mk-btn mk-btn--bag mk-pdp-add" data-mk-add data-mk-bar-add{% unless current_variant.available %} disabled{% endunless %}>{{ add_inner }}</button>
+  </div>
+
+  {%- for block in section.blocks -%}
+    {%- if block.type == 'size_guide' and block.id == guide_block_id -%}
+      {%- assign guide_cols = block.settings.columns | split: '|' -%}
+      {%- assign guide_rows = block.settings.rows | newline_to_br | split: '<br />' -%}
+      <dialog class="mk-pdp-guide" data-mk-guide aria-label="{{ block.settings.heading | default: section.settings.guide_label | default: 'Size guide' | escape }}" {{ block.shopify_attributes }}>
+        <div class="mk-pdp-guide__tape" aria-hidden="true">{%- for i in (1..16) -%}<i>{{ i }}</i>{%- endfor -%}</div>
+        <div class="mk-pdp-guide__inner">
+          <div class="mk-pdp-guide__head">
+            {%- if block.settings.heading != blank -%}<h2 class="mk-title mk-title--sm">{{ block.settings.heading | escape }}</h2>{%- endif -%}
+            <button type="button" class="mk-pdp-close mk-icon-hit" data-mk-close aria-label="Close">{% render 'mk-icon', name: 'close', size: 22 %}</button>
+          </div>
+          <div class="mk-pdp-guide__scroll" tabindex="0" role="region" aria-label="Size table">
+            <table class="mk-pdp-guide__table">
+              {%- if guide_cols.size > 0 -%}
+                <thead>
+                  <tr>{%- for col in guide_cols -%}<th scope="col">{{ col | strip | escape }}</th>{%- endfor -%}</tr>
+                </thead>
+              {%- endif -%}
+              <tbody>
+                {%- for row in guide_rows -%}
+                  {%- assign row_clean = row | strip -%}
+                  {%- if row_clean == blank -%}{%- continue -%}{%- endif -%}
+                  {%- assign cells = row_clean | split: '|' -%}
+                  <tr>
+                    {%- for cell in cells -%}
+                      {%- if forloop.first -%}<th scope="row">{{ cell | strip | escape }}</th>{%- else -%}<td>{{ cell | strip | escape }}</td>{%- endif -%}
+                    {%- endfor -%}
+                  </tr>
+                {%- endfor -%}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </dialog>
+    {%- endif -%}
+  {%- endfor -%}
+  <noscript><style>.mk-pdp-guide { display: block; position: static; margin: 3rem 0 0; } .mk-pdp-guide-btn, .mk-pdp-close, .mk-pdp-arrow { display: none; }</style></noscript>
+
+  {%- if product.images.size > 0 -%}
+    <dialog class="mk-pdp-viewer" data-mk-viewer aria-label="{{ product.title | escape }}, photos">
+      <div class="mk-pdp-viewer__bar">
+        <span data-mk-viewer-count aria-live="polite"></span>
+        <button type="button" class="mk-pdp-close mk-icon-hit" data-mk-close aria-label="Close">{% render 'mk-icon', name: 'close', size: 24 %}</button>
+      </div>
+      <div class="mk-pdp-viewer__stage" data-mk-viewer-stage>
+        <button type="button" class="mk-pdp-viewer__photo" data-mk-viewer-zoom aria-pressed="false" aria-label="Zoom in"><img alt="" width="900" height="1200"></button>
+      </div>
+      {%- if product.images.size > 1 -%}
+        <button type="button" class="mk-pdp-arrow mk-pdp-arrow--prev mk-icon-hit" data-mk-viewer-prev aria-label="Previous photo">{% render 'mk-icon', name: 'chevron-left', size: 24 %}</button>
+        <button type="button" class="mk-pdp-arrow mk-pdp-arrow--next mk-icon-hit" data-mk-viewer-next aria-label="Next photo">{% render 'mk-icon', name: 'chevron-right', size: 24 %}</button>
+      {%- endif -%}
+    </dialog>
+  {%- endif -%}
+
+  <script type="application/json" data-mk-data>
+    {
+      "strings": {
+        "choose": {{ section.settings.choose_text | json }},
+        "save": {{ section.settings.save_text | json }},
+        "soldOut": {{ section.settings.sold_out_label | default: 'Sold out' | json }},
+        "add": {{ add_label | json }},
+        "error": {{ 'sections.cart.cart_error' | t | json }}
+      },
+      "needsChoice": {{ needs_choice }},
+      "variants": [
+        {%- for variant in product.variants -%}
+          {%- liquid
+            assign variant_savings = 0
+            if variant.compare_at_price > variant.price
+              assign variant_savings = variant.compare_at_price | minus: variant.price | times: 100 | divided_by: variant.compare_at_price
+            endif
+            assign variant_image = -1
+            if variant.featured_image
+              for img in product.images
+                if img.src == variant.featured_image.src
+                  assign variant_image = forloop.index0
+                  break
+                endif
+              endfor
+            endif
+          -%}
+          {
+            "id": {{ variant.id }},
+            "title": {{ variant.title | json }},
+            "options": {{ variant.options | json }},
+            "available": {{ variant.available }},
+            "price": {{ variant.price | money | strip_html | json }},
+            "was": {% if variant.compare_at_price > variant.price %}{{ variant.compare_at_price | money | strip_html | json }}{% else %}""{% endif %},
+            "percent": {{ variant_savings }},
+            "image": {{ variant_image }}
+          }{% unless forloop.last %},{% endunless %}
+        {%- endfor -%}
+      ]
+    }
+  </script>
 </product-info>
-
-<style>
-.meeeku-trust-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-top: 1.5rem;
-  margin-bottom: 1.5rem;
-}
-.meeeku-trust-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  background-color: #FFF0F5;
-  border: 1px solid #F8BBD0;
-  border-radius: 20px;
-  padding: 0.5rem 1.2rem;
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: #3D2355;
-  box-shadow: 0 4px 10px rgba(107, 63, 160, 0.05);
-}
-.meeeku-trust-badge__icon {
-  font-size: 1.6rem;
-}
-.meeeku-pdp-accordion {
-  margin-top: 1.5rem;
-  background: #FFFDF7;
-  border: 1.5px solid #F8BBD0;
-  border-radius: 20px;
-  padding: 1.2rem 1.8rem;
-}
-.meeeku-pdp-accordion summary {
-  cursor: pointer;
-  color: #3D2355;
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-.meeeku-pdp-accordion__body {
-  margin-top: 1rem;
-  color: #555;
-  font-size: 1.4rem;
-  line-height: 1.6;
-}
-.meeeku-pdp-form button[disabled] {
-  opacity: 0.6;
-  cursor: not-allowed !important;
-}
-</style>
-
-<style>
-.meeeku-pdp-layout {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3rem;
-  align-items: flex-start;
-  position: relative;
-}
-.meeeku-pdp-gallery-wrapper {
-  display: flex;
-  gap: 1.2rem;
-  align-items: flex-start;
-}
-.meeeku-pdp-thumbs-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  width: 75px;
-  flex-shrink: 0;
-}
-.meeeku-pdp-thumb-item {
-  width: 75px;
-  height: 95px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 2px solid #F8BBD0;
-  cursor: pointer;
-  opacity: 0.7;
-  transition: all 0.2s ease;
-  background: #FFF;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.meeeku-pdp-thumb-item.active,
-.meeeku-pdp-thumb-item:hover {
-  opacity: 1;
-  border-color: #6B3FA0;
-  transform: scale(1.04);
-}
-.meeeku-pdp-thumb-item img {
-  width: 100%;
-  height: 75px;
-  object-fit: cover;
-  object-position: top center;
-}
-.meeeku-pdp-thumb-item span {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #6B3FA0;
-  text-align: center;
-  width: 100%;
-  background: #FFF9F4;
-}
-.meeeku-pdp-hero-image {
-  flex: 1;
-  border-radius: 24px;
-  overflow: hidden;
-  border: 2px solid #F8BBD0;
-  background: #FFFDF7;
-  box-shadow: 0 10px 30px rgba(107, 63, 160, 0.08);
-}
-.meeeku-pdp-hero-image img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  object-position: top center;
-  display: block;
-}
-.meeeku-pdp-title {
-  color: #3D2355;
-  font-size: 2.8rem;
-  font-weight: 800;
-  margin: 0 0 0.8rem;
-  line-height: 1.25;
-}
-.meeeku-pdp-price {
-  font-size: 2.4rem;
-  font-weight: 800;
-  color: #6B3FA0;
-}
-.meeeku-pdp-size-grid {
-  display: flex;
-  gap: 0.8rem;
-  flex-wrap: wrap;
-}
-.meeeku-size-btn {
-  border: 2px solid #F8BBD0;
-  background: #FFFDF7;
-  color: #3D2355;
-  padding: 0.6rem 1.4rem;
-  border-radius: 25px;
-  font-size: 1.35rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.meeeku-size-btn:hover,
-.meeeku-size-btn.active {
-  background: #FF6097;
-  color: #FFF;
-  border-color: #FF6097;
-}
-.meeeku-size-btn.sold-out {
-  opacity: 0.4;
-  text-decoration: line-through;
-  cursor: not-allowed;
-}
-.meeeku-badge--tee { background: #E8F5E9; color: #2E7D32; border: 1px solid #A5D6A7; }
-.meeeku-badge--coord { background: #E0F2F1; color: #00695C; border: 1px solid #80CBC4; }
-.meeeku-badge--ethnic { background: #FFF0F5; color: #6B3FA0; border: 1px solid #F8BBD0; }
-.meeeku-badge--boy { background: #FFF8E1; color: #F57F17; border: 1px solid #FFE082; }
-.meeeku-badge--night { background: #F3E5F5; color: #4A148C; border: 1px solid #CE93D8; }
-.meeeku-badge--winter { background: #FCE4EC; color: #C2185B; border: 1px solid #F48FB1; }
-.meeeku-badge--pajama { background: #EDE7F6; color: #512DA8; border: 1px solid #D1C4E9; }
-.meeeku-badge--towel { background: #E0F7FA; color: #00838F; border: 1px solid #80DEEA; }
-
-@media screen and (max-width: 749px) {
-  .meeeku-pdp-layout {
-    grid-template-columns: 1fr;
-    gap: 2rem;
-  }
-  .meeeku-pdp-gallery-wrapper {
-    flex-direction: column-reverse;
-  }
-  .meeeku-pdp-thumbs-list {
-    flex-direction: row;
-    width: 100%;
-    overflow-x: auto;
-    justify-content: center;
-  }
-  .meeeku-pdp-title {
-    font-size: 2.2rem;
-  }
-}
-</style>
-
-<script>
-(function() {
-  if (window.__meeekuPdpBound) return;
-  window.__meeekuPdpBound = true;
-
-  function setBtnState(btn, disabled, text) {
-    if (!btn) return;
-    var idle = btn.querySelector('.meeeku-btn-idle');
-    var state = btn.querySelector('.meeeku-btn-state');
-    btn.disabled = !!disabled;
-    if (text) {
-      if (state) { state.textContent = text; state.hidden = false; }
-      if (idle) idle.hidden = true;
-    } else {
-      if (state) { state.textContent = ''; state.hidden = true; }
-      if (idle) idle.hidden = false;
-    }
-  }
-
-  function applyAvailability(root, available) {
-    setBtnState(root.querySelector('#MeeekuAddBtn'), !available, available ? '' : 'Sold out');
-    setBtnState(root.querySelector('#MeeekuBuyNowBtn'), !available, available ? '' : 'Sold out');
-  }
-
-  function setMainImage(root, url) {
-    var img = root.querySelector('#MeeekuMainPdpImage');
-    if (img && url) img.src = url;
-    root.querySelectorAll('.meeeku-pdp-thumb-item').forEach(function(el) {
-      el.classList.toggle('active', el.getAttribute('data-img') === url);
-    });
-  }
-
-  function selectVariant(root, btn) {
-    root.querySelectorAll('.meeeku-size-btn').forEach(function(el) { el.classList.remove('active'); });
-    btn.classList.add('active');
-
-    var d = btn.dataset;
-    var input = root.querySelector('#MeeekuVariantIdInput');
-    if (input) input.value = d.variantId;
-
-    var price = root.querySelector('#MeeekuDisplayPriceText');
-    if (price) price.textContent = d.price;
-    var priceLabel = root.querySelector('#MeeekuBtnPriceLabel');
-    if (priceLabel) priceLabel.textContent = d.price;
-
-    var mrp = root.querySelector('#MeeekuDisplayMrpText');
-    if (mrp) {
-      mrp.textContent = d.comparePrice || '';
-      mrp.style.display = d.comparePrice ? '' : 'none';
-    }
-    var save = root.querySelector('#MeeekuDisplayDiscountBadge');
-    if (save) {
-      var pct = parseInt(d.savings, 10) || 0;
-      save.textContent = pct > 0 ? 'SAVE ' + pct + '%' : '';
-      save.style.display = pct > 0 ? '' : 'none';
-    }
-
-    if (d.image) setMainImage(root, d.image);
-    applyAvailability(root, d.available === 'true');
-
-    try {
-      var url = new URL(window.location.href);
-      url.searchParams.set('variant', d.variantId);
-      window.history.replaceState({}, '', url.toString());
-    } catch (e) {}
-  }
-
-  function addToCart(root) {
-    var input = root.querySelector('#MeeekuVariantIdInput');
-    var active = root.querySelector('.meeeku-size-btn.active');
-    var img = root.querySelector('#MeeekuMainPdpImage');
-    var price = root.querySelector('#MeeekuDisplayPriceText');
-    if (typeof window.meeekuAddToCartCatalog !== 'function' || !input || !input.value) return Promise.resolve(false);
-    return Promise.resolve(window.meeekuAddToCartCatalog(
-      root.getAttribute('data-title') || '',
-      price ? price.textContent.trim() : '',
-      img ? img.src : '',
-      input.value,
-      active ? active.textContent.trim() : '',
-      root.getAttribute('data-handle') || ''
-    )).then(function(ok) { return ok === true; }, function() { return false; });
-  }
-
-  document.addEventListener('click', function(e) {
-    var thumb = e.target.closest('.meeeku-pdp-thumb-item');
-    if (thumb) {
-      var troot = thumb.closest('.meeeku-pdp-container');
-      if (troot) setMainImage(troot, thumb.getAttribute('data-img'));
-      return;
-    }
-
-    var sizeBtn = e.target.closest('.meeeku-size-btn');
-    if (sizeBtn) {
-      var sroot = sizeBtn.closest('.meeeku-pdp-container');
-      if (sroot) selectVariant(sroot, sizeBtn);
-      return;
-    }
-
-    var buyBtn = e.target.closest('#MeeekuBuyNowBtn');
-    if (buyBtn && !buyBtn.disabled && !buyBtn.dataset.busy) {
-      var broot = buyBtn.closest('.meeeku-pdp-container');
-      if (!broot) return;
-      buyBtn.dataset.busy = '1';
-      addToCart(broot).then(function(ok) {
-        if (ok && typeof window.meeekuProceedToCheckout === 'function') {
-          return window.meeekuProceedToCheckout(buyBtn);
-        }
-      }).then(function() {
-        delete buyBtn.dataset.busy;
-      }, function() {
-        delete buyBtn.dataset.busy;
-      });
-    }
-  });
-
-  document.addEventListener('submit', function(e) {
-    var form = e.target.closest ? e.target.closest('.meeeku-pdp-form') : null;
-    if (!form) return;
-    e.preventDefault();
-    var root = form.closest('.meeeku-pdp-container');
-    var btn = form.querySelector('#MeeekuAddBtn');
-    if (!root || !btn || btn.disabled || btn.dataset.busy) return;
-    btn.dataset.busy = '1';
-    addToCart(root).then(function(ok) {
-      delete btn.dataset.busy;
-      if (!ok) return;
-      setBtnState(btn, false, '✅ Added!');
-      clearTimeout(btn._meeekuTimer);
-      btn._meeekuTimer = setTimeout(function() {
-        var avail = root.querySelector('.meeeku-size-btn.active');
-        var available = avail ? avail.dataset.available === 'true' : true;
-        setBtnState(btn, !available, available ? '' : 'Sold out');
-      }, 1400);
-    });
-  });
-})();
-</script>
 
 {% schema %}
 {
@@ -628,9 +654,30 @@
     },
     {
       "type": "text",
+      "id": "details_heading",
+      "label": "Heading above the product details",
+      "default": "Details and care",
+      "info": "The list from the product description (fabric, set includes, care) is shown under this heading."
+    },
+    {
+      "type": "text",
       "id": "size_label",
       "label": "Size selector label",
       "default": "Select Size:"
+    },
+    {
+      "type": "text",
+      "id": "guide_label",
+      "label": "Size guide link text",
+      "default": "Size guide",
+      "info": "Opens the size guide that matches the product. Leave empty to use the guide heading instead."
+    },
+    {
+      "type": "text",
+      "id": "choose_text",
+      "label": "Message when no size is chosen",
+      "default": "Please choose a [option] first",
+      "info": "[option] is replaced with the option name, for example size."
     },
     {
       "type": "header",
@@ -640,7 +687,7 @@
       "type": "text",
       "id": "add_label",
       "label": "Add to cart button text",
-      "default": "🛒 Add to Cart"
+      "default": "Add to bag"
     },
     {
       "type": "checkbox",
@@ -652,7 +699,74 @@
       "type": "text",
       "id": "buy_label",
       "label": "Buy It Now button text",
-      "default": "⚡ Buy It Now"
+      "default": "Buy now"
+    },
+    {
+      "type": "text",
+      "id": "quantity_label",
+      "label": "Quantity label",
+      "default": "Quantity"
+    },
+    {
+      "type": "text",
+      "id": "added_label",
+      "label": "Text after adding to the bag",
+      "default": "Added"
+    },
+    {
+      "type": "text",
+      "id": "sold_out_label",
+      "label": "Sold out text",
+      "default": "Sold out"
+    },
+    {
+      "type": "text",
+      "id": "sold_out_note",
+      "label": "Note on sold out products",
+      "default": "This piece is sold out right now."
+    },
+    {
+      "type": "header",
+      "content": "Price and delivery"
+    },
+    {
+      "type": "text",
+      "id": "save_text",
+      "label": "Saving text",
+      "default": "Save [percent]%",
+      "info": "[percent] is replaced with the saving. Shown only when the product has a higher compare-at price."
+    },
+    {
+      "type": "text",
+      "id": "from_text",
+      "label": "Text before the lowest price",
+      "default": "From",
+      "info": "Shown until a size is chosen, only when sizes have different prices."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_delivery_note",
+      "label": "Show the delivery note under the buttons",
+      "default": true,
+      "info": "Uses the delivery note text from Theme settings, the same one as in the bag."
+    },
+    {
+      "type": "text",
+      "id": "returns_label",
+      "label": "Returns policy link text",
+      "default": "Returns and exchanges",
+      "info": "Opens your refund policy. Shown only when the policy exists in Shopify."
+    },
+    {
+      "type": "header",
+      "content": "Back link"
+    },
+    {
+      "type": "text",
+      "id": "back_label",
+      "label": "Back link text",
+      "default": "Back to collection",
+      "info": "Goes back to the last catalog page the shopper used. Leave empty to hide."
     }
   ],
   "blocks": [
@@ -661,14 +775,261 @@
       "name": "Trust badges",
       "limit": 1,
       "settings": [
-        { "type": "text", "id": "icon_1", "label": "Badge 1 icon (emoji)", "default": "🌸" },
-        { "type": "text", "id": "text_1", "label": "Badge 1 text", "default": "100% Breathable Cotton" },
-        { "type": "text", "id": "icon_2", "label": "Badge 2 icon (emoji)", "default": "✨" },
-        { "type": "text", "id": "text_2", "label": "Badge 2 text", "default": "Zero-Itch Guarantee" },
-        { "type": "text", "id": "icon_3", "label": "Badge 3 icon (emoji)", "default": "🧵" },
-        { "type": "text", "id": "text_3", "label": "Badge 3 text", "default": "Handcrafted with Care" },
-        { "type": "text", "id": "icon_4", "label": "Badge 4 icon (emoji)" },
-        { "type": "text", "id": "text_4", "label": "Badge 4 text", "info": "Leave empty to hide this badge." }
+        {
+          "type": "select",
+          "id": "line_icon_1",
+          "label": "Badge 1 line icon",
+          "options": [
+            {
+              "value": "none",
+              "label": "None (use the emoji below)"
+            },
+            {
+              "value": "cotton",
+              "label": "Cotton"
+            },
+            {
+              "value": "feather",
+              "label": "Feather"
+            },
+            {
+              "value": "needle",
+              "label": "Needle and thread"
+            },
+            {
+              "value": "wash",
+              "label": "Wash"
+            },
+            {
+              "value": "leaf",
+              "label": "Leaf"
+            },
+            {
+              "value": "heart",
+              "label": "Heart"
+            },
+            {
+              "value": "truck",
+              "label": "Delivery"
+            },
+            {
+              "value": "gift",
+              "label": "Gift"
+            },
+            {
+              "value": "check",
+              "label": "Tick"
+            }
+          ],
+          "default": "cotton"
+        },
+        {
+          "type": "text",
+          "id": "icon_1",
+          "label": "Badge 1 icon (emoji)",
+          "default": "🌸"
+        },
+        {
+          "type": "text",
+          "id": "text_1",
+          "label": "Badge 1 text",
+          "default": "100% Breathable Cotton"
+        },
+        {
+          "type": "select",
+          "id": "line_icon_2",
+          "label": "Badge 2 line icon",
+          "options": [
+            {
+              "value": "none",
+              "label": "None (use the emoji below)"
+            },
+            {
+              "value": "cotton",
+              "label": "Cotton"
+            },
+            {
+              "value": "feather",
+              "label": "Feather"
+            },
+            {
+              "value": "needle",
+              "label": "Needle and thread"
+            },
+            {
+              "value": "wash",
+              "label": "Wash"
+            },
+            {
+              "value": "leaf",
+              "label": "Leaf"
+            },
+            {
+              "value": "heart",
+              "label": "Heart"
+            },
+            {
+              "value": "truck",
+              "label": "Delivery"
+            },
+            {
+              "value": "gift",
+              "label": "Gift"
+            },
+            {
+              "value": "check",
+              "label": "Tick"
+            }
+          ],
+          "default": "feather"
+        },
+        {
+          "type": "text",
+          "id": "icon_2",
+          "label": "Badge 2 icon (emoji)",
+          "default": "✨"
+        },
+        {
+          "type": "text",
+          "id": "text_2",
+          "label": "Badge 2 text",
+          "default": "Zero-Itch Guarantee"
+        },
+        {
+          "type": "select",
+          "id": "line_icon_3",
+          "label": "Badge 3 line icon",
+          "options": [
+            {
+              "value": "none",
+              "label": "None (use the emoji below)"
+            },
+            {
+              "value": "cotton",
+              "label": "Cotton"
+            },
+            {
+              "value": "feather",
+              "label": "Feather"
+            },
+            {
+              "value": "needle",
+              "label": "Needle and thread"
+            },
+            {
+              "value": "wash",
+              "label": "Wash"
+            },
+            {
+              "value": "leaf",
+              "label": "Leaf"
+            },
+            {
+              "value": "heart",
+              "label": "Heart"
+            },
+            {
+              "value": "truck",
+              "label": "Delivery"
+            },
+            {
+              "value": "gift",
+              "label": "Gift"
+            },
+            {
+              "value": "check",
+              "label": "Tick"
+            }
+          ],
+          "default": "needle"
+        },
+        {
+          "type": "text",
+          "id": "icon_3",
+          "label": "Badge 3 icon (emoji)",
+          "default": "🧵"
+        },
+        {
+          "type": "text",
+          "id": "text_3",
+          "label": "Badge 3 text",
+          "default": "Handcrafted with Care"
+        },
+        {
+          "type": "select",
+          "id": "line_icon_4",
+          "label": "Badge 4 line icon",
+          "options": [
+            {
+              "value": "none",
+              "label": "None (use the emoji below)"
+            },
+            {
+              "value": "cotton",
+              "label": "Cotton"
+            },
+            {
+              "value": "feather",
+              "label": "Feather"
+            },
+            {
+              "value": "needle",
+              "label": "Needle and thread"
+            },
+            {
+              "value": "wash",
+              "label": "Wash"
+            },
+            {
+              "value": "leaf",
+              "label": "Leaf"
+            },
+            {
+              "value": "heart",
+              "label": "Heart"
+            },
+            {
+              "value": "truck",
+              "label": "Delivery"
+            },
+            {
+              "value": "gift",
+              "label": "Gift"
+            },
+            {
+              "value": "check",
+              "label": "Tick"
+            }
+          ],
+          "default": "none"
+        },
+        {
+          "type": "text",
+          "id": "icon_4",
+          "label": "Badge 4 icon (emoji)"
+        },
+        {
+          "type": "text",
+          "id": "text_4",
+          "label": "Badge 4 text",
+          "info": "Leave empty to hide this badge."
+        },
+        {
+          "type": "header",
+          "content": "Which products"
+        },
+        {
+          "type": "text",
+          "id": "words",
+          "label": "Show for products containing these words",
+          "info": "Separate with commas. Looks at the product title, type, tags and description. Leave empty to show on all products."
+        },
+        {
+          "type": "text",
+          "id": "exclude",
+          "label": "Hide for products containing these words",
+          "info": "Separate with commas. For example: blend, net, silk. Leave empty to hide on none."
+        }
       ]
     },
     {
@@ -683,7 +1044,7 @@
           "type": "text",
           "id": "heading",
           "label": "Heading",
-          "default": "📏 Size & Fit Guide (0 – 7 Years)"
+          "default": "Size & Fit Guide (0 – 7 Years)"
         },
         {
           "type": "text",
@@ -733,8 +1094,12 @@
     {
       "name": "Product information",
       "blocks": [
-        { "type": "trust_badges" },
-        { "type": "size_guide" }
+        {
+          "type": "trust_badges"
+        },
+        {
+          "type": "size_guide"
+        }
       ]
     }
   ]
