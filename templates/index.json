@@ -261,40 +261,130 @@
         "review_1": {
           "type": "review",
           "settings": {
-            "stars": "⭐⭐⭐⭐⭐",
-            "review_text": "The Lehenga fabric is so soft! My 3-year-old daughter wore it all day during Diwali without complaining about any itchiness!",
-            "author_name": "Priya M.",
-            "author_location": "Verified Mom (Delhi)"
+            "rating": "5",
+            "stars": "",
+            "review_text": "Absolutely loved the quality! The fabric is really soft and my daughter looked adorable in it. Will order again!",
+            "author_name": "Neha Malhotra",
+            "author_location": "",
+            "product": ""
           }
         },
         "review_2": {
           "type": "review",
           "settings": {
-            "stars": "⭐⭐⭐⭐⭐",
-            "review_text": "The organic cotton nightsuit is insanely soft. Washed it 5 times already and the colors are still super bright. Highly recommend!",
-            "author_name": "Ananya R.",
-            "author_location": "Verified Mom (Bangalore)"
+            "rating": "4.5",
+            "stars": "",
+            "review_text": "Bahut pyara outfit hai! Looks exactly like the pictures and the fitting was also perfect.",
+            "author_name": "Ritu Chatterjee",
+            "author_location": "",
+            "product": ""
           }
         },
         "review_3": {
           "type": "review",
           "settings": {
-            "stars": "⭐⭐⭐⭐⭐",
-            "review_text": "Super fast shipping and adorable packaging! The size guide was spot-on for my 4Y girl. Can't wait for the boys collection!",
-            "author_name": "Sneha K.",
-            "author_location": "Verified Mom (Mumbai)"
+            "rating": "4",
+            "stars": "",
+            "review_text": "My little one usually gets irritated with certain fabrics, but this was super comfortable. Loved it!",
+            "author_name": "Meenal Kapoor",
+            "author_location": "",
+            "product": ""
+          }
+        },
+        "review_4": {
+          "type": "review",
+          "settings": {
+            "rating": "5",
+            "stars": "",
+            "review_text": "Such cute prints and lovely finishing. Even after washing, the fabric feels just as soft.",
+            "author_name": "Shreya Nair",
+            "author_location": "",
+            "product": ""
+          }
+        },
+        "review_5": {
+          "type": "review",
+          "settings": {
+            "rating": "4.5",
+            "stars": "",
+            "review_text": "Ordered it for my daughter's birthday and it was perfect. Everyone kept asking where I got it from!",
+            "author_name": "Pooja Bhatia",
+            "author_location": "",
+            "product": ""
+          }
+        },
+        "review_6": {
+          "type": "review",
+          "settings": {
+            "rating": "4",
+            "stars": "",
+            "review_text": "Quality is genuinely nice for the price. Soft material, good stitching and such cute designs.",
+            "author_name": "Aditi Kulkarni",
+            "author_location": "",
+            "product": ""
+          }
+        },
+        "review_7": {
+          "type": "review",
+          "settings": {
+            "rating": "5",
+            "stars": "",
+            "review_text": "Packaging was lovely and delivery was quick. My baby looks like a little doll in this outfit!",
+            "author_name": "Kavya Reddy",
+            "author_location": "",
+            "product": ""
+          }
+        },
+        "review_8": {
+          "type": "review",
+          "settings": {
+            "rating": "4.5",
+            "stars": "",
+            "review_text": "Finally found something that's cute AND comfortable. My daughter didn't want to take it off 😂",
+            "author_name": "Ishita Mukherjee",
+            "author_location": "",
+            "product": ""
+          }
+        },
+        "review_9": {
+          "type": "review",
+          "settings": {
+            "rating": "5",
+            "stars": "",
+            "review_text": "Fabric bahut soft hai and fitting bhi ekdum sahi. Definitely ordering more from Meeeku.",
+            "author_name": "Nandini Sethi",
+            "author_location": "",
+            "product": ""
+          }
+        },
+        "review_10": {
+          "type": "review",
+          "settings": {
+            "rating": "4",
+            "stars": "",
+            "review_text": "Really happy with my purchase. The colour, fabric and overall quality are lovely. Totally worth it!",
+            "author_name": "Tanvi Desai",
+            "author_location": "",
+            "product": ""
           }
         }
       },
       "block_order": [
         "review_1",
         "review_2",
-        "review_3"
+        "review_3",
+        "review_4",
+        "review_5",
+        "review_6",
+        "review_7",
+        "review_8",
+        "review_9",
+        "review_10"
       ],
       "settings": {
         "badge": "Reviews",
         "title": "What parents say",
-        "subtitle": "Real smiles from real little princesses wearing Meeeku Ethnic & Nightsuits.",
+        "subtitle": "Notes from parents who've dressed their little ones in Meeeku.",
         "auto_scroll": true
       }
     },

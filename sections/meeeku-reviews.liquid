@@ -1,13 +1,13 @@
 {% comment %}
   Customer reviews, typed in the theme editor (one block per review). Shown as slowly drifting rows.
-  Add only real reviews. Six or more scroll gently; twelve or more use two rows on desktop. Reviews are never shown twice in view.
+  Add only real reviews. Six or more scroll gently; eight or more use two rows. Reviews are never shown twice in view.
 {% endcomment %}
 {%- assign st = section.settings -%}
 {%- if section.blocks.size > 0 or request.design_mode -%}
 {%- liquid
   assign count = section.blocks.size
   assign two_rows = false
-  if count >= 12
+  if count >= 8
     assign two_rows = true
   endif
   assign moving = false
